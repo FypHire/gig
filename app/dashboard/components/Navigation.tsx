@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 
 interface NavigationProps {
   activeTab: string
@@ -18,46 +18,72 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
   ]
 
   return (
-    <nav className="bg-white shadow-sm border-b">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          {/* Logo */}
-          <div className="flex items-center">
-            <h1 className="text-xl font-bold text-primary-600">JobFeed</h1>
-          </div>
-
-          {/* Navigation Tabs */}
-          <div className="flex items-center space-x-1">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-primary-100 text-primary-700'
-                    : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
-                }`}
-              >
-                <span className="mr-2">{tab.icon}</span>
-                {tab.name}
-              </button>
-            ))}
-          </div>
-
-          {/* User Menu */}
-          <div className="flex items-center space-x-4">
-            <span className="text-sm text-gray-700">
-              {userEmail}
-            </span>
-            <button
-              onClick={onLogout}
-              className="btn-secondary text-sm"
-            >
-              Sign Out
-            </button>
-          </div>
-        </div>
+    <aside className="fixed left-0 top-0 h-screen w-28 sm:w-44 flex flex-col z-40 bg-white dark:bg-gray-900 border-r-4 border-primary-500 dark:border-pink-400 shadow-2xl pt-28">
+      {/* Navigation Tabs - spaced vertically */}
+      <div className="flex-1 flex flex-col items-center gap-4 py-4">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`flex flex-col items-center gap-1.5 px-3 py-3 rounded-2xl text-base font-bold transition-all duration-200 shadow-md hover:scale-105 hover:bg-primary-100 dark:hover:bg-gray-800 ${
+              activeTab === tab.id
+                ? 'bg-primary-100 dark:bg-gray-800 text-primary-700 dark:text-pink-300 ring-2 ring-primary-500 dark:ring-pink-400'
+                : 'text-gray-500 dark:text-gray-300'
+            }`}
+          >
+            <span className="text-3xl">{tab.icon}</span>
+            <span className="text-sm sm:text-base font-semibold">{tab.name}</span>
+          </button>
+        ))}
       </div>
-    </nav>
+
+      {/* User Info and actions at bottom */}
+      <div className="pb-6 flex flex-col items-center gap-2">
+        <span className="text-xs text-gray-500 dark:text-gray-400 break-words text-center max-w-[7rem]">{userEmail}</span>
+        <DarkModeToggle />
+        <button
+          onClick={onLogout}
+          className="btn-secondary text-xs sm:text-sm w-full px-4 mt-1"
+        >
+          Sign Out
+        </button>
+      </div>
+    </aside>
+  )
+}
+
+function DarkModeToggle() {
+  const [isDark, setIsDark] = useState(false)
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('theme')
+      if (stored) {
+        setIsDark(stored === 'dark')
+        document.documentElement.classList.toggle('dark', stored === 'dark')
+      } else {
+        // follow OS preference
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        setIsDark(prefersDark)
+        document.documentElement.classList.toggle('dark', prefersDark)
+      }
+    } catch (e) {
+      // ignore
+    }
+  }, [])
+
+  const toggle = () => {
+    const next = !isDark
+    setIsDark(next)
+    try {
+      localStorage.setItem('theme', next ? 'dark' : 'light')
+    } catch (e) {}
+    document.documentElement.classList.toggle('dark', next)
+  }
+
+  return (
+    <button onClick={toggle} aria-label="Toggle dark mode" className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition">
+      {isDark ? <span className="text-xl">🌙</span> : <span className="text-xl">☀️</span>}
+    </button>
   )
 }

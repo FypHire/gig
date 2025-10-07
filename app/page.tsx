@@ -8,14 +8,15 @@ import AuthForm from './components/AuthForm'
 export default function Home() {
   const authInfo = useAuthInfo()
   const router = useRouter()
+  const isLoggedIn = 'isLoggedIn' in authInfo && !!authInfo.isLoggedIn
 
   useEffect(() => {
-    if (authInfo.isLoggedIn) {
+    if (isLoggedIn) {
       router.push('/dashboard')
     }
-  }, [authInfo.isLoggedIn, router])
+  }, [isLoggedIn, router])
 
-  if (authInfo.isLoggedIn) {
+  if (isLoggedIn) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600"></div>

@@ -30,9 +30,9 @@ export default function CompanyProfile() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="bg-white rounded-lg shadow-sm p-6">
+      <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm p-6">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">Company Profile</h2>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Company Profile</h2>
           {!isEditing && (
             <button onClick={handleEdit} className="btn-primary">
               Edit Profile
@@ -44,10 +44,10 @@ export default function CompanyProfile() {
           <div className="space-y-6">
             {/* Company Information */}
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Company Information</h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Company Information</h3>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Company Name *
                   </label>
                   <input

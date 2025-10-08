@@ -5,40 +5,249 @@
 @layer base {
   html {
     font-family: system-ui, sans-serif;
-  }
-}
-
-@layer base {
-  :root {
-    --bg: 255 255 255;
-  }
-
-  html.dark {
-    --bg: 17 24 39; /* gray-900 */
+    overflow-x: hidden;
   }
 
   body {
-    background-color: rgb(var(--bg));
-    transition: background-color 220ms ease-in-out;
+    @apply bg-ocean-subtle text-text-primary-light transition-all duration-300;
+    background-attachment: fixed;
+    overflow-x: hidden;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  html.dark body {
+    @apply bg-ocean-subtle-dark text-text-primary-dark;
+    background-attachment: fixed;
+  }
+
+  /* Ensure proper viewport on all devices */
+  * {
+    box-sizing: border-box;
   }
 }
 
 @layer components {
+
+  /* Ocean Primary Button */
   .btn-primary {
-    @apply bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+    @apply bg-teal-gradient text-white font-medium py-2 px-4 rounded-lg transition-all duration-200 hover:scale-[1.02];
+    box-shadow: 0 0 20px rgba(10, 147, 150, 0.4);
   }
-  
+
+  .btn-primary:hover {
+    box-shadow: 0 0 30px rgba(10, 147, 150, 0.6);
+  }
+
+  /* Ocean Secondary Button */
   .btn-secondary {
-    @apply bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+    @apply bg-surface-light text-text-primary-light border border-border-light hover:bg-gradient-to-r hover:from-primary/10 hover:to-highlight/10 font-medium py-2 px-4 rounded-lg transition-all duration-200 hover:scale-[1.02] hover:border-primary/30 hover:text-primary;
   }
-  
+
+  .dark .btn-secondary {
+    @apply bg-surface-dark text-text-primary-dark border-border-dark hover:bg-gradient-to-r hover:from-primary/20 hover:to-highlight/20 hover:border-primary/40;
+  }
+
+  /* Ocean Input Fields */
   .input-field {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
+    @apply w-full px-3 py-2 bg-surface-light border border-border-light text-text-primary-light rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary placeholder:text-text-secondary-light;
+  }
+
+  .input-field:focus {
+    box-shadow: 0 0 15px rgba(10, 147, 150, 0.2);
+  }
+
+  .dark .input-field {
+    @apply bg-surface-dark border-border-dark text-text-primary-dark placeholder:text-text-secondary-dark;
+  }
+
+  .dark .input-field:focus {
+    box-shadow: 0 0 15px rgba(10, 147, 150, 0.3);
+  }
+
+  /* Ocean Cards and Surfaces */
+  .surface-card {
+    @apply bg-surface-light/90 backdrop-blur-sm border border-border-light rounded-xl shadow-lg transition-all duration-200 hover:shadow-xl hover:shadow-primary/10 hover:border-primary/20;
+  }
+
+  .dark .surface-card {
+    @apply bg-surface-dark/90 border-border-dark hover:shadow-primary/20 hover:border-primary/30;
+  }
+
+  /* Ocean Highlight Elements */
+  .highlight-text {
+    @apply text-transparent bg-clip-text bg-gradient-to-r from-highlight to-accent font-semibold;
+  }
+
+  /* Ocean Accent Elements */
+  .accent-element {
+    @apply text-transparent bg-clip-text bg-gradient-to-r from-accent to-warning;
+  }
+
+  /* Ocean Text Styles */
+  .text-secondary {
+    @apply text-text-secondary-light dark:text-text-secondary-dark;
+  }
+
+  /* Ocean Glow Effects */
+  .ocean-glow {
+    box-shadow: 0 0 20px rgba(10, 147, 150, 0.3);
+  }
+
+  .ocean-glow-hover:hover {
+    box-shadow: 0 0 30px rgba(10, 147, 150, 0.5);
+  }
+
+  .warm-glow {
+    box-shadow: 0 0 20px rgba(238, 155, 0, 0.3);
+  }
+
+  .warm-glow-hover:hover {
+    box-shadow: 0 0 30px rgba(238, 155, 0, 0.5);
   }
 }
 
-@layer components {
-  .dark .btn-secondary {
-    @apply bg-gray-700 hover:bg-gray-600 text-gray-100;
+/* Ocean Animation utilities */
+@layer utilities {
+  .glow-ocean {
+    box-shadow: 0 0 20px rgba(10, 147, 150, 0.4);
   }
+
+  .glow-teal {
+    box-shadow: 0 0 20px rgba(148, 210, 189, 0.4);
+  }
+
+  .glow-warm {
+    box-shadow: 0 0 20px rgba(238, 155, 0, 0.4);
+  }
+
+  .glow-deep {
+    box-shadow: 0 0 20px rgba(0, 95, 115, 0.4);
+  }
+
+  /* Ocean Pulse Animation */
+  .ocean-pulse {
+    animation: oceanPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes oceanPulse {
+
+    0%,
+    100% {
+      box-shadow: 0 0 20px rgba(10, 147, 150, 0.3);
+    }
+
+    50% {
+      box-shadow: 0 0 30px rgba(10, 147, 150, 0.6), 0 0 40px rgba(148, 210, 189, 0.3);
+    }
+  }
+
+  /* Ocean Wave Animation */
+  .ocean-wave {
+    position: relative;
+    background: linear-gradient(135deg, #0a9396, #94d2bd, #ee9b00);
+    background-size: 200% 200%;
+    animation: oceanWave 3s ease infinite;
+  }
+
+  @keyframes oceanWave {
+    0% {
+      background-position: 0% 50%;
+    }
+
+    50% {
+      background-position: 100% 50%;
+    }
+
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
+  /* Warm Glow Animation */
+  .warm-pulse {
+    animation: warmPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes warmPulse {
+
+    0%,
+    100% {
+      box-shadow: 0 0 20px rgba(238, 155, 0, 0.3);
+    }
+
+    50% {
+      box-shadow: 0 0 30px rgba(238, 155, 0, 0.6), 0 0 40px rgba(202, 103, 2, 0.3);
+    }
+  }
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pl-13 {
+  padding-left: 3.25rem;
+  /* 52px - aligns with avatar + gap */
+}
+
+.animate-in {
+  animation-fill-mode: both;
+}
+
+.fade-in {
+  animation-name: fadeIn;
+}
+
+.slide-in-from-bottom-2 {
+  animation-name: slideInFromBottom;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideInFromBottom {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Hide scrollbars */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Modal positioning */
+.modal-overlay {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 9999 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
 }

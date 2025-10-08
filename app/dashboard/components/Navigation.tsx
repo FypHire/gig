@@ -23,15 +23,17 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
       {/* Logo Section - Fixed */}
       <div className="flex-shrink-0 p-3 border-b border-border-light dark:border-border-dark">
         <div className="text-center">
-          <img 
-            src="/assets/fyphirelightmode.png" 
-            alt="FypHire" 
-            className="h-auto w-full max-w-[180px] mx-auto block dark:hidden"
+          <img
+            src="/assets/fyphiredarkmode.png"
+            alt="FypHire Logo"
+            className="h-auto w-full max-w-[180px] min-h-[40px] mx-auto block dark:hidden object-contain"
+            loading="eager"
           />
-          <img 
-            src="/assets/fyphiredarkmode.png" 
-            alt="FypHire" 
-            className="h-auto w-full max-w-[180px] mx-auto hidden dark:block"
+          <img
+            src="/assets/fyphirelightmode.png"
+            alt="FypHire Logo"
+            className="h-auto w-full max-w-[180px] min-h-[40px] mx-auto hidden dark:block object-contain"
+            loading="eager"
           />
           <p className="text-xs text-text-secondary-light dark:text-text-secondary-dark mt-1">
             Find Your Perfect Hire

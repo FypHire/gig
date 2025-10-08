@@ -80,14 +80,16 @@ export default function Dashboard() {
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-surface-light dark:bg-surface-dark border-b border-border-light dark:border-border-dark">
         <div className="flex items-center justify-between p-3 gap-2">
           <img 
-            src="/assets/fyphiredark.png" 
-            alt="FypHire" 
-            className="h-10 sm:h-12 block dark:hidden"
+            src="/assets/fyphiredarkmode.png" 
+            alt="FypHire Logo" 
+            className="h-10 sm:h-12 w-auto block dark:hidden object-contain"
+            loading="eager"
           />
           <img 
-            src="/assets/fyphirelight.png" 
-            alt="FypHire" 
-            className="h-10 sm:h-12 hidden dark:block"
+            src="/assets/fyphirelightmode.png" 
+            alt="FypHire Logo" 
+            className="h-10 sm:h-12 w-auto hidden dark:block object-contain"
+            loading="eager"
           />
           <div className="flex items-center gap-1 sm:gap-2">
             {/* Mobile tab indicators */}

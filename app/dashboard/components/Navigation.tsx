@@ -24,12 +24,12 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
       <div className="flex-shrink-0 p-3 border-b border-border-light dark:border-border-dark">
         <div className="text-center">
           <img 
-            src="/assets/fyphiredark.png" 
+            src="/assets/fyphirelightmode.png" 
             alt="FypHire" 
             className="h-auto w-full max-w-[180px] mx-auto block dark:hidden"
           />
           <img 
-            src="/assets/fyphirelight.png" 
+            src="/assets/fyphiredarkmode.png" 
             alt="FypHire" 
             className="h-auto w-full max-w-[180px] mx-auto hidden dark:block"
           />

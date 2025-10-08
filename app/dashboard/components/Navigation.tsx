@@ -18,35 +18,69 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
   ]
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-28 sm:w-44 flex flex-col z-40 bg-white dark:bg-gray-900 border-r-4 border-primary-500 dark:border-pink-400 shadow-2xl pt-28">
-      {/* Navigation Tabs - spaced vertically */}
-      <div className="flex-1 flex flex-col items-center gap-4 py-4">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex flex-col items-center gap-1.5 px-3 py-3 rounded-2xl text-base font-bold transition-all duration-200 shadow-md hover:scale-105 hover:bg-primary-100 dark:hover:bg-gray-800 ${
-              activeTab === tab.id
-                ? 'bg-primary-100 dark:bg-gray-800 text-primary-700 dark:text-pink-300 ring-2 ring-primary-500 dark:ring-pink-400'
-                : 'text-gray-500 dark:text-gray-300'
-            }`}
-          >
-            <span className="text-3xl">{tab.icon}</span>
-            <span className="text-sm sm:text-base font-semibold">{tab.name}</span>
-          </button>
-        ))}
+    <aside className="fixed left-0 top-0 h-screen w-60 flex flex-col z-40 bg-surface-light dark:bg-surface-dark border-r border-border-light dark:border-border-dark hidden lg:flex">
+      {/* Logo Section */}
+      <div className="p-4 border-b border-border-light dark:border-border-dark">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-accent to-highlight bg-clip-text text-transparent">
+            FypHire
+          </h1>
+          <p className="text-xs text-text-secondary-light dark:text-text-secondary-dark mt-1">
+            Find Your Perfect Hire
+          </p>
+        </div>
+      </div>
+
+      {/* Navigation Tabs - list style */}
+      <div className="flex-1 flex flex-col py-6 px-3">
+        <nav className="space-y-1">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium
+                         transition-all duration-200 hover:bg-gradient-to-r hover:from-primary/10 hover:to-highlight/10
+                         ${activeTab === tab.id
+                  ? 'bg-gradient-to-r from-primary/20 to-highlight/20 text-primary border border-primary/30 ocean-glow-hover'
+                  : 'text-text-secondary-light dark:text-text-secondary-dark hover:text-primary'
+                }`}
+            >
+              <span className="text-2xl w-8">{tab.icon}</span>
+              <span className="text-sm font-medium">{tab.name}</span>
+            </button>
+          ))}
+        </nav>
       </div>
 
       {/* User Info and actions at bottom */}
-      <div className="pb-6 flex flex-col items-center gap-2">
-        <span className="text-xs text-gray-500 dark:text-gray-400 break-words text-center max-w-[7rem]">{userEmail}</span>
-        <DarkModeToggle />
-        <button
-          onClick={onLogout}
-          className="btn-secondary text-xs sm:text-sm w-full px-4 mt-1"
-        >
-          Sign Out
-        </button>
+      <div className="border-t border-border-light dark:border-border-dark p-4">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-r from-primary/20 to-highlight/20 
+                         flex items-center justify-center text-sm overflow-hidden border border-primary/30">
+            👤
+          </div>
+          <div className="flex-1">
+            <span className="block text-sm font-medium text-text-primary-light dark:text-text-primary-dark">
+              {userEmail?.split('@')[0]}
+            </span>
+            <span className="block text-xs text-text-secondary-light dark:text-text-secondary-dark">
+              {userEmail}
+            </span>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <DarkModeToggle />
+          <button
+            onClick={onLogout}
+            className="w-full flex items-center gap-3 px-4 py-2 rounded-xl text-sm font-medium
+                     text-text-secondary-light dark:text-text-secondary-dark
+                     hover:bg-background-light dark:hover:bg-background-dark
+                     transition-all duration-200"
+          >
+            <span className="text-xl">🚪</span>
+            Sign Out
+          </button>
+        </div>
       </div>
     </aside>
   )
@@ -77,13 +111,21 @@ function DarkModeToggle() {
     setIsDark(next)
     try {
       localStorage.setItem('theme', next ? 'dark' : 'light')
-    } catch (e) {}
+    } catch (e) { }
     document.documentElement.classList.toggle('dark', next)
   }
 
   return (
-    <button onClick={toggle} aria-label="Toggle dark mode" className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition">
-      {isDark ? <span className="text-xl">🌙</span> : <span className="text-xl">☀️</span>}
+    <button
+      onClick={toggle}
+      aria-label="Toggle dark mode"
+      className="w-full flex items-center gap-3 px-4 py-2 rounded-xl text-sm font-medium
+                text-text-secondary-light dark:text-text-secondary-dark
+                hover:bg-background-light dark:hover:bg-background-dark
+                transition-all duration-200"
+    >
+      <span className="text-xl">{isDark ? '🌙' : '☀️'}</span>
+      {isDark ? 'Dark Mode' : 'Light Mode'}
     </button>
   )
 }

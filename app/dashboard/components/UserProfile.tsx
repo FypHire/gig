@@ -67,17 +67,17 @@ export default function UserProfile() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm p-6">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">My Profile</h2>
+    <div className="w-full">
+      <div className="surface-card p-4 sm:p-6">
+        <h2 className="text-xl sm:text-2xl font-bold text-text-primary-light dark:text-text-primary-dark mb-6">My Profile</h2>
         
         <div className="space-y-6">
           {/* Basic Information */}
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Basic Information</h3>
+            <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Basic Information</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-text-primary-light dark:text-text-primary-dark mb-2">
                   Full Name
                 </label>
                 <input
@@ -89,7 +89,7 @@ export default function UserProfile() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-text-primary-light dark:text-text-primary-dark mb-2">
                   Email
                 </label>
                 <input
@@ -105,7 +105,7 @@ export default function UserProfile() {
 
           {/* Skills */}
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Skills</h3>
+            <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Skills</h3>
             <div className="space-y-4">
               <div className="flex gap-2">
                 <input
@@ -123,7 +123,7 @@ export default function UserProfile() {
               
               {/* Common Skills */}
               <div>
-                <p className="text-sm text-gray-600 mb-2">Quick add:</p>
+                <p className="text-sm text-text-secondary-light dark:text-text-secondary-dark mb-2">Quick add:</p>
                 <div className="flex flex-wrap gap-2">
                   {commonSkills.map((skill) => (
                     <button
@@ -137,7 +137,7 @@ export default function UserProfile() {
                         }
                       }}
                       disabled={profile.skills.includes(skill)}
-                      className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="text-xs px-2 py-1 bg-background-light dark:bg-background-dark text-text-primary-light dark:text-text-primary-dark rounded hover:bg-surface-light dark:hover:bg-surface-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
                     >
                       + {skill}
                     </button>
@@ -147,17 +147,17 @@ export default function UserProfile() {
 
               {/* Current Skills */}
               <div>
-                <p className="text-sm text-gray-600 mb-2">Your skills:</p>
+                <p className="text-sm text-text-secondary-light dark:text-text-secondary-dark mb-2">Your skills:</p>
                 <div className="flex flex-wrap gap-2">
                   {profile.skills.map((skill) => (
                     <span
                       key={skill}
-                      className="bg-primary-100 text-primary-800 text-sm font-medium px-3 py-1 rounded-full flex items-center gap-1"
+                      className="bg-primary/10 text-primary text-sm font-medium px-3 py-1 rounded-full flex items-center gap-1"
                     >
                       {skill}
                       <button
                         onClick={() => removeSkill(skill)}
-                        className="text-primary-600 hover:text-primary-800"
+                        className="text-primary hover:text-primary-hover transition-colors duration-200"
                       >
                         ×
                       </button>
@@ -170,10 +170,10 @@ export default function UserProfile() {
 
           {/* Job Preferences */}
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Job Preferences</h3>
+            <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Job Preferences</h3>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-text-primary-light dark:text-text-primary-dark mb-2">
                   Preferred Job Types
                 </label>
                 <div className="flex gap-2 mb-2">
@@ -195,12 +195,12 @@ export default function UserProfile() {
                   {profile.preferences.jobType.map((type) => (
                     <span
                       key={type}
-                      className="bg-green-100 text-green-800 text-sm font-medium px-3 py-1 rounded-full flex items-center gap-1"
+                      className="bg-accent/10 text-accent text-sm font-medium px-3 py-1 rounded-full flex items-center gap-1"
                     >
                       {type}
                       <button
                         onClick={() => removeJobType(type)}
-                        className="text-green-600 hover:text-green-800"
+                        className="text-accent hover:text-accent/80 transition-colors duration-200"
                       >
                         ×
                       </button>
@@ -210,7 +210,7 @@ export default function UserProfile() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-text-primary-light dark:text-text-primary-dark mb-2">
                   Preferred Location
                 </label>
                 <input
@@ -229,9 +229,9 @@ export default function UserProfile() {
 
           {/* Resume Upload */}
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Resume</h3>
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-              <div className="text-gray-500 mb-2">
+            <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Resume</h3>
+            <div className="border-2 border-dashed border-border-light dark:border-border-dark rounded-lg p-6 text-center hover:border-primary transition-colors duration-200">
+              <div className="text-text-secondary-light dark:text-text-secondary-dark mb-2">
                 📄 Upload your resume (PDF, DOC, DOCX)
               </div>
               <input

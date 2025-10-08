@@ -30,16 +30,16 @@ export default function Dashboard() {
 
   if (authInfo.loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600"></div>
+      <div className="min-h-screen bg-ocean-subtle dark:bg-ocean-subtle-dark flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-4 border-primary/20 border-t-primary ocean-glow ocean-pulse"></div>
       </div>
     )
   }
 
   if (!authInfo.isLoggedIn) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600"></div>
+      <div className="min-h-screen bg-ocean-subtle dark:bg-ocean-subtle-dark flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-4 border-primary/20 border-t-primary ocean-glow ocean-pulse"></div>
       </div>
     )
   }
@@ -65,21 +65,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-950 transition-colors duration-300 flex">
-      {/* Logo positioned independently at the top-left */}
-      <div className="fixed top-0 left-0 z-50 p-4 sm:p-6">
-        <img 
-          src="/assets/fyphirelight.png" 
-          alt="FypHire" 
-          className="h-auto w-24 sm:w-32 hidden dark:block"
-        />
-        <img 
-          src="/assets/fyphiredark.png" 
-          alt="FypHire" 
-          className="h-auto w-24 sm:w-32 block dark:hidden"
-        />
-      </div>
-
+    <div className="min-h-screen bg-ocean-subtle dark:bg-ocean-subtle-dark transition-all duration-300 flex">
       <Navigation 
         activeTab={activeTab} 
         setActiveTab={setActiveTab}
@@ -87,38 +73,79 @@ export default function Dashboard() {
         onLogout={handleLogout}
       />
 
+      {/* Mobile Navigation Header */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-surface-light dark:bg-surface-dark border-b border-border-light dark:border-border-dark">
+        <div className="flex items-center justify-between p-4">
+          <h1 className="text-lg font-bold bg-gradient-to-r from-primary via-accent to-highlight bg-clip-text text-transparent">
+            FypHire
+          </h1>
+          <div className="flex items-center gap-2">
+            {/* Mobile tab indicators */}
+            <div className="flex gap-1">
+              {[
+                { id: 'feed', icon: '📋' },
+                { id: 'profile', icon: '👤' },
+                { id: 'company', icon: '🏢' },
+                { id: 'post-job', icon: '➕' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`p-2 rounded-lg text-lg transition-all duration-200 ${
+                    activeTab === tab.id
+                      ? 'bg-teal-gradient text-white shadow-lg ocean-glow'
+                      : 'text-text-secondary-light dark:text-text-secondary-dark hover:bg-gradient-to-r hover:from-primary/10 hover:to-highlight/10'
+                  }`}
+                >
+                  {tab.icon}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={handleLogout}
+              className="p-2 rounded-lg text-lg text-text-secondary-light dark:text-text-secondary-dark hover:bg-background-light dark:hover:bg-background-dark transition-all duration-200"
+            >
+              🚪
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* Main dashboard content area */}
-      <div className="flex-1 flex flex-col pl-0 sm:pl-48">
+      <div className="flex-1 flex flex-col pl-0 lg:pl-60 pt-16 lg:pt-0">
         {/* Hero / landing strip */}
         <header className="relative">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="relative overflow-hidden rounded-3xl mt-8">
-              <div className="bg-gradient-to-r from-pink-300 via-violet-400 to-indigo-500 dark:from-indigo-900 dark:via-violet-900 dark:to-pink-900 p-6 sm:p-8 rounded-3xl shadow-xl">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="relative overflow-hidden rounded-2xl mt-6">
+              <div className="bg-ocean-hero dark:bg-ocean-hero-dark p-4 sm:p-6 rounded-2xl shadow-xl ocean-glow">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                  <div>
-                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Hey, {displayName} ✨</h2>
-                    <p className="mt-2 text-white/90 text-sm sm:text-base max-w-md">Welcome back to your portal — find the best gigs, manage company listings, and post jobs with a few clicks.</p>
-                    <div className="mt-3 flex gap-3">
-                      <button onClick={() => setActiveTab('feed')} className="inline-flex items-center gap-2 bg-white text-indigo-600 dark:bg-gray-900 dark:text-pink-300 px-3 py-1.5 text-sm rounded-full font-medium shadow hover:scale-105 transform transition">📋 Explore Jobs</button>
-                      <button onClick={() => setActiveTab('post-job')} className="inline-flex items-center gap-2 bg-white/20 text-white dark:bg-gray-800 dark:text-violet-200 px-3 py-1.5 text-sm rounded-full border border-white/30 dark:border-violet-900">➕ Post Job</button>
+                  <div className="flex-1">
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Hey, {displayName} 🌊</h2>
+                    <p className="mt-1 text-white/90 text-sm max-w-md">Welcome back to your ocean portal — dive into amazing opportunities, manage listings, and ride the wave of success!</p>
+                    <div className="mt-3 flex gap-2">
+                      <button onClick={() => setActiveTab('feed')} className="inline-flex items-center gap-2 bg-white/90 text-primary px-3 py-1.5 text-xs rounded-full font-medium shadow-lg hover:scale-105 transform transition hover:bg-white">🌊 Explore Jobs</button>
+                      <button onClick={() => setActiveTab('post-job')} className="inline-flex items-center gap-2 bg-white/20 text-white px-3 py-1.5 text-xs rounded-full border border-white/30 hover:bg-white/30 transition-all duration-200">➕ Post Job</button>
                     </div>
                   </div>
 
                   <div className="hidden sm:block">
-                    <div className="w-32 h-32 rounded-xl bg-white/10 dark:bg-gray-900/30 ring-1 ring-white/20 dark:ring-violet-900 flex items-center justify-center text-3xl text-white">🎯</div>
+                    <div className="w-20 h-20 rounded-xl bg-white/10 backdrop-blur-sm ring-1 ring-white/20 flex items-center justify-center text-2xl text-white ocean-pulse">🎯</div>
                   </div>
                 </div>
               </div>
-              {/* decorative blobs */}
-              <div className="pointer-events-none absolute -bottom-8 -left-4 w-48 h-48 bg-pink-200 dark:bg-pink-900 opacity-30 rounded-full blur-3xl"></div>
-              <div className="pointer-events-none absolute -top-8 -right-8 w-56 h-56 bg-indigo-300 dark:bg-indigo-900 opacity-25 rounded-full blur-3xl"></div>
+              {/* Ocean decorative elements */}
+              <div className="pointer-events-none absolute -bottom-4 -left-2 w-32 h-32 bg-primary/20 rounded-full blur-2xl"></div>
+              <div className="pointer-events-none absolute -top-4 -right-4 w-36 h-36 bg-accent/20 rounded-full blur-2xl"></div>
+              <div className="pointer-events-none absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-highlight/10 rounded-full blur-3xl"></div>
             </div>
           </div>
         </header>
 
-        <main className="max-w-7xl mx-auto py-8 sm:px-6 lg:px-8">
-          <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md rounded-2xl shadow-xl p-6 sm:p-8 transition-colors duration-300">
-            {renderContent()}
+        <main className="flex-1 py-6">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="bg-surface-light/95 dark:bg-surface-dark/95 backdrop-blur-md rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 overflow-hidden transition-colors duration-300">
+              {renderContent()}
+            </div>
           </div>
         </main>
       </div>

@@ -1,13 +1,15 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useState, useEffect } from 'react'
+import { Star, MessageSquare, User, Building, PlusSquare, LogOut, Loader2 } from 'lucide-react'
 import { useAuthInfo, useLogoutFunction } from '@propelauth/react'
 import { useRouter } from 'next/navigation'
+import { ToastProvider } from '../components/ToastProvider'
+import Navigation from './components/Navigation'
 import JobFeed from './components/JobFeed'
 import UserProfile from './components/UserProfile'
 import CompanyProfile from './components/CompanyProfile'
 import JobPosting from './components/JobPosting'
-import Navigation from './components/Navigation'
 import Chats from './components/Chats'
 
 export default function Dashboard() {
@@ -15,12 +17,17 @@ export default function Dashboard() {
   const logout = useLogoutFunction()
   const router = useRouter()
   const [activeTab, setActiveTab] = useState('feed')
-  const displayName = (() => {
-    if ('user' in authInfo && authInfo.user && typeof authInfo.user.email === 'string') {
-      return authInfo.user.email.split('@')[0]
+  const [isDarkMode, setIsDarkMode] = useState(true)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  
+  // Toggle dark mode class on body
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark')
+    } else {
+      document.documentElement.classList.remove('dark')
     }
-    return 'Friend'
-  })()
+  }, [isDarkMode])
 
   useEffect(() => {
     if (authInfo.loading) return
@@ -29,21 +36,12 @@ export default function Dashboard() {
     }
   }, [authInfo, router])
 
-  if (authInfo.loading) {
-    return (
-      <div className="min-h-screen bg-ocean-subtle dark:bg-ocean-subtle-dark flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-4 border-primary/20 border-t-primary ocean-glow ocean-pulse"></div>
-      </div>
-    )
-  }
-
-  if (!authInfo.isLoggedIn) {
-    return (
-      <div className="min-h-screen bg-ocean-subtle dark:bg-ocean-subtle-dark flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-4 border-primary/20 border-t-primary ocean-glow ocean-pulse"></div>
-      </div>
-    )
-  }
+  const displayName = (() => {
+    if ('user' in authInfo && authInfo.user && typeof authInfo.user.email === 'string') {
+      return authInfo.user.email.split('@')[0]
+    }
+    return 'Voyager'
+  })()
 
   const handleLogout = async () => {
     await logout(true)
@@ -52,115 +50,139 @@ export default function Dashboard() {
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'feed':
-        return <JobFeed />
-      case 'chats':
-        return <Chats />
-      case 'profile':
-        return <UserProfile />
-      case 'company':
-        return <CompanyProfile />
-      case 'post-job':
-        return <JobPosting />
-      default:
-        return <JobFeed />
+      case 'feed': return <JobFeed setActiveTab={setActiveTab} />
+      case 'chats': return <Chats />
+      case 'profile': return <UserProfile />
+      case 'company': return <CompanyProfile />
+      case 'post-job': return <JobPosting />
+      default: return <JobFeed setActiveTab={setActiveTab} />
     }
   }
 
+  if (authInfo.loading) {
+    return (
+      <div className="min-h-screen bg-background-light dark:bg-background-dark flex items-center justify-center">
+        <Loader2 size={64} className="animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  if (!authInfo.isLoggedIn) {
+    return (
+      <div className="min-h-screen bg-background-light dark:bg-background-dark flex flex-col items-center justify-center p-6 text-center">
+        <h1 className="text-3xl font-bold text-danger mb-4">Logged Out</h1>
+        <p className="text-text_secondary-light dark:text-text_secondary-dark">Please refresh the preview to log in again (mocked behavior).</p>
+      </div>
+    )
+  }
+
   return (
-    <div className="min-h-screen bg-ocean-subtle dark:bg-ocean-subtle-dark transition-all duration-300 flex">
+    <ToastProvider>
+      <div className="min-h-screen bg-background-light dark:bg-background-dark transition-colors duration-500 flex font-sans scrollbar-hide">
+        {/* Desktop Navigation (Sidebar) */}
       <Navigation
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         userEmail={authInfo.user?.email}
         onLogout={handleLogout}
+        isDarkMode={isDarkMode}
+        setIsDarkMode={setIsDarkMode}
+        isSidebarCollapsed={isSidebarCollapsed}
+        setIsSidebarCollapsed={setIsSidebarCollapsed}
       />
 
+        {/* Main Content Wrapper */}
+        <div className={`flex-1 flex flex-col min-h-screen overflow-x-hidden scrollbar-hide transition-all duration-300 ${
+          isSidebarCollapsed ? 'lg:pl-16' : 'lg:pl-48 xl:pl-56 2xl:pl-60'
+        }`}>
+
+
       {/* Mobile Navigation Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-surface-light dark:bg-surface-dark border-b border-border-light dark:border-border-dark">
-        <div className="flex items-center justify-between p-3 gap-2">
-          <img
-            src="/assets/fyphiredarkmode.png"
-            alt="FypHire Logo"
-            className="h-10 sm:h-12 w-auto block dark:hidden object-contain"
-            loading="eager"
+          <header className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-surface-light dark:bg-surface-dark border-b border-border-light dark:border-border-dark shadow-lg">
+            <div className="flex items-center justify-between p-3">
+              <div className="flex items-center gap-2">
+                <img 
+                  src="/assets/fyphirelightmode.png" 
+                  alt="Fyphire Logo" 
+                  className="h-8 w-auto dark:hidden"
           />
           <img
-            src="/assets/fyphirelightmode.png"
-            alt="FypHire Logo"
-            className="h-10 sm:h-12 w-auto hidden dark:block object-contain"
-            loading="eager"
-          />
-          <div className="flex items-center gap-1 sm:gap-2">
-            {/* Mobile tab indicators */}
-            <div className="flex gap-0.5 sm:gap-1">
+                  src="/assets/fyphiredarkmode.png" 
+                  alt="Fyphire Logo" 
+                  className="h-8 w-auto hidden dark:block"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleLogout}
+                  className="p-2 rounded-full text-danger hover:bg-danger/10 transition-colors"
+                >
+                  <LogOut size={20} />
+                </button>
+              </div>
+            </div>
+            {/* Mobile Tab Bar */}
+            <nav className="flex justify-around border-t border-border-light/50 dark:border-border-dark/50 py-1 overflow-x-auto">
               {[
-                { id: 'feed', icon: '✨' },
-                { id: 'chats', icon: '💭' },
-                { id: 'profile', icon: '🦋' },
-                { id: 'company', icon: '🏝️' },
-                { id: 'post-job', icon: '🔥' },
+                { id: 'feed', icon: Star, label: 'Feed' },
+                { id: 'chats', icon: MessageSquare, label: 'Chats' },
+                { id: 'profile', icon: User, label: 'Profile' },
+                { id: 'company', icon: Building, label: 'Company' },
+                { id: 'post-job', icon: PlusSquare, label: 'Post' },
               ].map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`p-1.5 sm:p-2 rounded-lg text-base sm:text-lg transition-all duration-200 ${activeTab === tab.id
-                      ? 'bg-teal-gradient text-white shadow-lg ocean-glow'
-                      : 'text-text-secondary-light dark:text-text-secondary-dark hover:bg-gradient-to-r hover:from-primary/10 hover:to-highlight/10'
-                    }`}
+                  className={`flex flex-col items-center justify-center p-1 sm:p-2 text-xs font-medium transition-colors duration-200 w-1/5
+                      ${activeTab === tab.id
+                        ? 'text-primary'
+                        : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-primary'
+                      }`}
                 >
-                  {tab.icon}
+                  <tab.icon size={20} className="mb-0.5" />
+                  <span className="hidden xs:inline">{tab.label}</span>
                 </button>
               ))}
-            </div>
-            <button
-              onClick={handleLogout}
-              className="p-1.5 sm:p-2 rounded-lg text-base sm:text-lg text-text-secondary-light dark:text-text-secondary-dark hover:bg-background-light dark:hover:bg-background-dark transition-all duration-200"
-            >
-              🚪
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main dashboard content area */}
-      <div className="flex-1 flex flex-col pl-0 lg:pl-60 pt-14 sm:pt-16 lg:pt-0 min-h-screen overflow-x-hidden">
-        {/* Hero / landing strip */}
-        <header className="relative flex-shrink-0">
-          <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
-            <div className="relative overflow-hidden rounded-xl sm:rounded-2xl mt-4 sm:mt-6">
-              <div className="bg-ocean-hero dark:bg-ocean-hero-dark p-3 sm:p-4 md:p-6 rounded-xl sm:rounded-2xl shadow-xl ocean-glow">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+            </nav>
+          </header>
+          
+          {/* Main Hero Section (Desktop/Tablet) */}
+          <header className="hidden lg:block flex-shrink-0 pt-6">
+            <div className="max-w-6xl mx-auto px-4 lg:px-8">
+              <div className="p-6 rounded-2xl shadow-xl bg-primary/10 dark:bg-background-dark border border-primary/20 dark:border-primary/40">
+                <div className="flex items-center justify-between">
                   <div className="flex-1 min-w-0">
-                    <h2 className="text-lg sm:text-xl md:text-2xl font-extrabold text-white tracking-tight">Hey, {displayName} 🌊</h2>
-                    <p className="mt-1 text-white/90 text-xs sm:text-sm max-w-md">Welcome back to your ocean portal — dive into amazing opportunities, manage listings, and ride the wave of success!</p>
-                    <div className="mt-2 sm:mt-3 flex flex-wrap gap-1.5 sm:gap-2">
-                      <button onClick={() => setActiveTab('feed')} className="inline-flex items-center gap-1 sm:gap-2 bg-white/90 text-primary px-2 sm:px-3 py-1 sm:py-1.5 text-xs rounded-full font-medium shadow-lg hover:scale-105 transform transition hover:bg-white">🌊 <span className="hidden xs:inline">Explore</span> Jobs</button>
-                      <button onClick={() => setActiveTab('post-job')} className="inline-flex items-center gap-1 sm:gap-2 bg-white/20 text-white px-2 sm:px-3 py-1 sm:py-1.5 text-xs rounded-full border border-white/30 hover:bg-white/30 transition-all duration-200">➕ Post Job</button>
+                    <h2 className="text-2xl font-extrabold text-text_primary-light dark:text-text_primary-dark tracking-tight">
+                      Welcome back, {displayName} 👋
+                    </h2>
+                    <p className="mt-1 text-text_secondary-light dark:text-text_secondary-dark max-w-lg">
+                      Dive into your next opportunity or manage your talent pipeline with ease.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button onClick={() => setActiveTab('feed')} className="btn-primary-small">
+                        <Star size={16} className="mr-1" /> Explore Jobs
+                      </button>
+                      <button onClick={() => setActiveTab('post-job')} className="btn-secondary-small">
+                        <PlusSquare size={16} className="mr-1" /> Post a Job
+                      </button>
                     </div>
                   </div>
-
-                  <div className="hidden md:block flex-shrink-0">
-                    <div className="w-16 h-16 md:w-20 md:h-20 rounded-xl bg-white/10 backdrop-blur-sm ring-1 ring-white/20 flex items-center justify-center text-xl md:text-2xl text-white ocean-pulse">🎯</div>
-                  </div>
                 </div>
-              </div>
-              {/* Ocean decorative elements */}
-              <div className="pointer-events-none absolute -bottom-4 -left-2 w-32 h-32 bg-primary/20 rounded-full blur-2xl"></div>
-              <div className="pointer-events-none absolute -top-4 -right-4 w-36 h-36 bg-accent/20 rounded-full blur-2xl"></div>
-              <div className="pointer-events-none absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-highlight/10 rounded-full blur-3xl"></div>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 py-3 sm:py-4 md:py-6 overflow-y-auto">
-          <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
-            <div className="bg-surface-light/95 dark:bg-surface-dark/95 backdrop-blur-md rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 overflow-hidden transition-colors duration-300">
+          {/* Main Content Area */}
+          <main className="flex-1 pt-[100px] lg:pt-0 pb-4 overflow-y-auto scrollbar-hide">
+            <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
+              <div className="lg:pt-6">
               {renderContent()}
             </div>
           </div>
         </main>
       </div>
     </div>
+    </ToastProvider>
   )
 }

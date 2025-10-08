@@ -9,7 +9,7 @@
   }
 
   body {
-    @apply bg-ocean-subtle text-text-primary-light transition-all duration-300;
+    @apply bg-background-light text-text_primary-light transition-all duration-300;
     background-attachment: fixed;
     overflow-x: hidden;
     min-height: 100vh;
@@ -17,7 +17,7 @@
   }
 
   html.dark body {
-    @apply bg-ocean-subtle-dark text-text-primary-dark;
+    @apply bg-background-dark text-text_primary-dark;
     background-attachment: fixed;
   }
 
@@ -29,40 +29,35 @@
 
 @layer components {
 
-  /* Ocean Primary Button */
-  .btn-primary {
-    @apply bg-teal-gradient text-white font-medium py-2 px-4 rounded-lg transition-all duration-200 hover:scale-[1.02];
-    box-shadow: 0 0 20px rgba(10, 147, 150, 0.4);
+  /* Primary Button */
+  .btn-primary { 
+    @apply px-4 py-2 bg-primary text-black font-semibold rounded-xl transition-colors duration-200 hover:bg-primary/90 shadow-md shadow-primary/20; 
+  }
+  
+  .btn-primary-small { 
+    @apply px-3 py-1.5 bg-primary text-black font-medium rounded-lg transition-colors duration-200 hover:bg-primary/90 text-sm shadow-sm shadow-primary/10; 
+  }
+  
+  .btn-primary-large { 
+    @apply px-6 py-3 bg-primary text-black font-bold text-lg rounded-xl transition-colors duration-200 hover:bg-primary/90 shadow-lg shadow-primary/30; 
   }
 
-  .btn-primary:hover {
-    box-shadow: 0 0 30px rgba(10, 147, 150, 0.6);
+  /* Secondary Button */
+  .btn-secondary { 
+    @apply px-4 py-2 bg-background-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark font-semibold rounded-xl transition-colors duration-200 hover:bg-background-light/80 dark:hover:bg-background-dark border border-border-light dark:border-border-dark shadow-sm; 
+  }
+  
+  .btn-secondary-small { 
+    @apply px-3 py-1.5 bg-background-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark font-medium rounded-lg transition-colors duration-200 hover:bg-surface-light dark:hover:bg-background-dark border border-border-light dark:border-border-dark text-sm shadow-sm; 
+  }
+  
+  .btn-danger-outline { 
+    @apply px-4 py-2 border border-danger text-danger font-semibold rounded-xl transition-colors duration-200 hover:bg-danger/10; 
   }
 
-  /* Ocean Secondary Button */
-  .btn-secondary {
-    @apply bg-surface-light text-text-primary-light border border-border-light hover:bg-gradient-to-r hover:from-primary/10 hover:to-highlight/10 font-medium py-2 px-4 rounded-lg transition-all duration-200 hover:scale-[1.02] hover:border-primary/30 hover:text-primary;
-  }
-
-  .dark .btn-secondary {
-    @apply bg-surface-dark text-text-primary-dark border-border-dark hover:bg-gradient-to-r hover:from-primary/20 hover:to-highlight/20 hover:border-primary/40;
-  }
-
-  /* Ocean Input Fields */
-  .input-field {
-    @apply w-full px-3 py-2 bg-surface-light border border-border-light text-text-primary-light rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary placeholder:text-text-secondary-light;
-  }
-
-  .input-field:focus {
-    box-shadow: 0 0 15px rgba(10, 147, 150, 0.2);
-  }
-
-  .dark .input-field {
-    @apply bg-surface-dark border-border-dark text-text-primary-dark placeholder:text-text-secondary-dark;
-  }
-
-  .dark .input-field:focus {
-    box-shadow: 0 0 15px rgba(10, 147, 150, 0.3);
+  /* Input Fields */
+  .input-field { 
+    @apply w-full p-3 border border-border-light dark:border-border-dark rounded-lg bg-surface-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 focus:outline-none; 
   }
 
   /* Ocean Cards and Surfaces */
@@ -250,4 +245,18 @@
   margin: 0 !important;
   padding: 0 !important;
   transform: none !important;
+}
+
+/* Hide scrollbars while keeping functionality */
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* Internet Explorer 10+ */
+  scrollbar-width: none;  /* Firefox */
+}
+.scrollbar-hide::-webkit-scrollbar { 
+  display: none;  /* Safari and Chrome */
+}
+
+/* Responsive utilities */
+@media (max-width: 639px) { 
+  .xs\:inline { display: inline !important; } 
 }

@@ -1,143 +1,197 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React from 'react'
+import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moon, Briefcase, X, ChevronRight } from 'lucide-react'
+
+// Define the colors/sizes outside if possible, but keeping it inline for this example
+// Assume:
+// Primary: bg-primary, text-black
+// Surface: bg-surface-light, dark:bg-surface-dark (Sidebar background)
+// Text: text-text_primary-light, dark:text-text_primary-dark
 
 interface NavigationProps {
   activeTab: string
   setActiveTab: (tab: string) => void
   userEmail?: string
   onLogout: () => void
+  isDarkMode: boolean
+  setIsDarkMode: (isDark: boolean) => void
+  isSidebarCollapsed: boolean
+  setIsSidebarCollapsed: (collapsed: boolean) => void
 }
 
-export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout }: NavigationProps) {
+// Icon mapping utility
+const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
+  const IconComponent = {
+    'feed': Briefcase,
+    'chats': MessageSquare,
+    'profile': User,
+    'company': Building,
+    'post-job': PlusSquare,
+  }[tab] || Briefcase
+
+  // Class for non-active icons (text_secondary is key here)
+  const className = active ? 'text-black' : 'text-text_secondary-light dark:text-text_secondary-dark group-hover:text-primary'
+
+  return <IconComponent size={20} className={className} />
+}
+
+export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed }: NavigationProps) {
   const tabs = [
-    { id: 'feed', name: 'Job Feed', icon: '✨' },
-    { id: 'chats', name: 'Messages', icon: '💭' },
-    { id: 'profile', name: 'My Profile', icon: '🦋' },
-    { id: 'company', name: 'Company', icon: '🏝️' },
-    { id: 'post-job', name: 'Post Job', icon: '🔥' },
+    { id: 'feed', label: 'Job Feed', icon: 'feed' },
+    { id: 'chats', label: 'Chats', icon: 'chats' },
+    { id: 'profile', label: 'My Profile', icon: 'profile' },
+    { id: 'company', label: 'Company', icon: 'company' },
+    { id: 'post-job', label: 'Post Job', icon: 'post-job' },
   ]
 
+  const displayName = userEmail ? userEmail.split('@')[0] : 'User'
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-60 flex flex-col z-40 bg-surface-light dark:bg-surface-dark border-r border-border-light dark:border-border-dark hidden lg:flex overflow-hidden">
-      {/* Logo Section - Fixed */}
-      <div className="flex-shrink-0 p-3 border-b border-border-light dark:border-border-dark">
-        <div className="text-center">
-          <img
-            src="/assets/fyphiredarkmode.png"
-            alt="FypHire Logo"
-            className="h-auto w-full max-w-[180px] min-h-[40px] mx-auto block dark:hidden object-contain"
-            loading="eager"
-          />
-          <img
-            src="/assets/fyphirelightmode.png"
-            alt="FypHire Logo"
-            className="h-auto w-full max-w-[180px] min-h-[40px] mx-auto hidden dark:block object-contain"
-            loading="eager"
-          />
-          <p className="text-xs text-text-secondary-light dark:text-text-secondary-dark mt-1">
-            Find Your Perfect Hire
-          </p>
-        </div>
-      </div>
-
-      {/* Navigation Tabs - Scrollable */}
-      <div className="flex-1 overflow-y-auto py-4 px-3 scrollbar-hide">
-        <nav className="space-y-1">
-          {tabs.map((tab) => (
+    <nav 
+      className={`fixed left-0 top-0 bottom-0 bg-surface-light dark:bg-surface-dark border-r border-border-light dark:border-border-dark z-50 hidden lg:flex flex-col shadow-xl transition-all duration-300 ease-in-out ${
+        isSidebarCollapsed ? 'w-16 p-2' : 'w-60 p-4' // Fixed width for easier transition math
+      }`}
+    >
+      
+      {/* Logo/Branding & Collapse Button Container */}
+      {/* Use justify-between to space them out evenly */}
+      <div className={`flex items-center transition-all duration-300 mb-6 ${isSidebarCollapsed ? 'p-0 justify-between' : 'p-0 justify-between'}`}>
+        {!isSidebarCollapsed ? (
+          // === Expanded State ===
+          <>
+            <div className="flex items-center overflow-hidden">
+              <img 
+                src="/assets/fyphirelightmode.png" 
+                alt="Fyphire Logo" 
+                className="h-10 w-auto dark:hidden"
+              />
+              <img 
+                src="/assets/fyphiredarkmode.png" 
+                alt="Fyphire Logo" 
+                className="h-10 w-auto hidden dark:block"
+              />
+            </div>
+            {/* Collapse Button (Visible when expanded) */}
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium
-                         transition-all duration-200 hover:bg-gradient-to-r hover:from-primary/10 hover:to-highlight/10
-                         ${activeTab === tab.id
-                  ? 'bg-gradient-to-r from-primary/20 to-highlight/20 text-primary border border-primary/30 ocean-glow-hover'
-                  : 'text-text-secondary-light dark:text-text-secondary-dark hover:text-primary'
-                }`}
+              onClick={() => setIsSidebarCollapsed(true)}
+              className="p-1.5 rounded-full bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
+              title="Collapse sidebar"
             >
-              <span className="text-xl flex-shrink-0">{tab.icon}</span>
-              <span className="text-sm font-medium truncate">{tab.name}</span>
+              <ChevronRight size={18} className="rotate-180" /> 
             </button>
-          ))}
-        </nav>
+          </>
+        ) : (
+          // === Collapsed State: Logo and Arrow Side-by-Side ===
+          <div className="flex items-center justify-between w-full">
+            
+            {/* ⭐️ Logo Box: Cleaned up for a side-by-side layout ⭐️ */}
+            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center flex-shrink-0">
+              <span className="text-black font-extrabold text-xl">F</span>
+            </div>
+            
+            {/* ⭐️ EXPAND ARROW: Sits to the right of the logo ⭐️ */}
+            <button
+              onClick={() => setIsSidebarCollapsed(false)}
+              className="p-1 rounded-full text-text_primary-light dark:text-text_primary-dark hover:bg-background-light dark:hover:bg-surface-dark transition-colors flex-shrink-0"
+              title="Expand sidebar"
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* User Info and actions at bottom - Fixed */}
-      <div className="flex-shrink-0 border-t border-border-light dark:border-border-dark p-3">
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-8 h-8 flex-shrink-0 rounded-full bg-gradient-to-r from-primary/20 to-highlight/20 
-                         flex items-center justify-center text-sm overflow-hidden border border-primary/30">
-            {/* TODO: Get profile picture from user data */}
-            👤
-          </div>
-          <div className="flex-1 min-w-0">
-            <span className="block text-sm font-medium text-text-primary-light dark:text-text-primary-dark truncate">
-              {userEmail?.split('@')[0]}
-            </span>
-            <span className="block text-xs text-text-secondary-light dark:text-text-secondary-dark truncate">
-              {userEmail}
-            </span>
+      {/* Navigation Links */}
+      <ul className="flex-1 space-y-1">
+        {tabs.map((tab) => (
+          <li key={tab.id}>
+            <button
+              onClick={() => setActiveTab(tab.id)}
+              className={`group flex items-center w-full rounded-xl transition-all duration-300 font-medium whitespace-nowrap overflow-hidden ${
+                isSidebarCollapsed ? 'p-2 justify-center' : 'p-3'
+              } ${
+                activeTab === tab.id
+                  ? 'bg-primary text-black shadow-lg shadow-primary/20 transform'
+                  : 'text-text_primary-light dark:text-text_primary-dark hover:bg-background-light dark:hover:bg-surface-dark'
+              }`}
+              title={isSidebarCollapsed ? tab.label : undefined}
+            >
+              <TabIcon tab={tab.icon} active={activeTab === tab.id} />
+              
+              {/* Smoother Text Transition */}
+              <span 
+                className={`ml-3 transition-all duration-300 ${
+                  isSidebarCollapsed ? 'opacity-0 translate-x-[-10px] hidden' : 'opacity-100 translate-x-0'
+                }`}
+              >
+                {tab.label}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {/* User Profile & Controls - Conditional visibility for a cleaner collapse */}
+      <div 
+        className={`border-t border-border-light dark:border-border-dark pt-4 mt-4 transition-all duration-300 overflow-hidden ${
+          isSidebarCollapsed ? 'h-0 opacity-0 p-0' : 'h-auto opacity-100'
+        }`}
+      >
+        <div className="flex items-center gap-3 p-2 min-w-0">
+          <UserCircle className="text-accent dark:text-accent bg-accent/10 dark:bg-transparent p-1 rounded-full flex-shrink-0" size={24} />
+          <div className="flex flex-col min-w-0">
+            <span className="text-sm font-semibold text-text_primary-light dark:text-text_primary-dark truncate">{displayName}</span>
+            <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark truncate">{userEmail}</span>
           </div>
         </div>
-        <div className="space-y-1">
-          <DarkModeToggle />
+        
+        {/* Dark/Light Mode Toggle & Logout (Expanded) */}
+        <div className="flex items-center justify-between mt-3 p-2">
+          <button
+            onClick={() => setIsDarkMode(!isDarkMode)}
+            className="flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
+          >
+            {isDarkMode ? <Sun size={18} className="text-black" /> : <Moon size={18} className="text-black" />}
+            <span className="text-black">{isDarkMode ? 'Light' : 'Dark'}</span>
+          </button>
+          
           <button
             onClick={onLogout}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium
-                     text-text-secondary-light dark:text-text-secondary-dark
-                     hover:bg-background-light dark:hover:bg-background-dark
-                     transition-all duration-200"
+            className="flex items-center gap-2 p-2 rounded-lg text-sm font-medium text-danger hover:bg-danger/10 transition-colors"
           >
-            <span className="text-lg flex-shrink-0">🚪</span>
-            <span className="truncate">Sign Out</span>
+            <LogOut size={18} />
+            <span>Logout</span>
           </button>
         </div>
       </div>
-    </aside>
-  )
-}
 
-function DarkModeToggle() {
-  const [isDark, setIsDark] = useState(false)
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem('theme')
-      if (stored) {
-        setIsDark(stored === 'dark')
-        document.documentElement.classList.toggle('dark', stored === 'dark')
-      } else {
-        // follow OS preference
-        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-        setIsDark(prefersDark)
-        document.documentElement.classList.toggle('dark', prefersDark)
-      }
-    } catch (e) {
-      // ignore
-    }
-  }, [])
-
-  const toggle = () => {
-    const next = !isDark
-    setIsDark(next)
-    try {
-      localStorage.setItem('theme', next ? 'dark' : 'light')
-    } catch (e) { }
-    document.documentElement.classList.toggle('dark', next)
-  }
-
-  return (
-    <button
-      onClick={toggle}
-      aria-label="Toggle dark mode"
-      className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium
-                text-text-secondary-light dark:text-text-secondary-dark
-                hover:bg-background-light dark:hover:bg-background-dark
-                transition-all duration-200"
-    >
-      <span className="text-lg flex-shrink-0">{isDark ? '🌙' : '☀️'}</span>
-      <span className="truncate">{isDark ? 'Dark Mode' : 'Light Mode'}</span>
-    </button>
+      {/* Collapsed Mode Controls - Always at bottom, visible only when collapsed */}
+      <div 
+        className={`border-t border-border-light dark:border-border-dark pt-4 mt-4 space-y-2 transition-all duration-300 ${
+          isSidebarCollapsed ? 'h-auto opacity-100' : 'h-0 opacity-0 p-0'
+        }`}
+      >
+        {isSidebarCollapsed && (
+          <div className="space-y-2">
+            <button
+              onClick={() => setIsDarkMode(!isDarkMode)}
+              className="w-full flex items-center justify-center p-2 rounded-lg text-sm font-medium bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
+              title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDarkMode ? <Sun size={18} className="text-black" /> : <Moon size={18} className="text-black" />}
+            </button>
+            
+            <button
+              onClick={onLogout}
+              className="w-full flex items-center justify-center p-2 rounded-lg text-sm font-medium text-danger hover:bg-danger/10 transition-colors"
+              title="Logout"
+            >
+              <LogOut size={18} />
+            </button>
+          </div>
+        )}
+      </div>
+    </nav>
   )
 }

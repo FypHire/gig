@@ -246,12 +246,12 @@ export default function UserProfile() {
                   {profile.skills.map((skill) => (
                     <span
                       key={skill}
-                      className="bg-primary/10 text-primary text-sm font-medium px-3 py-1 rounded-full flex items-center gap-1"
+                      className="bg-primary/10 text-black text-sm font-medium px-3 py-1 rounded-full flex items-center gap-1"
                     >
                       {skill}
                       <button
                         onClick={() => removeSkill(skill)}
-                        className="text-primary hover:text-primary-hover transition-colors duration-200"
+                        className="text-black/70 hover:text-black transition-colors duration-200"
                       >
                         ×
                       </button>

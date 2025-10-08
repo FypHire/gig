@@ -69,8 +69,8 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-ocean-subtle dark:bg-ocean-subtle-dark transition-all duration-300 flex">
-      <Navigation 
-        activeTab={activeTab} 
+      <Navigation
+        activeTab={activeTab}
         setActiveTab={setActiveTab}
         userEmail={authInfo.user?.email}
         onLogout={handleLogout}
@@ -79,15 +79,15 @@ export default function Dashboard() {
       {/* Mobile Navigation Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-surface-light dark:bg-surface-dark border-b border-border-light dark:border-border-dark">
         <div className="flex items-center justify-between p-3 gap-2">
-          <img 
-            src="/assets/fyphiredarkmode.png" 
-            alt="FypHire Logo" 
+          <img
+            src="/assets/fyphiredarkmode.png"
+            alt="FypHire Logo"
             className="h-10 sm:h-12 w-auto block dark:hidden object-contain"
             loading="eager"
           />
-          <img 
-            src="/assets/fyphirelightmode.png" 
-            alt="FypHire Logo" 
+          <img
+            src="/assets/fyphirelightmode.png"
+            alt="FypHire Logo"
             className="h-10 sm:h-12 w-auto hidden dark:block object-contain"
             loading="eager"
           />
@@ -95,20 +95,19 @@ export default function Dashboard() {
             {/* Mobile tab indicators */}
             <div className="flex gap-0.5 sm:gap-1">
               {[
-                { id: 'feed', icon: '📋' },
-                { id: 'chats', icon: '💬' },
-                { id: 'profile', icon: '👤' },
-                { id: 'company', icon: '🏢' },
-                { id: 'post-job', icon: '➕' },
+                { id: 'feed', icon: '✨' },
+                { id: 'chats', icon: '💭' },
+                { id: 'profile', icon: '🦋' },
+                { id: 'company', icon: '🏝️' },
+                { id: 'post-job', icon: '🔥' },
               ].map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`p-1.5 sm:p-2 rounded-lg text-base sm:text-lg transition-all duration-200 ${
-                    activeTab === tab.id
+                  className={`p-1.5 sm:p-2 rounded-lg text-base sm:text-lg transition-all duration-200 ${activeTab === tab.id
                       ? 'bg-teal-gradient text-white shadow-lg ocean-glow'
                       : 'text-text-secondary-light dark:text-text-secondary-dark hover:bg-gradient-to-r hover:from-primary/10 hover:to-highlight/10'
-                  }`}
+                    }`}
                 >
                   {tab.icon}
                 </button>

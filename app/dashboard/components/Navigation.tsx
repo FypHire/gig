@@ -11,12 +11,13 @@ interface NavigationProps {
 
 export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout }: NavigationProps) {
   const tabs = [
-    { id: 'feed', name: 'Job Feed', icon: '📋' },
-    { id: 'chats', name: 'Messages', icon: '💬' },
-    { id: 'profile', name: 'My Profile', icon: '👤' },
-    { id: 'company', name: 'Company', icon: '🏢' },
-    { id: 'post-job', name: 'Post Job', icon: '➕' },
+    { id: 'feed', name: 'Job Feed', icon: '✨' },
+    { id: 'chats', name: 'Messages', icon: '💭' },
+    { id: 'profile', name: 'My Profile', icon: '🦋' },
+    { id: 'company', name: 'Company', icon: '🏝️' },
+    { id: 'post-job', name: 'Post Job', icon: '🔥' },
   ]
+
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-60 flex flex-col z-40 bg-surface-light dark:bg-surface-dark border-r border-border-light dark:border-border-dark hidden lg:flex overflow-hidden">

@@ -6,6 +6,7 @@ export default function UserProfile() {
   const [profile, setProfile] = useState({
     name: '',
     email: '',
+    profilePicture: '',
     skills: [] as string[],
     resumeUrl: '',
     preferences: {
@@ -16,6 +17,7 @@ export default function UserProfile() {
 
   const [newSkill, setNewSkill] = useState('')
   const [newJobType, setNewJobType] = useState('')
+  const [profilePicPreview, setProfilePicPreview] = useState<string | null>(null)
 
   const jobTypes = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Remote']
   const commonSkills = ['React', 'Node.js', 'TypeScript', 'Python', 'JavaScript', 'CSS', 'HTML', 'MongoDB', 'AWS', 'Docker']
@@ -60,6 +62,40 @@ export default function UserProfile() {
     })
   }
 
+  const handleProfilePictureChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        alert('Please select an image file')
+        return
+      }
+      
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('File size must be less than 5MB')
+        return
+      }
+
+      // Create preview URL
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        const result = e.target?.result as string
+        setProfilePicPreview(result)
+        setProfile({ ...profile, profilePicture: result })
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  const removeProfilePicture = () => {
+    setProfilePicPreview(null)
+    setProfile({ ...profile, profilePicture: '' })
+    // Reset file input
+    const fileInput = document.getElementById('profile-pic-upload') as HTMLInputElement
+    if (fileInput) fileInput.value = ''
+  }
+
   const handleSave = () => {
     // TODO: Save to API
     console.log('Saving profile:', profile)
@@ -72,6 +108,64 @@ export default function UserProfile() {
         <h2 className="text-xl sm:text-2xl font-bold text-text-primary-light dark:text-text-primary-dark mb-6">My Profile</h2>
         
         <div className="space-y-6">
+          {/* Profile Picture */}
+          <div>
+            <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Profile Picture</h3>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+              {/* Profile Picture Preview */}
+              <div className="relative">
+                <div className="w-32 h-32 rounded-full overflow-hidden bg-gradient-to-br from-primary/20 to-highlight/20 border-4 border-border-light dark:border-border-dark flex items-center justify-center">
+                  {profilePicPreview || profile.profilePicture ? (
+                    <img
+                      src={profilePicPreview || profile.profilePicture}
+                      alt="Profile"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="text-4xl text-text-secondary-light dark:text-text-secondary-dark">
+                      👤
+                    </div>
+                  )}
+                </div>
+                {(profilePicPreview || profile.profilePicture) && (
+                  <button
+                    onClick={removeProfilePicture}
+                    className="absolute -top-2 -right-2 w-8 h-8 bg-danger text-white rounded-full flex items-center justify-center hover:bg-danger-hover transition-colors duration-200 shadow-lg"
+                    title="Remove profile picture"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+
+              {/* Upload Controls */}
+              <div className="flex-1">
+                <div className="space-y-3">
+                  <div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProfilePictureChange}
+                      className="hidden"
+                      id="profile-pic-upload"
+                    />
+                    <label
+                      htmlFor="profile-pic-upload"
+                      className="btn-primary cursor-pointer inline-block"
+                    >
+                      📷 Upload Photo
+                    </label>
+                  </div>
+                  <div className="text-sm text-text-secondary-light dark:text-text-secondary-dark">
+                    <p>• Recommended: Square image, at least 200x200px</p>
+                    <p>• Supported formats: JPG, PNG, GIF</p>
+                    <p>• Maximum file size: 5MB</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Basic Information */}
           <div>
             <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Basic Information</h3>

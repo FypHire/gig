@@ -142,7 +142,7 @@ export default function JobFeed() {
   }
 
   return (
-    <div className="w-full max-w-2xl mx-auto">
+    <div className="w-full max-w-4xl mx-auto">
       {/* Sticky Header */}
       <div className="sticky top-0 z-10 bg-surface-light/95 dark:bg-surface-dark/95 backdrop-blur-md border-b border-border-light/50 dark:border-border-dark/50 p-4 mb-1">
         <div className="flex items-center justify-between mb-4">

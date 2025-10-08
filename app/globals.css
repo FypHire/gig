@@ -5,16 +5,25 @@
 @layer base {
   html {
     font-family: system-ui, sans-serif;
+    overflow-x: hidden;
   }
 
   body {
     @apply bg-ocean-subtle text-text-primary-light transition-all duration-300;
     background-attachment: fixed;
+    overflow-x: hidden;
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   html.dark body {
     @apply bg-ocean-subtle-dark text-text-primary-dark;
     background-attachment: fixed;
+  }
+
+  /* Ensure proper viewport on all devices */
+  * {
+    box-sizing: border-box;
   }
 }
 

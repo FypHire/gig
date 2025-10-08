@@ -22,10 +22,17 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
       {/* Logo Section */}
       <div className="p-4 border-b border-border-light dark:border-border-dark">
         <div className="text-center">
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-primary via-accent to-highlight bg-clip-text text-transparent">
-            FypHire
-          </h1>
-          <p className="text-xs text-text-secondary-light dark:text-text-secondary-dark mt-1">
+          <img 
+            src="/assets/fyphiredark.png" 
+            alt="FypHire" 
+            className="h-auto w-72 mx-auto block dark:hidden"
+          />
+          <img 
+            src="/assets/fyphirelight.png" 
+            alt="FypHire" 
+            className="h-auto w-72 mx-auto hidden dark:block"
+          />
+          <p className="text-xs text-text-secondary-light dark:text-text-secondary-dark mt-2">
             Find Your Perfect Hire
           </p>
         </div>

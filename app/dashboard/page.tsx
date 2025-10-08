@@ -76,9 +76,16 @@ export default function Dashboard() {
       {/* Mobile Navigation Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-surface-light dark:bg-surface-dark border-b border-border-light dark:border-border-dark">
         <div className="flex items-center justify-between p-4">
-          <h1 className="text-lg font-bold bg-gradient-to-r from-primary via-accent to-highlight bg-clip-text text-transparent">
-            FypHire
-          </h1>
+          <img 
+            src="/assets/fyphiredark.png" 
+            alt="FypHire" 
+            className="h-14 block dark:hidden"
+          />
+          <img 
+            src="/assets/fyphirelight.png" 
+            alt="FypHire" 
+            className="h-14 hidden dark:block"
+          />
           <div className="flex items-center gap-2">
             {/* Mobile tab indicators */}
             <div className="flex gap-1">

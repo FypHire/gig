@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter } from 'lucide-react'
 import JobCard from './JobCard'
 import JobModal from './JobModal'
+import CreatePost from './CreatePost'
+import SocialPost from './SocialPost'
 import { mockJobs, timeAgo } from '../../utils/mockData'
 import { useToast } from '../../components/ToastProvider'
 
@@ -18,6 +20,47 @@ export default function JobFeed({ setActiveTab }: JobFeedProps) {
   const [isSearchFocused, setIsSearchFocused] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const toast = useToast()
+  const [socialPosts, setSocialPosts] = useState<any[]>([
+    {
+      id: 'post-1',
+      author: 'Sarah Chen',
+      username: 'sarahchen',
+      content: 'Just landed my dream job at a startup! 🚀 The interview process was intense but totally worth it. Big thanks to everyone who supported me along the way! #NewJob #CareerGrowth',
+      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+      likes: 124,
+      comments: 18,
+    },
+    {
+      id: 'post-2',
+      author: 'Alex Rivera',
+      username: 'alexrivera',
+      content: 'Hot take: Remote work is the future and companies that don\'t adapt will lose top talent. What do you all think? 💭',
+      createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000),
+      likes: 89,
+      comments: 34,
+    },
+  ])
+
+  const handleCreatePost = (content: string, postType: 'post' | 'job' | 'gig' = 'post', commentsEnabled: boolean = true) => {
+    const newPost = {
+      id: `post-${Date.now()}`,
+      author: 'You',
+      username: 'you',
+      content,
+      postType,
+      commentsEnabled,
+      createdAt: new Date(),
+      likes: 0,
+      comments: 0,
+    }
+    setSocialPosts([newPost, ...socialPosts])
+    const messages = {
+      post: 'Post created! 🎉',
+      job: 'Job posted! 💼',
+      gig: 'Gig posted! ⚡',
+    }
+    toast?.(messages[postType], 'success')
+  }
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -195,38 +238,60 @@ export default function JobFeed({ setActiveTab }: JobFeedProps) {
         </div>
       </div>
 
-      {/* Job Feed List */}
-      {filteredJobs.length > 0 ? (
-        <div className="space-y-4">
-          {filteredJobs.map((job) => (
-            <JobCard
-              key={job.id}
-              job={job}
-              onClick={() => setSelectedJob(job)}
-              isFirst={job.id === filteredJobs[0].id}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="p-12 text-center">
-          <div className="text-6xl mb-4 text-accent">🔍</div>
-          <h3 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
-            No Jobs Found
-          </h3>
-          <p className="text-text_secondary-light dark:text-text_secondary-dark mb-4 max-w-md mx-auto">
-            {searchQuery 
-              ? `We couldn't find any jobs matching "${searchQuery}". Try adjusting your search terms or filters.`
-              : "No jobs match your current filters. Try adjusting your criteria."
-            }
-          </p>
-          <button
-            onClick={clearSearch}
-            className="btn-secondary text-sm"
-          >
-            Clear search
-          </button>
-        </div>
-      )}
+      {/* Feed Container */}
+      <div className="bg-surface-light dark:bg-surface-dark rounded-xl border border-border-light/50 dark:border-border-dark/50 overflow-hidden">
+        {/* Create Post */}
+        <CreatePost onPost={handleCreatePost} />
+
+        {/* Mixed Feed - Social Posts + Job Posts */}
+        {filteredJobs.length > 0 ? (
+          <>
+            {/* Interleave social posts with job posts */}
+            {filteredJobs.map((job, index) => (
+              <React.Fragment key={job.id}>
+                <JobCard
+                  job={job}
+                  onClick={() => setSelectedJob(job)}
+                  isFirst={job.id === filteredJobs[0].id}
+                />
+                {/* Insert social post every 3 job posts */}
+                {(index + 1) % 3 === 0 && socialPosts[Math.floor(index / 3)] && (
+                  <SocialPost post={socialPosts[Math.floor(index / 3)]} />
+                )}
+              </React.Fragment>
+            ))}
+            {/* Remaining social posts */}
+            {socialPosts.slice(Math.ceil(filteredJobs.length / 3)).map((post) => (
+              <SocialPost key={post.id} post={post} />
+            ))}
+          </>
+        ) : (
+          <>
+            {/* Show social posts even when no jobs match */}
+            {socialPosts.map((post) => (
+              <SocialPost key={post.id} post={post} />
+            ))}
+            <div className="p-12 text-center border-t border-border-light/50 dark:border-border-dark/50">
+              <div className="text-6xl mb-4 text-accent">🔍</div>
+              <h3 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                No Jobs Found
+              </h3>
+              <p className="text-text_secondary-light dark:text-text_secondary-dark mb-4 max-w-md mx-auto">
+                {searchQuery 
+                  ? `We couldn't find any jobs matching "${searchQuery}". Try adjusting your search terms or filters.`
+                  : "No jobs match your current filters. Try adjusting your criteria."
+                }
+              </p>
+              <button
+                onClick={clearSearch}
+                className="btn-secondary text-sm"
+              >
+                Clear search
+              </button>
+            </div>
+          </>
+        )}
+      </div>
 
       <div className="p-4 text-center">
         <button className="text-sm text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors duration-200">

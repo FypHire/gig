@@ -48,12 +48,11 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
   const displayName = userEmail ? userEmail.split('@')[0] : 'User'
 
   return (
-    <nav 
-      className={`fixed left-0 top-0 bottom-0 bg-surface-light dark:bg-surface-dark border-r border-border-light dark:border-border-dark z-50 hidden lg:flex flex-col shadow-xl transition-all duration-300 ease-in-out ${
-        isSidebarCollapsed ? 'w-16 p-2' : 'w-60 p-4' // Fixed width for easier transition math
-      }`}
+    <nav
+      className={`fixed left-0 top-0 bottom-0 bg-surface-light dark:bg-surface-dark border-r border-border-light dark:border-border-dark z-50 hidden lg:flex flex-col shadow-xl transition-all duration-300 ease-in-out ${isSidebarCollapsed ? 'w-16 p-2' : 'w-60 p-4' // Fixed width for easier transition math
+        }`}
     >
-      
+
       {/* Logo/Branding & Collapse Button Container */}
       {/* Use justify-between to space them out evenly */}
       <div className={`flex items-center transition-all duration-300 mb-6 ${isSidebarCollapsed ? 'p-0 justify-between' : 'p-0 justify-between'}`}>
@@ -61,14 +60,14 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
           // === Expanded State ===
           <>
             <div className="flex items-center overflow-hidden">
-              <img 
-                src="/assets/fyphirelightmode.png" 
-                alt="Fyphire Logo" 
+              <img
+                src="/assets/fyphirelightmode.png"
+                alt="Fyphire Logo"
                 className="h-10 w-auto dark:hidden"
               />
-              <img 
-                src="/assets/fyphiredarkmode.png" 
-                alt="Fyphire Logo" 
+              <img
+                src="/assets/fyphiredarkmode.png"
+                alt="Fyphire Logo"
                 className="h-10 w-auto hidden dark:block"
               />
             </div>
@@ -78,22 +77,22 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
               className="p-1.5 rounded-full bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
               title="Collapse sidebar"
             >
-              <ChevronRight size={18} className="rotate-180" /> 
+              <ChevronRight size={18} className="rotate-180" />
             </button>
           </>
         ) : (
           // === Collapsed State: Logo and Arrow Side-by-Side ===
           <div className="flex items-center justify-between w-full">
-            
+
             {/* ⭐️ Logo Box: Cleaned up for a side-by-side layout ⭐️ */}
             <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
-              <img 
-                src="/assets/minimaliocnFH.png" 
-                alt="FypHire" 
+              <img
+                src="/assets/minimaliocnFH.png"
+                alt="FypHire"
                 className="w-100 h-100 object-contain"
               />
             </div>
-            
+
             {/* ⭐️ EXPAND ARROW: Sits to the right of the logo ⭐️ */}
             <button
               onClick={() => setIsSidebarCollapsed(false)}
@@ -112,22 +111,19 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
           <li key={tab.id}>
             <button
               onClick={() => setActiveTab(tab.id)}
-              className={`group flex items-center w-full rounded-xl transition-all duration-300 font-medium whitespace-nowrap overflow-hidden ${
-                isSidebarCollapsed ? 'p-2 justify-center' : 'p-3'
-              } ${
-                activeTab === tab.id
+              className={`group flex items-center w-full rounded-xl transition-all duration-300 font-medium whitespace-nowrap overflow-hidden ${isSidebarCollapsed ? 'p-2 justify-center' : 'p-3'
+                } ${activeTab === tab.id
                   ? 'bg-primary text-black shadow-lg shadow-primary/20 transform'
                   : 'text-text_primary-light dark:text-text_primary-dark hover:bg-background-light dark:hover:bg-surface-dark'
-              }`}
+                }`}
               title={isSidebarCollapsed ? tab.label : undefined}
             >
               <TabIcon tab={tab.icon} active={activeTab === tab.id} />
-              
+
               {/* Smoother Text Transition */}
-              <span 
-                className={`ml-3 transition-all duration-300 ${
-                  isSidebarCollapsed ? 'opacity-0 translate-x-[-10px] hidden' : 'opacity-100 translate-x-0'
-                }`}
+              <span
+                className={`ml-3 transition-all duration-300 ${isSidebarCollapsed ? 'opacity-0 translate-x-[-10px] hidden' : 'opacity-100 translate-x-0'
+                  }`}
               >
                 {tab.label}
               </span>
@@ -137,10 +133,9 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
       </ul>
 
       {/* User Profile & Controls - Conditional visibility for a cleaner collapse */}
-      <div 
-        className={`border-t border-border-light dark:border-border-dark pt-4 mt-4 transition-all duration-300 overflow-hidden ${
-          isSidebarCollapsed ? 'h-0 opacity-0 p-0' : 'h-auto opacity-100'
-        }`}
+      <div
+        className={`border-t border-border-light dark:border-border-dark pt-4 mt-4 transition-all duration-300 overflow-hidden ${isSidebarCollapsed ? 'h-0 opacity-0 p-0' : 'h-auto opacity-100'
+          }`}
       >
         <div className="flex items-center gap-3 p-2 min-w-0">
           <UserCircle className="text-accent dark:text-accent bg-accent/10 dark:bg-transparent p-1 rounded-full flex-shrink-0" size={24} />
@@ -149,7 +144,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark truncate">{userEmail}</span>
           </div>
         </div>
-        
+
         {/* Dark/Light Mode Toggle & Logout (Expanded) */}
         <div className="flex items-center justify-between mt-3 p-2">
           <button
@@ -159,7 +154,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
             {isDarkMode ? <Sun size={18} className="text-black" /> : <Moon size={18} className="text-black" />}
             <span className="text-black">{isDarkMode ? 'Light' : 'Dark'}</span>
           </button>
-          
+
           <button
             onClick={onLogout}
             className="flex items-center gap-2 p-2 rounded-lg text-sm font-medium text-danger hover:bg-danger/10 transition-colors"
@@ -171,10 +166,9 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
       </div>
 
       {/* Collapsed Mode Controls - Always at bottom, visible only when collapsed */}
-      <div 
-        className={`border-t border-border-light dark:border-border-dark pt-4 mt-4 space-y-2 transition-all duration-300 ${
-          isSidebarCollapsed ? 'h-auto opacity-100' : 'h-0 opacity-0 p-0'
-        }`}
+      <div
+        className={`border-t border-border-light dark:border-border-dark pt-4 mt-4 space-y-2 transition-all duration-300 ${isSidebarCollapsed ? 'h-auto opacity-100' : 'h-0 opacity-0 p-0'
+          }`}
       >
         {isSidebarCollapsed && (
           <div className="space-y-2">
@@ -185,7 +179,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
             >
               {isDarkMode ? <Sun size={18} className="text-black" /> : <Moon size={18} className="text-black" />}
             </button>
-            
+
             <button
               onClick={onLogout}
               className="w-full flex items-center justify-center p-2 rounded-lg text-sm font-medium text-danger hover:bg-danger/10 transition-colors"

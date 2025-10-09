@@ -86,8 +86,12 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
           <div className="flex items-center justify-between w-full">
             
             {/* ⭐️ Logo Box: Cleaned up for a side-by-side layout ⭐️ */}
-            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center flex-shrink-0">
-              <span className="text-black font-extrabold text-xl">F</span>
+            <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
+              <img 
+                src="/assets/minimaliocnFH.png" 
+                alt="FypHire" 
+                className="w-100 h-100 object-contain"
+              />
             </div>
             
             {/* ⭐️ EXPAND ARROW: Sits to the right of the logo ⭐️ */}

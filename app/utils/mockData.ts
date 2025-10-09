@@ -23,7 +23,8 @@ export const mockJobs = [
       salary: '$110,000 - $130,000',
       hashtags: ['#design', '#ux', '#product'],
       createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000), // 4 hours ago
-      matchPercentage: 87
+      matchPercentage: 87,
+      commentsEnabled: false // Example: comments disabled
     },
     {
       id: '3',

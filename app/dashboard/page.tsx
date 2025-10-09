@@ -147,31 +147,33 @@ export default function Dashboard() {
             </nav>
           </header>
           
-          {/* Main Hero Section (Desktop/Tablet) */}
-          <header className="hidden lg:block flex-shrink-0 pt-6">
-            <div className="max-w-6xl mx-auto px-4 lg:px-8">
-              <div className="p-6 rounded-2xl shadow-xl bg-primary/10 dark:bg-background-dark border border-primary/20 dark:border-primary/40">
-                <div className="flex items-center justify-between">
-                  <div className="flex-1 min-w-0">
-                    <h2 className="text-2xl font-extrabold text-text_primary-light dark:text-text_primary-dark tracking-tight">
-                      Welcome back, {displayName} 👋
-                    </h2>
-                    <p className="mt-1 text-text_secondary-light dark:text-text_secondary-dark max-w-lg">
-                      Dive into your next opportunity or manage your talent pipeline with ease.
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button onClick={() => setActiveTab('feed')} className="btn-primary-small">
-                        <Star size={16} className="mr-1" /> Explore Jobs
-                      </button>
-                      <button onClick={() => setActiveTab('post-job')} className="btn-secondary-small">
-                        <PlusSquare size={16} className="mr-1" /> Post a Job
+          {/* Compact Welcome Section - Only visible in feed tab */}
+          {activeTab === 'feed' && (
+            <header className="hidden lg:block flex-shrink-0 pt-4">
+              <div className="max-w-6xl mx-auto px-4 lg:px-8">
+                <div className="p-3 rounded-xl bg-primary/5 dark:bg-background-dark border border-primary/10 dark:border-primary/20">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="text-2xl">👋</div>
+                      <div>
+                        <h2 className="text-base font-bold text-text_primary-light dark:text-text_primary-dark">
+                          Welcome back, {displayName}
+                        </h2>
+                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                          Discover opportunities and connect with talent
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={() => setActiveTab('post-job')} className="px-3 py-1.5 text-xs font-medium bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-1">
+                        <PlusSquare size={14} /> Post Job
                       </button>
                     </div>
                   </div>
                 </div>
-            </div>
-          </div>
-        </header>
+              </div>
+            </header>
+          )}
 
           {/* Main Content Area */}
           <main className="flex-1 pt-[100px] lg:pt-0 pb-4 overflow-y-auto scrollbar-hide">

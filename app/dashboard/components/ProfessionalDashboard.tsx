@@ -1,0 +1,359 @@
+'use client'
+
+import React, { useState } from 'react'
+import { Plus, Users, Eye, Edit, Trash2, Filter, Search, Calendar, MapPin, DollarSign, Briefcase } from 'lucide-react'
+import { JobPost } from '../../types/user'
+
+// Mock data for professional dashboard
+const mockJobPosts: JobPost[] = [
+  {
+    _id: '1',
+    postedBy: 'user123',
+    title: 'Senior Frontend Developer',
+    shortDescription: 'Looking for an experienced React developer to join our team',
+    detailedDescription: 'We are seeking a senior frontend developer with 5+ years of experience in React, TypeScript, and modern web development practices.',
+    jobType: 'Full-time',
+    tags: ['#React', '#TypeScript', '#Remote'],
+    salary: '$120,000 - $150,000',
+    location: 'San Francisco, CA',
+    skillsRequired: ['React', 'TypeScript', 'Tailwind CSS'],
+    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    applicants: ['user1', 'user2', 'user3'],
+    isActive: true
+  },
+  {
+    _id: '2',
+    postedBy: 'user123',
+    title: 'UI/UX Design Intern',
+    shortDescription: 'Summer internship opportunity for design students',
+    detailedDescription: 'Join our design team for a 3-month internship focusing on user interface and experience design.',
+    jobType: 'Internship',
+    tags: ['#Design', '#Internship', '#UI/UX'],
+    salary: '$25/hour',
+    location: 'Remote',
+    skillsRequired: ['Figma', 'Adobe Creative Suite', 'User Research'],
+    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+    applicants: ['user4', 'user5'],
+    isActive: true
+  }
+]
+
+const mockApplicants = [
+  {
+    id: 'user1',
+    name: 'Sarah Johnson',
+    email: 'sarah@email.com',
+    skills: ['React', 'TypeScript', 'Node.js'],
+    experience: '3 years',
+    appliedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+    status: 'pending'
+  },
+  {
+    id: 'user2',
+    name: 'Mike Chen',
+    email: 'mike@email.com',
+    skills: ['React', 'Vue.js', 'Python'],
+    experience: '5 years',
+    appliedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    status: 'reviewed'
+  }
+]
+
+export default function ProfessionalDashboard() {
+  const [activeTab, setActiveTab] = useState<'jobs' | 'applicants'>('jobs')
+  const [selectedJob, setSelectedJob] = useState<JobPost | null>(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all')
+
+  const filteredJobs = mockJobPosts.filter(job => {
+    const matchesSearch = job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         job.shortDescription.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesFilter = filterStatus === 'all' || 
+                         (filterStatus === 'active' && job.isActive) ||
+                         (filterStatus === 'inactive' && !job.isActive)
+    return matchesSearch && matchesFilter
+  })
+
+  const getJobApplicants = (jobId: string) => {
+    return mockApplicants.filter(applicant => 
+      mockJobPosts.find(job => job._id === jobId)?.applicants?.includes(applicant.id)
+    )
+  }
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    })
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto p-6">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-text_primary-light dark:text-text_primary-dark">
+            Professional Dashboard
+          </h1>
+          <p className="text-text_secondary-light dark:text-text_secondary-dark mt-2">
+            Manage your job postings and review applicants
+          </p>
+        </div>
+        <button className="flex items-center gap-2 px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium">
+          <Plus size={20} />
+          Post New Job
+        </button>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl p-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <Briefcase className="text-primary" size={24} />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
+                {mockJobPosts.length}
+              </p>
+              <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                Active Jobs
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl p-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-accent/10 rounded-lg">
+              <Users className="text-accent" size={24} />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
+                {mockApplicants.length}
+              </p>
+              <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                Total Applicants
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl p-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-success/10 rounded-lg">
+              <Eye className="text-success" size={24} />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
+                1,234
+              </p>
+              <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                Job Views
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-1 mb-6 bg-surface-light dark:bg-surface-dark p-1 rounded-lg w-fit">
+        <button
+          onClick={() => setActiveTab('jobs')}
+          className={`px-4 py-2 rounded-md font-medium transition-colors ${
+            activeTab === 'jobs'
+              ? 'bg-primary text-black'
+              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+          }`}
+        >
+          My Jobs
+        </button>
+        <button
+          onClick={() => setActiveTab('applicants')}
+          className={`px-4 py-2 rounded-md font-medium transition-colors ${
+            activeTab === 'applicants'
+              ? 'bg-primary text-black'
+              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+          }`}
+        >
+          Applicants
+        </button>
+      </div>
+
+      {/* Jobs Tab */}
+      {activeTab === 'jobs' && (
+        <div>
+          {/* Search and Filter */}
+          <div className="flex gap-4 mb-6">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-text_secondary-light dark:text-text_secondary-dark" size={20} />
+              <input
+                type="text"
+                placeholder="Search jobs..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-border-light dark:border-border-dark rounded-lg bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value as any)}
+              className="px-4 py-2 border border-border-light dark:border-border-dark rounded-lg bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="all">All Jobs</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+
+          {/* Jobs List */}
+          <div className="space-y-4">
+            {filteredJobs.map((job) => (
+              <div
+                key={job._id}
+                className="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl p-6 hover:shadow-lg transition-shadow"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark">
+                        {job.title}
+                      </h3>
+                      <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                        job.isActive 
+                          ? 'bg-success/10 text-success' 
+                          : 'bg-text_secondary-light/10 text-text_secondary-light dark:text-text_secondary-dark'
+                      }`}>
+                        {job.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                    
+                    <p className="text-text_secondary-light dark:text-text_secondary-dark mb-3">
+                      {job.shortDescription}
+                    </p>
+
+                    <div className="flex items-center gap-6 text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                      <div className="flex items-center gap-1">
+                        <Briefcase size={16} />
+                        {job.jobType}
+                      </div>
+                      {job.location && (
+                        <div className="flex items-center gap-1">
+                          <MapPin size={16} />
+                          {job.location}
+                        </div>
+                      )}
+                      {job.salary && (
+                        <div className="flex items-center gap-1">
+                          <DollarSign size={16} />
+                          {job.salary}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1">
+                        <Calendar size={16} />
+                        Posted {formatDate(job.createdAt)}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 mt-3">
+                      {job.tags.map((tag, index) => (
+                        <span
+                          key={index}
+                          className="px-2 py-1 bg-primary/10 text-primary text-xs rounded-md"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 ml-4">
+                    <div className="text-right">
+                      <p className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">
+                        {job.applicants?.length || 0} applicants
+                      </p>
+                      <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                        {getJobApplicants(job._id).length} new
+                      </p>
+                    </div>
+                    <div className="flex gap-1">
+                      <button className="p-2 hover:bg-surface-light dark:hover:bg-surface-dark rounded-lg transition-colors">
+                        <Eye size={18} className="text-text_secondary-light dark:text-text_secondary-dark" />
+                      </button>
+                      <button className="p-2 hover:bg-surface-light dark:hover:bg-surface-dark rounded-lg transition-colors">
+                        <Edit size={18} className="text-text_secondary-light dark:text-text_secondary-dark" />
+                      </button>
+                      <button className="p-2 hover:bg-danger/10 rounded-lg transition-colors">
+                        <Trash2 size={18} className="text-danger" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Applicants Tab */}
+      {activeTab === 'applicants' && (
+        <div>
+          <div className="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl p-6">
+            <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-4">
+              Recent Applicants
+            </h3>
+            <div className="space-y-4">
+              {mockApplicants.map((applicant) => (
+                <div
+                  key={applicant.id}
+                  className="flex items-center justify-between p-4 border border-border-light dark:border-border-dark rounded-lg"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                      <Users className="text-primary" size={24} />
+                    </div>
+                    <div>
+                      <h4 className="font-medium text-text_primary-light dark:text-text_primary-dark">
+                        {applicant.name}
+                      </h4>
+                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                        {applicant.email}
+                      </p>
+                      <div className="flex items-center gap-4 mt-1 text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                        <span>{applicant.experience} experience</span>
+                        <span>Applied {formatDate(applicant.appliedAt)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="flex gap-1">
+                      {applicant.skills.slice(0, 3).map((skill, index) => (
+                        <span
+                          key={index}
+                          className="px-2 py-1 bg-accent/10 text-accent text-xs rounded-md"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                      applicant.status === 'pending'
+                        ? 'bg-warning/10 text-warning'
+                        : 'bg-success/10 text-success'
+                    }`}>
+                      {applicant.status}
+                    </span>
+                    <button className="px-3 py-1 bg-primary text-black text-sm rounded-lg hover:bg-primary/90 transition-colors">
+                      View Profile
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

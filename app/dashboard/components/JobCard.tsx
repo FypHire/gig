@@ -1,9 +1,8 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Map, Clock, Heart, MessageCircle, Bookmark, Share2, Lock } from 'lucide-react'
+import { Map, Clock, Heart, MessageCircle, Bookmark, Share2 } from 'lucide-react'
 import { timeAgo } from '../../utils/mockData'
-import PostModal from './PostModal'
 
 interface Job {
   id: string
@@ -17,7 +16,6 @@ interface Job {
   hashtags: string[]
   createdAt: Date
   matchPercentage: number
-  commentsEnabled?: boolean
 }
 
 interface JobCardProps {
@@ -31,8 +29,6 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
   const [isSaved, setIsSaved] = useState(false)
   const [likeCount, setLikeCount] = useState(Math.floor(Math.random() * 50) + 10)
   const [commentCount] = useState(Math.floor(Math.random() * 20) + 3)
-  const [showCommentModal, setShowCommentModal] = useState(false)
-  const commentsEnabled = job.commentsEnabled !== false // Default to true
 
   const handleLike = (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -47,9 +43,8 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
 
   const handleComment = (e: React.MouseEvent) => {
     e.stopPropagation()
-    if (commentsEnabled) {
-      setShowCommentModal(true)
-    }
+    // Comments are now handled in the JobDetailsPage, not in a modal
+    onClick()
   }
 
   const handleShare = (e: React.MouseEvent) => {
@@ -58,21 +53,9 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
     navigator.clipboard.writeText(jobUrl)
   }
 
-  // Convert job to post format for modal
-  const jobAsPost = {
-    id: job.id,
-    author: job.company,
-    username: job.company.toLowerCase().replace(/\s+/g, ''),
-    content: `${job.title}\n\n${job.shortDescription}\n\n📍 ${job.location} · 💼 ${job.type} · 💰 ${job.salary}`,
-    postType: 'job' as const,
-    createdAt: job.createdAt,
-    likes: likeCount,
-    comments: commentCount,
-  }
 
   return (
-    <>
-      <div 
+    <div 
         onClick={onClick} 
         className="bg-surface-light dark:bg-surface-dark border-b border-border-light/50 dark:border-border-dark/50 p-3 md:p-4 hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-all duration-200 cursor-pointer"
       >
@@ -140,20 +123,11 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
           <div className="flex items-center justify-between max-w-md pt-1">
             <button
               onClick={handleComment}
-              disabled={!commentsEnabled}
-              className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${
-                commentsEnabled 
-                  ? 'text-text_secondary-light dark:text-text_secondary-dark hover:text-primary hover:bg-primary/10' 
-                  : 'text-text_secondary-light/50 dark:text-text_secondary-dark/50 cursor-not-allowed'
-              }`}
-              title={commentsEnabled ? 'View comments' : 'Comments disabled'}
+              className="flex items-center gap-1 transition-colors group p-1.5 rounded-full text-text_secondary-light dark:text-text_secondary-dark hover:text-primary hover:bg-primary/10"
+              title="View job details and comments"
             >
-              {commentsEnabled ? (
-                <MessageCircle size={16} className="group-hover:scale-110 transition-transform" />
-              ) : (
-                <Lock size={16} />
-              )}
-              <span className="text-xs">{commentsEnabled ? commentCount : '—'}</span>
+              <MessageCircle size={16} className="group-hover:scale-110 transition-transform" />
+              <span className="text-xs">{commentCount}</span>
             </button>
 
             <button
@@ -194,12 +168,5 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
         </div>
       </div>
     </div>
-
-      {/* Comment Modal */}
-      <PostModal 
-        post={showCommentModal ? jobAsPost : null} 
-        onClose={() => setShowCommentModal(false)} 
-      />
-    </>
   )
 }

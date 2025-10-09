@@ -75,7 +75,7 @@ export default function PostModal({ post, onClose }: PostModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm overflow-y-auto p-4">
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm overflow-y-auto p-4 scrollbar-hide">
       <div className="w-full max-w-2xl bg-surface-light dark:bg-surface-dark rounded-2xl shadow-2xl my-8 animate-in fade-in slide-in-from-bottom-4 duration-300">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border-light/50 dark:border-border-dark/50 sticky top-0 bg-surface-light dark:bg-surface-dark rounded-t-2xl z-10">
@@ -186,7 +186,7 @@ export default function PostModal({ post, onClose }: PostModalProps) {
         </div>
 
         {/* Comments List */}
-        <div className="max-h-96 overflow-y-auto">
+        <div className="max-h-96 overflow-y-auto scrollbar-hide">
           {comments.length > 0 ? (
             comments.map((comment) => (
               <div key={comment.id} className="p-4 border-b border-border-light/50 dark:border-border-dark/50 hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-colors">

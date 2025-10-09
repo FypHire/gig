@@ -3,15 +3,16 @@
 import React, { useState } from 'react'
 
 export default function UserProfile() {
+  const [isEditing, setIsEditing] = useState(false)
   const [profile, setProfile] = useState({
-    name: '',
-    email: '',
+    name: 'John Doe',
+    email: 'john.doe@example.com',
     profilePicture: '',
-    skills: [] as string[],
-    resumeUrl: '',
+    skills: ['React', 'TypeScript', 'Node.js', 'Python'],
+    resumeUrl: 'https://example.com/resume.pdf',
     preferences: {
-      jobType: [] as string[],
-      location: ''
+      jobType: ['Full-time', 'Remote'],
+      location: 'San Francisco, CA'
     }
   })
 
@@ -100,13 +101,179 @@ export default function UserProfile() {
     // TODO: Save to API
     console.log('Saving profile:', profile)
     alert('Profile saved successfully!')
+    setIsEditing(false)
+  }
+
+  const handleEdit = () => {
+    setIsEditing(true)
+  }
+
+  const handleCancel = () => {
+    setIsEditing(false)
+    // Reset any unsaved changes
+    setProfilePicPreview(null)
+    setNewSkill('')
+    setNewJobType('')
   }
 
   return (
     <div className="w-full">
       <div className="surface-card p-4 sm:p-6">
-        <h2 className="text-xl sm:text-2xl font-bold text-text-primary-light dark:text-text-primary-dark mb-6">My Profile</h2>
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-xl sm:text-2xl font-bold text-text-primary-light dark:text-text-primary-dark">My Profile</h2>
+          {!isEditing ? (
+            <button
+              onClick={handleEdit}
+              className="px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+            >
+              Edit Profile
+            </button>
+          ) : (
+            <div className="flex gap-2">
+              <button
+                onClick={handleCancel}
+                className="px-4 py-2 border border-border-light dark:border-border-dark text-text-primary-light dark:text-text-primary-dark rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSave}
+                className="px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+              >
+                Save Changes
+              </button>
+            </div>
+          )}
+        </div>
         
+        {!isEditing ? (
+          /* Read-only View */
+          <div className="space-y-6">
+            {/* Profile Picture */}
+            <div>
+              <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Profile Picture</h3>
+              <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
+                <div className="flex items-center gap-6">
+                  <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-primary/20 to-accent/20 border-4 border-primary/20 shadow-lg flex items-center justify-center">
+                    {profile.profilePicture ? (
+                      <img
+                        src={profile.profilePicture}
+                        alt="Profile"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="text-3xl text-text-secondary-light dark:text-text-secondary-dark">
+                        👤
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <h4 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-1">
+                      {profile.name || 'User'}
+                    </h4>
+                    <p className="text-text-secondary-light dark:text-text-secondary-dark">
+                      {profile.email || 'No email provided'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Basic Information */}
+            <div>
+              <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Basic Information</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
+                  <label className="block text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark mb-3">Name</label>
+                  <div className="text-lg font-medium text-text-primary-light dark:text-text-primary-dark">
+                    {profile.name || 'Not provided'}
+                  </div>
+                </div>
+                <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
+                  <label className="block text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark mb-3">Email</label>
+                  <div className="text-lg font-medium text-text-primary-light dark:text-text-primary-dark">
+                    {profile.email || 'Not provided'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Skills */}
+            <div>
+              <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Skills</h3>
+              <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
+                <div className="flex flex-wrap gap-3">
+                  {profile.skills.length > 0 ? (
+                    profile.skills.map((skill, index) => (
+                      <span
+                        key={index}
+                        className="px-4 py-2 bg-gradient-to-r from-primary/20 to-primary/10 text-primary rounded-full text-sm font-semibold border border-primary/20 shadow-sm"
+                      >
+                        {skill}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-text-secondary-light dark:text-text-secondary-dark text-lg">No skills added</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Job Preferences */}
+            <div>
+              <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Job Preferences</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
+                  <label className="block text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark mb-3">Job Types</label>
+                  <div className="flex flex-wrap gap-3">
+                    {profile.preferences.jobType.length > 0 ? (
+                      profile.preferences.jobType.map((type, index) => (
+                        <span
+                          key={index}
+                          className="px-4 py-2 bg-gradient-to-r from-accent/20 to-accent/10 text-accent rounded-full text-sm font-semibold border border-accent/20 shadow-sm"
+                        >
+                          {type}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-text-secondary-light dark:text-text-secondary-dark text-lg">No preferences set</span>
+                    )}
+                  </div>
+                </div>
+                <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
+                  <label className="block text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark mb-3">Location</label>
+                  <div className="text-lg font-medium text-text-primary-light dark:text-text-primary-dark">
+                    {profile.preferences.location || 'Not specified'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Resume */}
+            <div>
+              <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Resume</h3>
+              <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
+                {profile.resumeUrl ? (
+                  <a
+                    href={profile.resumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-primary/20 to-primary/10 text-primary rounded-lg hover:from-primary/30 hover:to-primary/20 transition-all duration-200 font-semibold border border-primary/20 shadow-sm"
+                  >
+                    <span className="text-xl">📄</span>
+                    View Resume
+                  </a>
+                ) : (
+                  <div className="flex items-center gap-3 text-text-secondary-light dark:text-text-secondary-dark text-lg">
+                    <span className="text-xl">📄</span>
+                    No resume uploaded
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* Edit View */
         <div className="space-y-6">
           {/* Profile Picture */}
           <div>
@@ -342,14 +509,8 @@ export default function UserProfile() {
               </label>
             </div>
           </div>
-
-          {/* Save Button */}
-          <div className="flex justify-end">
-            <button onClick={handleSave} className="btn-primary">
-              Save Profile
-            </button>
           </div>
-        </div>
+        )}
       </div>
     </div>
   )

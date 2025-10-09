@@ -1,7 +1,8 @@
 'use client'
 
-import React from 'react'
-import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moon, Briefcase, X, ChevronRight } from 'lucide-react'
+import React, { useState } from 'react'
+import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moon, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings } from 'lucide-react'
+import { useUser } from '../../contexts/UserContext'
 
 // Define the colors/sizes outside if possible, but keeping it inline for this example
 // Assume:
@@ -18,6 +19,7 @@ interface NavigationProps {
   setIsDarkMode: (isDark: boolean) => void
   isSidebarCollapsed: boolean
   setIsSidebarCollapsed: (collapsed: boolean) => void
+  onOpenVerification: () => void
 }
 
 // Icon mapping utility
@@ -28,6 +30,8 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
     'profile': User,
     'company': Building,
     'post-job': PlusSquare,
+    'professional': Shield,
+    'admin': Settings,
   }[tab] || Briefcase
 
   // Class for non-active icons (text_secondary is key here)
@@ -36,16 +40,36 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
   return <IconComponent size={20} className={className} />
 }
 
-export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed }: NavigationProps) {
+export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, onOpenVerification }: NavigationProps) {
+  const { user, isProfessional, switchToProfessional, switchToUser } = useUser()
+  
+  // Simple admin check - in production, this would come from your backend
+  const isAdmin = userEmail === 'admin@fyphire.com' || userEmail === 'j.karthikeya2004@gmail.com'
+
+  // Listen for custom event to open verification form
+  React.useEffect(() => {
+    const handleOpenVerification = () => {
+      onOpenVerification()
+    }
+
+    window.addEventListener('openProfessionalVerification', handleOpenVerification)
+    return () => {
+      window.removeEventListener('openProfessionalVerification', handleOpenVerification)
+    }
+  }, [onOpenVerification])
+
   const tabs = [
     { id: 'feed', label: 'Job Feed', icon: 'feed' },
     { id: 'chats', label: 'Chats', icon: 'chats' },
     { id: 'profile', label: 'My Profile', icon: 'profile' },
-    { id: 'company', label: 'Company', icon: 'company' },
+    ...(isProfessional ? [{ id: 'company', label: 'Company', icon: 'company' }] : []),
     { id: 'post-job', label: 'Post Job', icon: 'post-job' },
+    ...(isProfessional ? [{ id: 'professional', label: 'Dashboard', icon: 'professional' }] : []),
+    ...(isAdmin ? [{ id: 'admin', label: 'Admin Panel', icon: 'admin' }] : []),
   ]
 
   const displayName = userEmail ? userEmail.split('@')[0] : 'User'
+
 
   return (
     <nav
@@ -145,6 +169,29 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
           </div>
         </div>
 
+        {/* Role Switch Button */}
+        {!isSidebarCollapsed && (
+          <div className="mt-3 p-2">
+            {isProfessional ? (
+              <button
+                onClick={switchToUser}
+                className="w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-accent/10 text-accent hover:bg-accent/20 transition-colors"
+              >
+                <ArrowRightLeft size={18} />
+                <span>Switch to User Account</span>
+              </button>
+            ) : (
+              <button
+                onClick={onOpenVerification}
+                className="w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
+              >
+                <Shield size={18} />
+                <span>Switch to Professional</span>
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Dark/Light Mode Toggle & Logout (Expanded) */}
         <div className="flex items-center justify-between mt-3 p-2">
           <button
@@ -190,6 +237,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
           </div>
         )}
       </div>
+
     </nav>
   )
 }

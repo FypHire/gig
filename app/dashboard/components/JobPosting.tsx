@@ -1,12 +1,15 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Briefcase, FileText, Users, Hash } from 'lucide-react'
+import { Briefcase, FileText, Users, Hash, AlertCircle, CheckCircle } from 'lucide-react'
+import { useUser } from '../../contexts/UserContext'
+import { JobPost } from '../../types/user'
 
 export default function JobPosting() {
+  const { user, isProfessional, professionalDetails } = useUser()
   const [job, setJob] = useState({
     title: '',
-    type: 'Full-time',
+    type: 'Full-time' as 'Full-time' | 'Internship' | 'Freelance' | 'Contract',
     location: '',
     shortDescription: '',
     description: '',
@@ -19,9 +22,41 @@ export default function JobPosting() {
   const [newHashtag, setNewHashtag] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const jobTypes = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Freelance']
+  // If user is not professional, show upgrade prompt
+  if (!isProfessional) {
+    return (
+      <div className="max-w-7xl mx-auto p-3 sm:p-4 md:p-6">
+        <div className="bg-background-light dark:bg-background-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8 text-center">
+          <div className="flex justify-center mb-6">
+            <div className="p-4 bg-warning/10 rounded-full">
+              <AlertCircle size={48} className="text-warning" />
+            </div>
+          </div>
+          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-4">
+            Professional Account Required
+          </h2>
+          <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6 max-w-md mx-auto">
+            You need a verified professional account to post jobs. Switch to a professional account to start posting opportunities and managing applicants.
+          </p>
+          <button 
+            onClick={() => {
+              // This will trigger the verification page
+              const event = new CustomEvent('openProfessionalVerification')
+              window.dispatchEvent(event)
+            }}
+            className="px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium flex items-center gap-2 mx-auto"
+          >
+            <CheckCircle size={20} />
+            Switch to Professional Account
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const jobTypes = ['Full-time', 'Internship', 'Freelance', 'Contract']
   const commonSkills = ['React', 'Node.js', 'TypeScript', 'Python', 'JavaScript', 'CSS', 'HTML', 'MongoDB', 'AWS', 'Docker']
-  const commonHashtags = ['#remote', '#startup', '#tech', '#developer', '#frontend', '#backend', '#fullstack']
+  const commonHashtags = ['#remote', '#startup', '#tech', '#developer', '#frontend', '#backend', '#fullstack', '#internship', '#freelance']
 
   const addSkill = () => {
     if (newSkill.trim() && !job.skillsRequired.includes(newSkill.trim())) {
@@ -61,24 +96,42 @@ export default function JobPosting() {
     e.preventDefault()
     setIsSubmitting(true)
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000))
-    
-    console.log('Posting job:', job)
-    alert('Job posted successfully!')
-    setIsSubmitting(false)
-    
-    // Reset form
-    setJob({
-      title: '',
-      type: 'Full-time',
-      location: '',
-      shortDescription: '',
-      description: '',
-      skillsRequired: [],
-      salary: '',
-      hashtags: []
-    })
+    try {
+      // Create job post object matching our schema
+      const jobPost: Omit<JobPost, '_id' | 'postedBy' | 'createdAt' | 'applicants' | 'isActive'> = {
+        title: job.title,
+        shortDescription: job.shortDescription,
+        detailedDescription: job.description,
+        jobType: job.type,
+        tags: job.hashtags,
+        salary: job.salary || undefined,
+        location: job.location || undefined,
+        skillsRequired: job.skillsRequired
+      }
+      
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 2000))
+      
+      console.log('Posting job:', jobPost)
+      alert('Job posted successfully! It will appear in the feed shortly.')
+      setIsSubmitting(false)
+      
+      // Reset form
+      setJob({
+        title: '',
+        type: 'Full-time',
+        location: '',
+        shortDescription: '',
+        description: '',
+        skillsRequired: [],
+        salary: '',
+        hashtags: []
+      })
+    } catch (error) {
+      console.error('Error posting job:', error)
+      alert('Failed to post job. Please try again.')
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -95,6 +148,19 @@ export default function JobPosting() {
             <p className="text-sm md:text-base text-text_secondary-light dark:text-text_secondary-dark">Create a compelling job posting to attract top talent</p>
           </div>
         </div>
+        
+        {/* Professional Info */}
+        {professionalDetails && (
+          <div className="bg-accent/5 border border-accent/20 rounded-lg p-4 mb-6">
+            <div className="flex items-center gap-2 mb-2">
+              <CheckCircle size={16} className="text-accent" />
+              <span className="text-sm font-medium text-accent">Verified Professional Account</span>
+            </div>
+            <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+              Posting as <span className="font-medium">{professionalDetails.designation}</span> at <span className="font-medium">{professionalDetails.companyName}</span>
+            </p>
+          </div>
+        )}
       </div>
         
       <form onSubmit={handleSubmit} className="space-y-6 md:space-y-8">
@@ -126,7 +192,7 @@ export default function JobPosting() {
                 </label>
                 <select
                   value={job.type}
-                  onChange={(e) => setJob({ ...job, type: e.target.value })}
+                  onChange={(e) => setJob({ ...job, type: e.target.value as 'Full-time' | 'Internship' | 'Freelance' | 'Contract' })}
                   className="input-field"
                   required
                 >

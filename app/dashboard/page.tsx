@@ -1,24 +1,35 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Star, MessageSquare, User, Building, PlusSquare, LogOut, Loader2 } from 'lucide-react'
+import { Star, MessageSquare, User, Building, PlusSquare, LogOut, Loader2, Shield, Settings } from 'lucide-react'
 import { useAuthInfo, useLogoutFunction } from '@propelauth/react'
 import { useRouter } from 'next/navigation'
 import { ToastProvider } from '../components/ToastProvider'
+import { UserProvider, useUser } from '../contexts/UserContext'
 import Navigation from './components/Navigation'
 import JobFeed from './components/JobFeed'
 import UserProfile from './components/UserProfile'
 import CompanyProfile from './components/CompanyProfile'
 import JobPosting from './components/JobPosting'
 import Chats from './components/Chats'
+import ProfessionalDashboard from './components/ProfessionalDashboard'
+import ProfessionalVerificationPage from './components/ProfessionalVerificationPage'
+import AdminPanel from './components/AdminPanel'
+import JobDetailsPage from './components/JobDetailsPage'
 
-export default function Dashboard() {
+function DashboardContent() {
   const authInfo = useAuthInfo()
   const logout = useLogoutFunction()
   const router = useRouter()
+  const { isProfessional, updateUser } = useUser()
+  
+  // Simple admin check - in production, this would come from your backend
+  const isAdmin = !authInfo.loading && authInfo.isLoggedIn && 'user' in authInfo && (authInfo.user?.email === 'admin@fyphire.com' || authInfo.user?.email === 'j.karthikeya2004@gmail.com')
   const [activeTab, setActiveTab] = useState('feed')
   const [isDarkMode, setIsDarkMode] = useState(true)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const [showVerificationPage, setShowVerificationPage] = useState(false)
+  const [selectedJob, setSelectedJob] = useState<any>(null)
   
   // Toggle dark mode class on body
   useEffect(() => {
@@ -28,6 +39,16 @@ export default function Dashboard() {
       document.documentElement.classList.remove('dark')
     }
   }, [isDarkMode])
+
+  // Redirect non-professional users away from professional-only tabs
+  useEffect(() => {
+    if (!isProfessional && (activeTab === 'company' || activeTab === 'professional')) {
+      setActiveTab('feed')
+    }
+    if (!isAdmin && activeTab === 'admin') {
+      setActiveTab('feed')
+    }
+  }, [isProfessional, isAdmin, activeTab])
 
   useEffect(() => {
     if (authInfo.loading) return
@@ -48,14 +69,67 @@ export default function Dashboard() {
     router.push('/')
   }
 
+  const handleProfessionalVerification = async (details: any) => {
+    // TODO: Implement API call to submit verification
+    console.log('Professional verification submitted:', details)
+    
+    // Update user context with professional details
+    updateUser({
+      isProfessional: false, // Still false until approved
+      professionalDetails: details
+    })
+    
+    // For now, just show success message and go back to dashboard
+    alert('Verification submitted! You will be notified once approved.')
+    setShowVerificationPage(false)
+  }
+
   const renderContent = () => {
+    if (showVerificationPage) {
+      return (
+        <ProfessionalVerificationPage
+          onBack={() => setShowVerificationPage(false)}
+          onSubmit={handleProfessionalVerification}
+        />
+      )
+    }
+
+    if (selectedJob) {
+      return (
+        <JobDetailsPage
+          job={selectedJob}
+          onBack={() => setSelectedJob(null)}
+        />
+      )
+    }
+
     switch (activeTab) {
-      case 'feed': return <JobFeed setActiveTab={setActiveTab} />
+      case 'feed': return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
       case 'chats': return <Chats />
       case 'profile': return <UserProfile />
-      case 'company': return <CompanyProfile />
+      case 'company': 
+        if (!isProfessional) {
+          // Redirect non-professional users to feed
+          setActiveTab('feed')
+          return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+        }
+        return <CompanyProfile />
       case 'post-job': return <JobPosting />
-      default: return <JobFeed setActiveTab={setActiveTab} />
+      case 'professional': 
+        if (!isProfessional) {
+          // Redirect non-professional users to feed
+          setActiveTab('feed')
+          return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+        }
+        return <ProfessionalDashboard />
+      case 'admin':
+        if (!isAdmin) {
+          // Redirect non-admin users to feed
+          setActiveTab('feed')
+          return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+        }
+        return <AdminPanel />
+      default: return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
     }
   }
 
@@ -80,25 +154,29 @@ export default function Dashboard() {
     <ToastProvider>
       <div className="min-h-screen bg-background-light dark:bg-background-dark transition-colors duration-500 flex font-sans scrollbar-hide">
         {/* Desktop Navigation (Sidebar) */}
-      <Navigation
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        userEmail={authInfo.user?.email}
-        onLogout={handleLogout}
-        isDarkMode={isDarkMode}
-        setIsDarkMode={setIsDarkMode}
-        isSidebarCollapsed={isSidebarCollapsed}
-        setIsSidebarCollapsed={setIsSidebarCollapsed}
-      />
+      {!showVerificationPage && (
+        <Navigation
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          userEmail={authInfo.user?.email}
+          onLogout={handleLogout}
+          isDarkMode={isDarkMode}
+          setIsDarkMode={setIsDarkMode}
+          isSidebarCollapsed={isSidebarCollapsed}
+          setIsSidebarCollapsed={setIsSidebarCollapsed}
+          onOpenVerification={() => setShowVerificationPage(true)}
+        />
+      )}
 
         {/* Main Content Wrapper */}
         <div className={`flex-1 flex flex-col min-h-screen overflow-x-hidden scrollbar-hide transition-all duration-300 ${
-          isSidebarCollapsed ? 'lg:pl-16' : 'lg:pl-48 xl:pl-56 2xl:pl-60'
+          showVerificationPage ? 'lg:pl-0' : (isSidebarCollapsed ? 'lg:pl-16' : 'lg:pl-48 xl:pl-56 2xl:pl-60')
         }`}>
 
 
       {/* Mobile Navigation Header */}
-          <header className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-surface-light dark:bg-surface-dark border-b border-border-light dark:border-border-dark shadow-lg">
+          {!showVerificationPage && (
+            <header className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-surface-light dark:bg-surface-dark border-b border-border-light dark:border-border-dark shadow-lg">
             <div className="flex items-center justify-between p-3">
               <div className="flex items-center gap-2">
                 <img 
@@ -128,8 +206,10 @@ export default function Dashboard() {
                 { id: 'feed', icon: Star, label: 'Feed' },
                 { id: 'chats', icon: MessageSquare, label: 'Chats' },
                 { id: 'profile', icon: User, label: 'Profile' },
-                { id: 'company', icon: Building, label: 'Company' },
+                ...(isProfessional ? [{ id: 'company', icon: Building, label: 'Company' }] : []),
                 { id: 'post-job', icon: PlusSquare, label: 'Post' },
+                ...(isProfessional ? [{ id: 'professional', icon: Shield, label: 'Dashboard' }] : []),
+                ...(isAdmin ? [{ id: 'admin', icon: Settings, label: 'Admin' }] : []),
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -146,9 +226,10 @@ export default function Dashboard() {
               ))}
             </nav>
           </header>
+          )}
           
           {/* Compact Welcome Section - Only visible in feed tab */}
-          {activeTab === 'feed' && (
+          {!showVerificationPage && !selectedJob && activeTab === 'feed' && (
             <header className="hidden lg:block flex-shrink-0 pt-4">
               <div className="max-w-6xl mx-auto px-4 lg:px-8">
                 <div className="p-3 rounded-xl bg-primary/5 dark:bg-background-dark border border-primary/10 dark:border-primary/20">
@@ -176,7 +257,7 @@ export default function Dashboard() {
           )}
 
           {/* Main Content Area */}
-          <main className="flex-1 pt-[100px] lg:pt-0 pb-4 overflow-y-auto scrollbar-hide">
+          <main className={`flex-1 pb-4 overflow-y-auto scrollbar-hide ${showVerificationPage ? 'pt-0' : 'pt-[100px] lg:pt-0'}`}>
             <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
               <div className="lg:pt-6">
               {renderContent()}
@@ -186,5 +267,13 @@ export default function Dashboard() {
       </div>
     </div>
     </ToastProvider>
+  )
+}
+
+export default function Dashboard() {
+  return (
+    <UserProvider>
+      <DashboardContent />
+    </UserProvider>
   )
 }

@@ -3,18 +3,19 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter } from 'lucide-react'
 import JobCard from './JobCard'
-import JobModal from './JobModal'
 import CreatePost from './CreatePost'
 import SocialPost from './SocialPost'
 import { mockJobs, timeAgo } from '../../utils/mockData'
 import { useToast } from '../../components/ToastProvider'
+import { useUser } from '../../contexts/UserContext'
 
 interface JobFeedProps {
   setActiveTab: (tab: string) => void
+  onJobClick: (job: any) => void
 }
 
-export default function JobFeed({ setActiveTab }: JobFeedProps) {
-  const [selectedJob, setSelectedJob] = useState<any>(null)
+export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
+  const { isProfessional, professionalDetails } = useUser()
   const [filter, setFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchFocused, setIsSearchFocused] = useState(false)
@@ -120,8 +121,21 @@ export default function JobFeed({ setActiveTab }: JobFeedProps) {
               <Briefcase size={28} className="hidden md:block text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-text_primary-light dark:text-text_primary-dark">Job Feed</h1>
-              <p className="text-sm md:text-base text-text_secondary-light dark:text-text_secondary-dark">Discover your next career opportunity</p>
+              <div className="flex items-center gap-3 mb-1">
+                <h1 className="text-2xl md:text-3xl font-bold text-text_primary-light dark:text-text_primary-dark">Job Feed</h1>
+                {isProfessional && professionalDetails && (
+                  <div className="flex items-center gap-1 px-2 py-1 bg-accent/10 text-accent text-xs font-medium rounded-full">
+                    <Briefcase size={12} />
+                    <span>Pro</span>
+                  </div>
+                )}
+              </div>
+              <p className="text-sm md:text-base text-text_secondary-light dark:text-text_secondary-dark">
+                {isProfessional 
+                  ? "Discover opportunities and connect with talent" 
+                  : "Discover your next career opportunity"
+                }
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2 md:gap-4">
@@ -231,8 +245,12 @@ export default function JobFeed({ setActiveTab }: JobFeedProps) {
             >
               <Briefcase size={14} className="md:hidden" />
               <Briefcase size={16} className="hidden md:block" />
-              <span className="hidden sm:inline">Post a Job</span>
-              <span className="sm:hidden">Post Job</span>
+              <span className="hidden sm:inline">
+                {isProfessional ? 'Post a Job' : 'Switch to Professional'}
+              </span>
+              <span className="sm:hidden">
+                {isProfessional ? 'Post Job' : 'Go Pro'}
+              </span>
             </button>
           </div>
         </div>
@@ -251,7 +269,7 @@ export default function JobFeed({ setActiveTab }: JobFeedProps) {
               <React.Fragment key={job.id}>
                 <JobCard
                   job={job}
-                  onClick={() => setSelectedJob(job)}
+                  onClick={() => onJobClick(job)}
                   isFirst={job.id === filteredJobs[0].id}
                 />
                 {/* Insert social post every 3 job posts */}
@@ -299,11 +317,6 @@ export default function JobFeed({ setActiveTab }: JobFeedProps) {
         </button>
       </div>
 
-      {/* Job Modal */}
-      <JobModal
-        job={selectedJob}
-        onClose={() => setSelectedJob(null)}
-      />
     </div>
   )
 }

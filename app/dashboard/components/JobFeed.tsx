@@ -5,9 +5,10 @@ import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter } f
 import JobCard from './JobCard'
 import CreatePost from './CreatePost'
 import SocialPost from './SocialPost'
-import { mockJobs, timeAgo } from '../../utils/mockData'
+import { timeAgo } from '../../utils/dateUtils'
 import { useToast } from '../../components/ToastProvider'
 import { useUser } from '../../contexts/UserContext'
+import { jobApi, postsApi, ApiError } from '../../utils/api'
 
 interface JobFeedProps {
   setActiveTab: (tab: string) => void
@@ -15,52 +16,68 @@ interface JobFeedProps {
 }
 
 export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
-  const { isProfessional, professionalDetails } = useUser()
+  const { user, isProfessional, professionalDetails } = useUser()
   const [filter, setFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchFocused, setIsSearchFocused] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const toast = useToast()
-  const [socialPosts, setSocialPosts] = useState<any[]>([
-    {
-      id: 'post-1',
-      author: 'Sarah Chen',
-      username: 'sarahchen',
-      content: 'Just landed my dream job at a startup! 🚀 The interview process was intense but totally worth it. Big thanks to everyone who supported me along the way! #NewJob #CareerGrowth',
-      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-      likes: 124,
-      comments: 18,
-    },
-    {
-      id: 'post-2',
-      author: 'Alex Rivera',
-      username: 'alexrivera',
-      content: 'Hot take: Remote work is the future and companies that don\'t adapt will lose top talent. What do you all think? 💭',
-      createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000),
-      likes: 89,
-      comments: 34,
-    },
-  ])
+  const [jobs, setJobs] = useState<any[]>([])
+  const [socialPosts, setSocialPosts] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [jobsLoading, setJobsLoading] = useState(false)
 
-  const handleCreatePost = (content: string, postType: 'post' | 'job' | 'gig' = 'post', commentsEnabled: boolean = true) => {
-    const newPost = {
-      id: `post-${Date.now()}`,
-      author: 'You',
-      username: 'you',
-      content,
-      postType,
-      commentsEnabled,
-      createdAt: new Date(),
-      likes: 0,
-      comments: 0,
+  // Load jobs and posts on component mount
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setLoading(true)
+        
+        // Load jobs
+        const jobsResponse = await jobApi.getJobs({ isActive: true, limit: 20 })
+        setJobs(jobsResponse.jobs)
+        
+        // Load social posts
+        const postsResponse = await postsApi.getPosts({ type: 'social', limit: 10 })
+        setSocialPosts(postsResponse.posts)
+        
+      } catch (error) {
+        console.error('Error loading data:', error)
+        toast?.('Failed to load data', 'error')
+      } finally {
+        setLoading(false)
+      }
     }
-    setSocialPosts([newPost, ...socialPosts])
-    const messages = {
-      post: 'Post created! 🎉',
-      job: 'Job posted! 💼',
-      gig: 'Gig posted! ⚡',
+
+    loadData()
+  }, [])
+
+  const handleCreatePost = async (content: string, postType: 'post' | 'job' | 'gig' = 'post', commentsEnabled: boolean = true) => {
+    if (!user) {
+      toast?.('Please log in to create posts', 'error')
+      return
     }
-    toast?.(messages[postType], 'success')
+
+    try {
+      const newPost = await postsApi.createPost({
+        postedBy: user._id,
+        content,
+        postType,
+        commentsEnabled,
+        type: 'social'
+      })
+      
+      setSocialPosts([newPost.post, ...socialPosts])
+      const messages = {
+        post: 'Post created! 🎉',
+        job: 'Job posted! 💼',
+        gig: 'Gig posted! ⚡',
+      }
+      toast?.(messages[postType], 'success')
+    } catch (error) {
+      console.error('Error creating post:', error)
+      toast?.('Failed to create post', 'error')
+    }
   }
 
   // Keyboard shortcuts
@@ -84,18 +101,18 @@ export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [isSearchFocused, searchQuery])
 
-  const filteredJobs = mockJobs.filter(job => {
+  const filteredJobs = jobs.filter(job => {
     // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase()
       const matchesSearch = 
         job.title.toLowerCase().includes(query) ||
-        job.company.toLowerCase().includes(query) ||
-        job.location.toLowerCase().includes(query) ||
+        (job.company && job.company.toLowerCase().includes(query)) ||
+        (job.location && job.location.toLowerCase().includes(query)) ||
         job.shortDescription.toLowerCase().includes(query) ||
-        job.skillsRequired.some(skill => skill.toLowerCase().includes(query)) ||
-        job.hashtags.some(tag => tag.toLowerCase().includes(query)) ||
-        job.type.toLowerCase().includes(query)
+        (job.skillsRequired && job.skillsRequired.some((skill: string) => skill.toLowerCase().includes(query))) ||
+        (job.tags && job.tags.some((tag: string) => tag.toLowerCase().includes(query))) ||
+        job.jobType.toLowerCase().includes(query)
       
       if (!matchesSearch) return false
     }
@@ -103,12 +120,33 @@ export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
     // Apply category filter
     if (filter === 'all') return true
     if (filter === 'high-match') return job.matchPercentage >= 80
-    if (filter === 'remote') return job.location.toLowerCase().includes('remote')
+    if (filter === 'remote') return job.location && job.location.toLowerCase().includes('remote')
     return true
   })
 
   const clearSearch = () => setSearchQuery('')
-  const handleRefresh = () => toast?.('Refreshing feed...', 'info')
+  
+  const handleRefresh = async () => {
+    try {
+      setJobsLoading(true)
+      toast?.('Refreshing feed...', 'info')
+      
+      // Reload jobs and posts
+      const [jobsResponse, postsResponse] = await Promise.all([
+        jobApi.getJobs({ isActive: true, limit: 20 }),
+        postsApi.getPosts({ type: 'social', limit: 10 })
+      ])
+      
+      setJobs(jobsResponse.jobs)
+      setSocialPosts(postsResponse.posts)
+      toast?.('Feed refreshed!', 'success')
+    } catch (error) {
+      console.error('Error refreshing feed:', error)
+      toast?.('Failed to refresh feed', 'error')
+    } finally {
+      setJobsLoading(false)
+    }
+  }
 
   return (
     <div className="w-full max-w-7xl mx-auto">
@@ -142,9 +180,21 @@ export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
             <div className="text-xs md:text-sm text-text_secondary-light dark:text-text_secondary-dark bg-surface-light dark:bg-surface-dark px-2 md:px-3 py-1 md:py-2 rounded-lg border border-border-light/50 dark:border-border-dark/50">
               {filteredJobs.length} opportunities
             </div>
-            <button onClick={handleRefresh} className="p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors duration-200 border border-border-light/50 dark:border-border-dark/50">
-              <RefreshCw size={16} className="md:hidden text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors" />
-              <RefreshCw size={18} className="hidden md:block text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors" />
+            <button 
+              onClick={handleRefresh} 
+              disabled={jobsLoading}
+              className="p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors duration-200 border border-border-light/50 dark:border-border-dark/50 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {jobsLoading ? (
+                <Loader2 size={16} className="md:hidden animate-spin text-primary" />
+              ) : (
+                <RefreshCw size={16} className="md:hidden text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors" />
+              )}
+              {jobsLoading ? (
+                <Loader2 size={18} className="hidden md:block animate-spin text-primary" />
+              ) : (
+                <RefreshCw size={18} className="hidden md:block text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors" />
+              )}
             </button>
           </div>
         </div>
@@ -262,15 +312,20 @@ export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
         <CreatePost onPost={handleCreatePost} />
 
         {/* Mixed Feed - Social Posts + Job Posts */}
-        {filteredJobs.length > 0 ? (
+        {loading ? (
+          <div className="p-12 text-center">
+            <Loader2 size={32} className="animate-spin mx-auto mb-4 text-primary" />
+            <p className="text-text_secondary-light dark:text-text_secondary-dark">Loading feed...</p>
+          </div>
+        ) : filteredJobs.length > 0 ? (
           <>
             {/* Interleave social posts with job posts */}
             {filteredJobs.map((job, index) => (
-              <React.Fragment key={job.id}>
+              <React.Fragment key={job._id || job.id}>
                 <JobCard
                   job={job}
                   onClick={() => onJobClick(job)}
-                  isFirst={job.id === filteredJobs[0].id}
+                  isFirst={job._id === filteredJobs[0]._id || job.id === filteredJobs[0].id}
                 />
                 {/* Insert social post every 3 job posts */}
                 {(index + 1) % 3 === 0 && socialPosts[Math.floor(index / 3)] && (
@@ -280,14 +335,14 @@ export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
             ))}
             {/* Remaining social posts */}
             {socialPosts.slice(Math.ceil(filteredJobs.length / 3)).map((post) => (
-              <SocialPost key={post.id} post={post} />
+              <SocialPost key={post._id || post.id} post={post} />
             ))}
           </>
         ) : (
           <>
             {/* Show social posts even when no jobs match */}
             {socialPosts.map((post) => (
-              <SocialPost key={post.id} post={post} />
+              <SocialPost key={post._id || post.id} post={post} />
             ))}
             <div className="p-12 text-center border-t border-border-light/50 dark:border-border-dark/50">
               <div className="text-6xl mb-4 text-accent">🔍</div>

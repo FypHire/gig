@@ -1,8 +1,10 @@
 'use client'
 
-import React, { useState } from 'react'
-import { ArrowLeft, MapPin, Briefcase, DollarSign, Clock, MessageSquare, Heart, Share, Bookmark, User, Send } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { ArrowLeft, MapPin, Briefcase, DollarSign, Clock, MessageSquare, Heart, Share, Bookmark, User, Send, Loader2 } from 'lucide-react'
 import { JobPost } from '../../types/user'
+import { jobApi, postsApi, ApiError } from '../../utils/api'
+import { useUser } from '../../contexts/UserContext'
 
 interface JobDetailsPageProps {
   job: JobPost
@@ -29,80 +31,35 @@ interface Comment {
   replies: Reply[]
 }
 
-// Mock comments data with replies
-const mockComments: Comment[] = [
-  {
-    id: 'comment-1',
-    author: 'Sarah Chen',
-    authorEmail: 'sarah@email.com',
-    content: 'This looks like an amazing opportunity! The tech stack is exactly what I\'ve been working with.',
-    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    likes: 5,
-    replies: [
-      {
-        id: 'reply-1',
-        author: 'John Doe',
-        authorEmail: 'john@email.com',
-        content: 'I agree! React and TypeScript are perfect for this role.',
-        createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
-        likes: 2,
-        replies: [
-          {
-            id: 'nested-reply-1',
-            author: 'Sarah Chen',
-            authorEmail: 'sarah@email.com',
-            content: 'Exactly! The stack is so modern and efficient.',
-            createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-            likes: 1
-          }
-        ]
-      }
-    ]
-  },
-  {
-    id: 'comment-2',
-    author: 'Mike Johnson',
-    authorEmail: 'mike@email.com',
-    content: 'Great company culture from what I\'ve heard. The remote work policy is very appealing.',
-    createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
-    likes: 3,
-    replies: []
-  },
-  {
-    id: 'comment-3',
-    author: 'Alex Rivera',
-    authorEmail: 'alex@email.com',
-    content: 'I applied last week and the interview process was very smooth. Highly recommend!',
-    createdAt: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
-    likes: 8,
-    replies: [
-      {
-        id: 'reply-2',
-        author: 'Emma Wilson',
-        authorEmail: 'emma@email.com',
-        content: 'How long did the interview process take?',
-        createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
-        likes: 1
-      },
-      {
-        id: 'reply-3',
-        author: 'Alex Rivera',
-        authorEmail: 'alex@email.com',
-        content: 'About 2 weeks from application to offer!',
-        createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-        likes: 3
-      }
-    ]
-  }
-]
+// Note: Comments will be loaded from the job data via API
 
 export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
+  const { user } = useUser()
   const [newComment, setNewComment] = useState('')
-  const [comments, setComments] = useState(mockComments)
+  const [comments, setComments] = useState<Comment[]>([])
   const [isSubmittingComment, setIsSubmittingComment] = useState(false)
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
   const [isSubmittingReply, setIsSubmittingReply] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  // Load comments when component mounts
+  useEffect(() => {
+    const loadComments = async () => {
+      try {
+        setLoading(true)
+        // For now, we'll use an empty array since comments aren't implemented in the backend yet
+        // In the future, this would be: const response = await jobApi.getJobComments(job._id)
+        setComments([])
+      } catch (error) {
+        console.error('Error loading comments:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadComments()
+  }, [job._id])
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -127,18 +84,22 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
 
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newComment.trim()) return
+    if (!newComment.trim() || !user) return
 
     setIsSubmittingComment(true)
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      // TODO: Implement job comments API endpoint
+      // const response = await jobApi.addJobComment(job._id, {
+      //   content: newComment.trim(),
+      //   postedBy: user._id
+      // })
       
+      // For now, add comment locally (will be replaced with real API call)
       const comment = {
         id: `comment-${Date.now()}`,
-        author: 'You',
-        authorEmail: 'you@email.com',
+        author: user.name,
+        authorEmail: user.email,
         content: newComment.trim(),
         createdAt: new Date().toISOString(),
         likes: 0,

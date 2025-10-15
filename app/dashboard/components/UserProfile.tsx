@@ -1,87 +1,59 @@
 'use client'
 
-import React, { useState } from 'react'
-import { Edit3, MapPin, Calendar, Link2, Github, ExternalLink, Play, Pause, Heart, MessageCircle, Share2, Bookmark, Code, Star, GitBranch } from 'lucide-react'
-import { timeAgo } from '../../utils/mockData'
-import SocialPost from './SocialPost'
-import JobCard from './JobCard'
-import EditProfileModal from './EditProfileModal'
+import React, { useState, useEffect } from 'react'
+import { useUser } from '../../contexts/UserContext'
+import { userApi, ApiError } from '../../utils/api'
 
 export default function UserProfile() {
-  const [activeTab, setActiveTab] = useState('posts')
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
-  const [isVideoPlaying, setIsVideoPlaying] = useState(false)
-  
+  const { user, updateUser } = useUser()
+  const [isEditing, setIsEditing] = useState(false)
   const [profile, setProfile] = useState({
-    name: 'Alex Rivera',
-    username: 'alexrivera',
-    email: 'alex.rivera@example.com',
-    bio: 'Full-stack developer passionate about creating amazing user experiences. Building the future, one line of code at a time 🚀',
-    location: 'San Francisco, CA',
-    website: 'https://alexrivera.dev',
-    joinedDate: new Date('2023-01-15'),
+    name: '',
+    email: '',
+    bio: '',
     profilePicture: '',
-    bannerImage: '',
-    bioVideoUrl: '',
-    skills: ['React', 'TypeScript', 'Node.js', 'Python', 'AWS', 'Docker'],
-    experience: [
-      {
-        title: 'Senior Frontend Developer',
-        company: 'TechCorp',
-        duration: '2022 - Present',
-        description: 'Leading frontend development for enterprise applications'
-      }
-    ],
-    education: [
-      {
-        degree: 'Computer Science',
-        school: 'Stanford University',
-        year: '2020'
-      }
-    ],
-    openSourceContributions: [
-      {
-        name: 'React Router',
-        description: 'Added TypeScript support for new routing features',
-        stars: 245,
-        url: 'https://github.com/remix-run/react-router'
-      },
-      {
-        name: 'Next.js',
-        description: 'Performance optimizations for SSR',
-        stars: 89,
-        url: 'https://github.com/vercel/next.js'
-      }
-    ],
-    stats: {
-      following: 234,
-      followers: 1205,
-      posts: 89,
-      likes: 2341
+    skills: [] as string[],
+    resumeUrl: '',
+    preferences: {
+      jobType: [] as string[],
+      location: ''
     }
   })
+  const [loading, setLoading] = useState(true)
 
-  // Mock user activity data
-  const userPosts = [
-    {
-      id: 'user-post-1',
-      author: profile.name,
-      username: profile.username,
-      content: 'Just shipped a new feature using React 18 concurrent features! The performance improvements are incredible 🚀 #React #WebDev',
-      postType: 'post' as const,
-      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-      likes: 45,
-      comments: 12,
-    },
-    {
-      id: 'user-post-2',
-      author: profile.name,
-      username: profile.username,
-      content: 'Looking for a Senior React Developer to join our amazing team! Remote-friendly, competitive salary, and great benefits. DM me for details! 💼',
-      postType: 'job' as const,
-      createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-      likes: 23,
-      comments: 8,
+  const [newSkill, setNewSkill] = useState('')
+  const [newJobType, setNewJobType] = useState('')
+  const [profilePicPreview, setProfilePicPreview] = useState<string | null>(null)
+
+  const jobTypes = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Remote']
+  const commonSkills = ['React', 'Node.js', 'TypeScript', 'Python', 'JavaScript', 'CSS', 'HTML', 'MongoDB', 'AWS', 'Docker']
+
+  // Load user data on component mount
+  useEffect(() => {
+    if (user) {
+      setProfile({
+        name: user.name || '',
+        email: user.email || '',
+        bio: user.bio || '',
+        profilePicture: user.profilePicture || '',
+        skills: [], // TODO: Add skills field to user model
+        resumeUrl: '', // TODO: Add resume field to user model
+        preferences: {
+          jobType: [], // TODO: Add preferences to user model
+          location: ''
+        }
+      })
+      setLoading(false)
+    }
+  }, [user])
+
+  const addSkill = () => {
+    if (newSkill.trim() && !profile.skills.includes(newSkill.trim())) {
+      setProfile({
+        ...profile,
+        skills: [...profile.skills, newSkill.trim()]
+      })
+      setNewSkill('')
     }
   ]
 

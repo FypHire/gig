@@ -1,30 +1,115 @@
-# Propel Auth App
+# FYPHire - Job Search Platform
 
-A modern authentication application built with Next.js, TypeScript, Tailwind CSS, and Propel Auth.
+A modern, full-stack job search and networking platform built with Next.js, TypeScript, and Tailwind CSS. FYPHire connects job seekers with employers through an intuitive interface featuring job feeds, professional profiles, and social networking capabilities.
 
-## Features
+## 🌟 Features
 
-- 🔐 **Unified Login/Signup Form** - Single form that toggles between login and signup modes
-- 🛡️ **Propel Auth Integration** - Secure authentication with Propel Auth
-- 📱 **Responsive Design** - Beautiful, modern UI that works on all devices
-- 🚀 **Protected Routes** - Automatic redirection based on authentication status
-- 📊 **Dashboard** - User dashboard with profile information
-- 🎨 **Modern UI** - Clean, professional design with Tailwind CSS
+### Core Functionality
+- **Job Discovery**: Browse and search through job postings with advanced filtering
+- **Professional Profiles**: Create and manage detailed professional profiles
+- **Job Posting**: Post jobs (Professional accounts only)
+- **Social Networking**: Share posts, connect with professionals, and build your network
+- **Real-time Chat**: Communicate with potential employers and candidates
+- **Admin Panel**: Manage users, jobs, and platform settings
 
-## Getting Started
+### User Types
+- **Regular Users**: Browse jobs, create profiles, and apply to positions
+- **Professional Users**: Post jobs, manage company profiles, and access advanced features
+- **Admin Users**: Full platform management capabilities
+
+### Key Components
+- **Job Feed**: Mixed feed of job postings and social content
+- **User Profiles**: Comprehensive profile management with skills and preferences
+- **Company Profiles**: Professional company information and job management
+- **Professional Verification**: Secure verification process for professional accounts
+- **Responsive Design**: Optimized for desktop, tablet, and mobile devices
+
+## 🚀 Tech Stack
+
+### Frontend
+- **Next.js 14** - React framework with App Router
+- **TypeScript** - Type-safe development
+- **Tailwind CSS** - Utility-first CSS framework
+- **Lucide React** - Beautiful icon library
+
+### Authentication
+- **PropelAuth** - Secure authentication and user management
+
+### Styling & UI
+- **Custom Design System** - Ocean-themed color palette with gold accents
+- **Dark/Light Mode** - Toggle between themes
+- **Responsive Design** - Mobile-first approach
+- **Custom Animations** - Smooth transitions and effects
+
+## 📁 Project Structure
+
+```
+app/
+├── components/           # Reusable UI components
+│   ├── AuthForm.tsx     # Authentication forms
+│   └── ToastProvider.tsx # Toast notifications
+├── contexts/            # React contexts
+│   └── UserContext.tsx  # User state management
+├── dashboard/           # Main application pages
+│   ├── components/      # Dashboard-specific components
+│   │   ├── AdminPanel.tsx
+│   │   ├── Chats.tsx
+│   │   ├── CompanyProfile.tsx
+│   │   ├── CreatePost.tsx
+│   │   ├── JobCard.tsx
+│   │   ├── JobDetailsPage.tsx
+│   │   ├── JobFeed.tsx
+│   │   ├── JobModal.tsx
+│   │   ├── JobPosting.tsx
+│   │   ├── Navigation.tsx
+│   │   ├── PostModal.tsx
+│   │   ├── ProfessionalDashboard.tsx
+│   │   ├── ProfessionalVerificationPage.tsx
+│   │   ├── SocialPost.tsx
+│   │   └── UserProfile.tsx
+│   └── page.tsx         # Main dashboard page
+├── types/               # TypeScript type definitions
+│   └── user.ts         # User, job, and social post types
+├── utils/               # Utility functions
+│   └── mockData.ts     # Sample data for development
+├── auth-provider.tsx    # PropelAuth configuration
+├── globals.css         # Global styles and design system
+├── layout.tsx          # Root layout component
+└── page.tsx            # Landing page
+```
+
+## 🎨 Design System
+
+### Color Palette
+- **Primary**: Gold (#FFD700) - Main brand color
+- **Accent**: Bright Yellow (#FFEA00) - Secondary actions
+- **Surface**: White/Dark Gray - Card backgrounds
+- **Background**: Off-white/Near Black - Page backgrounds
+- **Text**: Deep Charcoal/Pure White - Readable text colors
+
+### Typography
+- **Font**: Inter (Google Fonts)
+- **Responsive**: Scales appropriately across devices
+
+### Components
+- **Buttons**: Primary, secondary, and danger variants
+- **Input Fields**: Consistent styling with focus states
+- **Cards**: Elevated surfaces with hover effects
+- **Animations**: Smooth transitions and loading states
+
+## 🛠️ Getting Started
 
 ### Prerequisites
-
 - Node.js 18+ 
 - npm or yarn
-- Propel Auth account
+- PropelAuth account (for authentication)
 
 ### Installation
 
 1. **Clone the repository**
    ```bash
-   git clone <your-repo-url>
-   cd propel-auth-app
+   git clone <repository-url>
+   cd gig
    ```
 
 2. **Install dependencies**
@@ -32,130 +117,153 @@ A modern authentication application built with Next.js, TypeScript, Tailwind CSS
    npm install
    ```
 
-3. **Set up Propel Auth**
-   - Sign up for a Propel Auth account at [propelauth.com](https://propelauth.com)
-   - Create a new project in your Propel Auth dashboard
-   - Copy your Auth URL and API Key
-
-4. **Configure environment variables**
-   - Copy `env.example` to `.env.local`
-   - Replace the placeholder values with your actual Propel Auth credentials:
+3. **Environment Setup**
+   Create a `.env.local` file in the root directory:
    ```env
-   NEXT_PUBLIC_PROPELAUTH_AUTH_URL=https://your-auth-url.propelauth.com
-   NEXT_PUBLIC_PROPELAUTH_API_KEY=your-api-key-here
+   NEXT_PUBLIC_PROPELAUTH_AUTH_URL=your_propelauth_auth_url
    ```
 
-5. **Run the development server**
+4. **Run the development server**
    ```bash
    npm run dev
    ```
 
-6. **Open your browser**
+5. **Open your browser**
    Navigate to [http://localhost:3000](http://localhost:3000)
 
-## Project Structure
+### Available Scripts
 
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run start` - Start production server
+- `npm run lint` - Run ESLint
+
+## 🔧 Configuration
+
+### PropelAuth Setup
+1. Create a PropelAuth account
+2. Set up your project in PropelAuth dashboard
+3. Copy the Auth URL to your environment variables
+4. Configure authentication settings as needed
+
+### Tailwind Configuration
+The project uses a custom Tailwind configuration with:
+- Dark mode support
+- Custom color palette
+- Extended animations
+- Responsive utilities
+
+## 📱 Features Overview
+
+### Job Feed
+- **Search & Filter**: Find jobs by title, company, skills, or location
+- **Mixed Content**: Job postings interspersed with social posts
+- **Match Percentage**: See how well jobs match your profile
+- **Quick Actions**: Apply, save, or share jobs
+
+### User Profiles
+- **Comprehensive Information**: Name, email, skills, preferences
+- **Profile Pictures**: Upload and manage profile images
+- **Resume Management**: Upload and share resumes
+- **Job Preferences**: Set preferred job types and locations
+
+### Professional Features
+- **Job Posting**: Create detailed job listings
+- **Company Profiles**: Manage company information
+- **Professional Verification**: Secure verification process
+- **Advanced Dashboard**: Professional-specific tools
+
+### Social Features
+- **Posts**: Share updates and thoughts
+- **Comments**: Engage with content
+- **Networking**: Connect with other professionals
+- **Real-time Chat**: Direct messaging system
+
+## 🔐 Authentication & Security
+
+- **PropelAuth Integration**: Secure user authentication
+- **Role-based Access**: Different permissions for user types
+- **Professional Verification**: Verified professional accounts
+- **Admin Controls**: Secure admin panel access
+
+## 📊 Data Models
+
+### User
+```typescript
+interface User {
+  _id: string
+  name: string
+  email: string
+  bio?: string
+  isProfessional: boolean
+  professionalDetails?: ProfessionalDetails
+  createdAt: string
+  profilePicture?: string
+  followers?: string[]
+  following?: string[]
+}
 ```
-├── app/
-│   ├── components/
-│   │   └── AuthForm.tsx          # Unified login/signup form
-│   ├── dashboard/
-│   │   └── page.tsx              # Protected dashboard page
-│   ├── auth-provider.tsx         # Propel Auth provider setup
-│   ├── globals.css               # Global styles with Tailwind
-│   ├── layout.tsx                # Root layout
-│   └── page.tsx                  # Home page with auth form
-├── package.json                  # Dependencies and scripts
-├── tailwind.config.js           # Tailwind CSS configuration
-├── tsconfig.json                 # TypeScript configuration
-└── next.config.js                # Next.js configuration
+
+### Job Post
+```typescript
+interface JobPost {
+  _id: string
+  postedBy: string
+  title: string
+  shortDescription: string
+  detailedDescription: string
+  jobType: 'Full-time' | 'Internship' | 'Freelance' | 'Contract'
+  tags: string[]
+  salary?: string
+  location?: string
+  skillsRequired?: string[]
+  createdAt: string
+  applicants?: string[]
+  isActive: boolean
+}
 ```
 
-## Features Explained
-
-### Unified Authentication Form
-The `AuthForm` component provides a single form that handles both login and signup:
-- Toggle between login and signup modes
-- Form validation and error handling
-- Loading states during authentication
-- Social login buttons (ready for configuration)
-
-### Protected Dashboard
-The dashboard is automatically protected:
-- Redirects unauthenticated users to the home page
-- Shows user information and profile data
-- Provides logout functionality
-- Responsive design for all screen sizes
-
-### Authentication Flow
-1. User visits the home page
-2. If not authenticated, shows the auth form
-3. User can toggle between login and signup
-4. After successful authentication, redirects to dashboard
-5. Dashboard shows user information and logout option
-
-## Customization
-
-### Styling
-The app uses Tailwind CSS with a custom color scheme. You can modify:
-- `tailwind.config.js` - Color scheme and design tokens
-- `app/globals.css` - Custom component classes
-- Individual component files for specific styling
-
-### Authentication
-To customize authentication behavior:
-- Modify `app/auth-provider.tsx` for Propel Auth configuration
-- Update `app/components/AuthForm.tsx` for form behavior
-- Customize `app/dashboard/page.tsx` for dashboard content
-
-## Deployment
+## 🚀 Deployment
 
 ### Vercel (Recommended)
 1. Push your code to GitHub
 2. Connect your repository to Vercel
-3. Add your environment variables in Vercel dashboard
-4. Deploy automatically
+3. Add environment variables in Vercel dashboard
+4. Deploy automatically on push
 
 ### Other Platforms
 The app can be deployed to any platform that supports Next.js:
 - Netlify
 - AWS Amplify
 - Railway
-- Render
+- DigitalOcean App Platform
 
-## Environment Variables
+## 🤝 Contributing
 
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `NEXT_PUBLIC_PROPELAUTH_AUTH_URL` | Your Propel Auth URL | Yes |
-| `NEXT_PUBLIC_PROPELAUTH_API_KEY` | Your Propel Auth API Key | Yes |
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-## Troubleshooting
+## 📝 License
 
-### Common Issues
+This project is licensed under the MIT License - see the LICENSE file for details.
 
-1. **Authentication not working**
-   - Verify your Propel Auth credentials are correct
-   - Check that your domain is configured in Propel Auth dashboard
-   - Ensure environment variables are properly set
+## 🆘 Support
 
-2. **Styling issues**
-   - Make sure Tailwind CSS is properly configured
-   - Check that all CSS classes are available
-   - Verify PostCSS configuration
+For support, email support@fyphire.com or create an issue in the repository.
 
-3. **Build errors**
-   - Ensure all dependencies are installed
-   - Check TypeScript configuration
-   - Verify Next.js configuration
+## 🔮 Roadmap
 
-## Support
+- [ ] Real-time notifications
+- [ ] Advanced job matching algorithms
+- [ ] Video interview integration
+- [ ] Mobile app development
+- [ ] AI-powered job recommendations
+- [ ] Company review system
+- [ ] Salary insights and analytics
 
-For issues related to:
-- **Propel Auth**: Check the [Propel Auth documentation](https://docs.propelauth.com)
-- **Next.js**: Check the [Next.js documentation](https://nextjs.org/docs)
-- **Tailwind CSS**: Check the [Tailwind CSS documentation](https://tailwindcss.com/docs)
+---
 
-## License
-
-This project is open source and available under the [MIT License](LICENSE).
+**FYPHire** - Connecting talent with opportunity 🌟

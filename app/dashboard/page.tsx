@@ -6,6 +6,7 @@ import { useAuthInfo, useLogoutFunction } from '@propelauth/react'
 import { useRouter } from 'next/navigation'
 import { ToastProvider } from '../components/ToastProvider'
 import { UserProvider, useUser } from '../contexts/UserContext'
+import { professionalApi } from '../utils/api'
 import Navigation from './components/Navigation'
 import JobFeed from './components/JobFeed'
 import UserProfile from './components/UserProfile'
@@ -21,7 +22,7 @@ function DashboardContent() {
   const authInfo = useAuthInfo()
   const logout = useLogoutFunction()
   const router = useRouter()
-  const { isProfessional, updateUser } = useUser()
+  const { user, isProfessional, updateUser } = useUser()
   
   // Simple admin check - in production, this would come from your backend
   const isAdmin = !authInfo.loading && authInfo.isLoggedIn && 'user' in authInfo && (authInfo.user?.email === 'admin@fyphire.com' || authInfo.user?.email === 'j.karthikeya2004@gmail.com')
@@ -70,18 +71,27 @@ function DashboardContent() {
   }
 
   const handleProfessionalVerification = async (details: any) => {
-    // TODO: Implement API call to submit verification
-    console.log('Professional verification submitted:', details)
+    if (!user) {
+      alert('Please log in to submit verification')
+      return
+    }
     
-    // Update user context with professional details
-    updateUser({
-      isProfessional: false, // Still false until approved
-      professionalDetails: details
-    })
-    
-    // For now, just show success message and go back to dashboard
-    alert('Verification submitted! You will be notified once approved.')
-    setShowVerificationPage(false)
+    try {
+      // Submit verification to API
+      await professionalApi.submitVerification(user._id, details)
+      
+      // Update user context with professional details
+      updateUser({
+        isProfessional: false, // Still false until approved
+        professionalDetails: details
+      })
+      
+      alert('Verification submitted successfully! You will be notified once approved.')
+      setShowVerificationPage(false)
+    } catch (error) {
+      console.error('Error submitting verification:', error)
+      alert('Failed to submit verification. Please try again.')
+    }
   }
 
   const renderContent = () => {
@@ -145,7 +155,7 @@ function DashboardContent() {
     return (
       <div className="min-h-screen bg-background-light dark:bg-background-dark flex flex-col items-center justify-center p-6 text-center">
         <h1 className="text-3xl font-bold text-danger mb-4">Logged Out</h1>
-        <p className="text-text_secondary-light dark:text-text_secondary-dark">Please refresh the preview to log in again (mocked behavior).</p>
+        <p className="text-text_secondary-light dark:text-text_secondary-dark">Please log in to access the dashboard.</p>
       </div>
     )
   }

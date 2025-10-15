@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { Map, Clock, Heart, MessageCircle, Bookmark, Share2 } from 'lucide-react'
-import { timeAgo } from '../../utils/mockData'
+import { timeAgo } from '../../utils/dateUtils'
 
 interface Job {
   id: string

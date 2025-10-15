@@ -1,7 +1,8 @@
 'use client'
 
-import React, { useState } from 'react'
-import { Search, Phone, Video, Info, Paperclip, Smile, Send, MessageSquare, Users } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { Search, Phone, Video, Info, Paperclip, Smile, Send, MessageSquare, Users, Loader2 } from 'lucide-react'
+import { useUser } from '../../contexts/UserContext'
 
 interface Message {
   id: string
@@ -23,108 +24,47 @@ interface Chat {
   type: 'recruiter' | 'candidate' | 'company'
 }
 
-// Mock chat data
-const mockChats: Chat[] = [
-  {
-    id: '1',
-    name: 'Sarah Johnson',
-    company: 'TechCorp',
-    avatar: '👩‍💼',
-    lastMessage: 'Thanks for your interest! When can you start?',
-    timestamp: new Date(Date.now() - 5 * 60 * 1000),
-    unread: 2,
-    online: true,
-    type: 'recruiter'
-  },
-  {
-    id: '2',
-    name: 'Mike Chen',
-    company: 'DesignLab',
-    avatar: '👨‍💻',
-    lastMessage: 'I reviewed your portfolio, looks great!',
-    timestamp: new Date(Date.now() - 30 * 60 * 1000),
-    unread: 0,
-    online: true,
-    type: 'recruiter'
-  },
-  {
-    id: '3',
-    name: 'Emma Davis',
-    company: 'StartupXYZ',
-    avatar: '👩‍🎨',
-    lastMessage: 'Can we schedule an interview for next week?',
-    timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
-    unread: 1,
-    online: false,
-    type: 'recruiter'
-  },
-  {
-    id: '4',
-    name: 'CloudTech HR',
-    company: 'CloudTech',
-    avatar: '🏢',
-    lastMessage: 'We have an exciting opportunity for you',
-    timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000),
-    unread: 0,
-    online: false,
-    type: 'company'
-  }
-]
+// Note: Chat data will be loaded from API
 
-const mockMessages: { [key: string]: Message[] } = {
-  '1': [
-    {
-      id: '1',
-      text: 'Hi! I saw your application for the Senior React Developer position.',
-      sender: 'other',
-      timestamp: new Date(Date.now() - 60 * 60 * 1000),
-      read: true
-    },
-    {
-      id: '2',
-      text: 'Hello! Yes, I\'m very interested in the position.',
-      sender: 'user',
-      timestamp: new Date(Date.now() - 55 * 60 * 1000),
-      read: true
-    },
-    {
-      id: '3',
-      text: 'Great! Your experience looks perfect for our team. Do you have any questions about the role?',
-      sender: 'other',
-      timestamp: new Date(Date.now() - 50 * 60 * 1000),
-      read: true
-    },
-    {
-      id: '4',
-      text: 'Yes, I\'d like to know more about the tech stack and team structure.',
-      sender: 'user',
-      timestamp: new Date(Date.now() - 45 * 60 * 1000),
-      read: true
-    },
-    {
-      id: '5',
-      text: 'Thanks for your interest! When can you start?',
-      sender: 'other',
-      timestamp: new Date(Date.now() - 5 * 60 * 1000),
-      read: false
-    }
-  ]
-}
+// Note: Messages will be loaded from API
 
 export default function Chats() {
-  const [selectedChat, setSelectedChat] = useState<Chat | null>(mockChats[0])
-  const [messages, setMessages] = useState<Message[]>(mockMessages['1'] || [])
+  const { user } = useUser()
+  const [chats, setChats] = useState<Chat[]>([])
+  const [selectedChat, setSelectedChat] = useState<Chat | null>(null)
+  const [messages, setMessages] = useState<Message[]>([])
   const [newMessage, setNewMessage] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
+  const [loading, setLoading] = useState(true)
 
-  const filteredChats = mockChats.filter(chat =>
+  // Load chats on component mount
+  useEffect(() => {
+    const loadChats = async () => {
+      try {
+        setLoading(true)
+        // TODO: Implement chat API endpoints
+        // For now, we'll use empty arrays since chat functionality isn't implemented in the backend yet
+        setChats([])
+        setMessages([])
+      } catch (error) {
+        console.error('Error loading chats:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadChats()
+  }, [])
+
+  const filteredChats = chats.filter(chat =>
     chat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     chat.company?.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
   const handleSelectChat = (chat: Chat) => {
     setSelectedChat(chat)
-    setMessages(mockMessages[chat.id] || [])
+    // TODO: Load messages for selected chat
+    setMessages([])
   }
 
   const handleSendMessage = () => {
@@ -154,6 +94,17 @@ export default function Chats() {
     if (hours < 24) return `${hours}h ago`
     if (days === 1) return 'Yesterday'
     return date.toLocaleDateString()
+  }
+
+  if (loading) {
+    return (
+      <div className="w-full max-w-7xl mx-auto">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 size={32} className="animate-spin text-primary" />
+          <span className="ml-2 text-text_secondary-light dark:text-text_secondary-dark">Loading chats...</span>
+        </div>
+      </div>
+    )
   }
 
   return (

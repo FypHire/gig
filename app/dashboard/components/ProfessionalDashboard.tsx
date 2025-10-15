@@ -1,71 +1,63 @@
 'use client'
 
-import React, { useState } from 'react'
-import { Plus, Users, Eye, Edit, Trash2, Filter, Search, Calendar, MapPin, DollarSign, Briefcase } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { Plus, Users, Eye, Edit, Trash2, Filter, Search, Calendar, MapPin, DollarSign, Briefcase, Loader2 } from 'lucide-react'
 import { JobPost } from '../../types/user'
-
-// Mock data for professional dashboard
-const mockJobPosts: JobPost[] = [
-  {
-    _id: '1',
-    postedBy: 'user123',
-    title: 'Senior Frontend Developer',
-    shortDescription: 'Looking for an experienced React developer to join our team',
-    detailedDescription: 'We are seeking a senior frontend developer with 5+ years of experience in React, TypeScript, and modern web development practices.',
-    jobType: 'Full-time',
-    tags: ['#React', '#TypeScript', '#Remote'],
-    salary: '$120,000 - $150,000',
-    location: 'San Francisco, CA',
-    skillsRequired: ['React', 'TypeScript', 'Tailwind CSS'],
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    applicants: ['user1', 'user2', 'user3'],
-    isActive: true
-  },
-  {
-    _id: '2',
-    postedBy: 'user123',
-    title: 'UI/UX Design Intern',
-    shortDescription: 'Summer internship opportunity for design students',
-    detailedDescription: 'Join our design team for a 3-month internship focusing on user interface and experience design.',
-    jobType: 'Internship',
-    tags: ['#Design', '#Internship', '#UI/UX'],
-    salary: '$25/hour',
-    location: 'Remote',
-    skillsRequired: ['Figma', 'Adobe Creative Suite', 'User Research'],
-    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-    applicants: ['user4', 'user5'],
-    isActive: true
-  }
-]
-
-const mockApplicants = [
-  {
-    id: 'user1',
-    name: 'Sarah Johnson',
-    email: 'sarah@email.com',
-    skills: ['React', 'TypeScript', 'Node.js'],
-    experience: '3 years',
-    appliedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-    status: 'pending'
-  },
-  {
-    id: 'user2',
-    name: 'Mike Chen',
-    email: 'mike@email.com',
-    skills: ['React', 'Vue.js', 'Python'],
-    experience: '5 years',
-    appliedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    status: 'reviewed'
-  }
-]
+import { jobApi, userApi, ApiError } from '../../utils/api'
+import { useUser } from '../../contexts/UserContext'
 
 export default function ProfessionalDashboard() {
+  const { user } = useUser()
   const [activeTab, setActiveTab] = useState<'jobs' | 'applicants'>('jobs')
   const [selectedJob, setSelectedJob] = useState<JobPost | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all')
+  const [jobPosts, setJobPosts] = useState<JobPost[]>([])
+  const [loading, setLoading] = useState(true)
+  const [applicants, setApplicants] = useState<any[]>([])
 
-  const filteredJobs = mockJobPosts.filter(job => {
+  // Load job posts on component mount
+  useEffect(() => {
+    const loadJobPosts = async () => {
+      if (!user) return
+      
+      try {
+        setLoading(true)
+        const response = await jobApi.getJobs({ postedBy: user._id })
+        setJobPosts(response.jobs)
+        
+        // Load applicants for all jobs
+        const allApplicants: any[] = []
+        for (const job of response.jobs) {
+          if (job.applicants && job.applicants.length > 0) {
+            for (const applicantId of job.applicants) {
+              try {
+                const userResponse = await userApi.getUserById(applicantId)
+                allApplicants.push({
+                  id: applicantId,
+                  name: userResponse.user.name,
+                  email: userResponse.user.email,
+                  jobId: job._id,
+                  jobTitle: job.title
+                })
+              } catch (error) {
+                console.error('Error loading applicant:', error)
+              }
+            }
+          }
+        }
+        setApplicants(allApplicants)
+      } catch (error) {
+        console.error('Error loading job posts:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadJobPosts()
+  }, [user])
+
+  const filteredJobs = jobPosts.filter(job => {
     const matchesSearch = job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          job.shortDescription.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesFilter = filterStatus === 'all' || 
@@ -74,10 +66,14 @@ export default function ProfessionalDashboard() {
     return matchesSearch && matchesFilter
   })
 
-  const getJobApplicants = (jobId: string) => {
-    return mockApplicants.filter(applicant => 
-      mockJobPosts.find(job => job._id === jobId)?.applicants?.includes(applicant.id)
-    )
+  const getJobApplicants = async (jobId: string) => {
+    try {
+      const job = await jobApi.getJobById(jobId)
+      return job.job.applicants || []
+    } catch (error) {
+      console.error('Error loading applicants:', error)
+      return []
+    }
   }
 
   const formatDate = (dateString: string) => {
@@ -86,6 +82,17 @@ export default function ProfessionalDashboard() {
       day: 'numeric',
       year: 'numeric'
     })
+  }
+
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto p-6">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 size={32} className="animate-spin text-primary" />
+          <span className="ml-2 text-text_secondary-light dark:text-text_secondary-dark">Loading dashboard...</span>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -115,7 +122,7 @@ export default function ProfessionalDashboard() {
             </div>
             <div>
               <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                {mockJobPosts.length}
+                {jobPosts.length}
               </p>
               <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
                 Active Jobs
@@ -131,7 +138,7 @@ export default function ProfessionalDashboard() {
             </div>
             <div>
               <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                {mockApplicants.length}
+                {applicants.length}
               </p>
               <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
                 Total Applicants
@@ -274,7 +281,7 @@ export default function ProfessionalDashboard() {
                         {job.applicants?.length || 0} applicants
                       </p>
                       <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                        {getJobApplicants(job._id).length} new
+                        {job.applicants?.length || 0} new
                       </p>
                     </div>
                     <div className="flex gap-1">
@@ -304,7 +311,7 @@ export default function ProfessionalDashboard() {
               Recent Applicants
             </h3>
             <div className="space-y-4">
-              {mockApplicants.map((applicant) => (
+              {applicants.map((applicant) => (
                 <div
                   key={applicant.id}
                   className="flex items-center justify-between p-4 border border-border-light dark:border-border-dark rounded-lg"
@@ -328,7 +335,7 @@ export default function ProfessionalDashboard() {
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="flex gap-1">
-                      {applicant.skills.slice(0, 3).map((skill, index) => (
+                      {applicant.skills.slice(0, 3).map((skill: string, index: number) => (
                         <span
                           key={index}
                           className="px-2 py-1 bg-accent/10 text-accent text-xs rounded-md"

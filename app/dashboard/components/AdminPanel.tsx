@@ -1,61 +1,77 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { CheckCircle, XCircle, Eye, Building, User, Mail, Globe, FileText, Clock, Shield } from 'lucide-react'
+import { CheckCircle, XCircle, Eye, Building, User, Mail, Globe, FileText, Clock, Shield, Loader2 } from 'lucide-react'
 import { ProfessionalDetails } from '../../types/user'
-
-// Mock data for pending verifications
-const mockPendingVerifications = [
-  {
-    _id: 'verification-1',
-    userId: 'user123',
-    userEmail: 'john@techstartup.com',
-    userName: 'John Smith',
-    professionalDetails: {
-      companyName: 'TechStartup Inc',
-      companyWebsite: 'https://techstartup.com',
-      designation: 'CTO',
-      companyEmail: 'john@techstartup.com',
-      proofLink: 'https://linkedin.com/company/techstartup',
-      status: 'pending' as const,
-      submittedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
-    }
-  },
-  {
-    _id: 'verification-2',
-    userId: 'user456',
-    userEmail: 'sarah@designstudio.com',
-    userName: 'Sarah Johnson',
-    professionalDetails: {
-      companyName: 'Creative Design Studio',
-      companyWebsite: 'https://creativedesign.com',
-      designation: 'HR Manager',
-      companyEmail: 'sarah@creativedesign.com',
-      proofLink: 'https://linkedin.com/company/creative-design-studio',
-      status: 'pending' as const,
-      submittedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
-    }
-  },
-  {
-    _id: 'verification-3',
-    userId: 'user789',
-    userEmail: 'mike@consulting.com',
-    userName: 'Mike Chen',
-    professionalDetails: {
-      companyName: 'Business Consulting LLC',
-      designation: 'Founder',
-      companyEmail: 'mike@consulting.com',
-      proofLink: 'https://businessconsulting.com/about',
-      status: 'pending' as const,
-      submittedAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString()
-    }
-  }
-]
+import { professionalApi, ApiError } from '../../utils/api'
+import { useUser } from '../../contexts/UserContext'
 
 export default function AdminPanel() {
-  const [pendingVerifications, setPendingVerifications] = useState(mockPendingVerifications)
+  const { user } = useUser()
+  const [verifications, setVerifications] = useState<any[]>([])
   const [selectedVerification, setSelectedVerification] = useState<any>(null)
   const [isProcessing, setIsProcessing] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'rejected'>('pending')
+  const [stats, setStats] = useState({
+    pending: 0,
+    approvedThisWeek: 0,
+    rejectedThisWeek: 0
+  })
+
+  // Load verifications based on active tab
+  const loadVerifications = async (status: string) => {
+    try {
+      setLoading(true)
+      const response = await professionalApi.getPendingVerifications({ status })
+      setVerifications(response.professionals)
+    } catch (error) {
+      console.error(`Error loading ${status} verifications:`, error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Load stats on component mount
+  useEffect(() => {
+    const loadStats = async () => {
+      try {
+        // Load all verification types for stats
+        const [pendingResponse, approvedResponse, rejectedResponse] = await Promise.all([
+          professionalApi.getPendingVerifications({ status: 'pending' }),
+          professionalApi.getPendingVerifications({ status: 'approved' }),
+          professionalApi.getPendingVerifications({ status: 'rejected' })
+        ])
+        
+        // Calculate this week's stats
+        const oneWeekAgo = new Date()
+        oneWeekAgo.setDate(oneWeekAgo.getDate() - 7)
+        
+        const approvedThisWeek = approvedResponse.professionals.filter((p: any) => 
+          new Date(p.professionalDetails.submittedAt) >= oneWeekAgo
+        ).length
+        
+        const rejectedThisWeek = rejectedResponse.professionals.filter((p: any) => 
+          new Date(p.professionalDetails.submittedAt) >= oneWeekAgo
+        ).length
+        
+        setStats({
+          pending: pendingResponse.professionals.length,
+          approvedThisWeek,
+          rejectedThisWeek
+        })
+      } catch (error) {
+        console.error('Error loading stats:', error)
+      }
+    }
+
+    loadStats()
+  }, [])
+
+  // Load verifications when active tab changes
+  useEffect(() => {
+    loadVerifications(activeTab)
+  }, [activeTab])
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -81,15 +97,18 @@ export default function AdminPanel() {
   const handleApprove = async (verificationId: string) => {
     setIsProcessing(true)
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      await professionalApi.updateVerificationStatus(verificationId, 'approved', user?._id)
       
-      // Update the verification status
-      setPendingVerifications(prev => 
-        prev.filter(v => v._id !== verificationId)
-      )
+      // Reload current tab data
+      await loadVerifications(activeTab)
       
-      // TODO: Send email notification to user
+      // Update stats
+      setStats(prev => ({
+        ...prev,
+        pending: activeTab === 'pending' ? prev.pending - 1 : prev.pending,
+        approvedThisWeek: prev.approvedThisWeek + 1
+      }))
+      
       console.log('Approved verification:', verificationId)
       alert('Professional account approved! User will be notified via email.')
       
@@ -107,15 +126,18 @@ export default function AdminPanel() {
   const handleReject = async (verificationId: string) => {
     setIsProcessing(true)
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      await professionalApi.updateVerificationStatus(verificationId, 'rejected', user?._id)
       
-      // Update the verification status
-      setPendingVerifications(prev => 
-        prev.filter(v => v._id !== verificationId)
-      )
+      // Reload current tab data
+      await loadVerifications(activeTab)
       
-      // TODO: Send email notification to user
+      // Update stats
+      setStats(prev => ({
+        ...prev,
+        pending: activeTab === 'pending' ? prev.pending - 1 : prev.pending,
+        rejectedThisWeek: prev.rejectedThisWeek + 1
+      }))
+      
       console.log('Rejected verification:', verificationId)
       alert('Professional account rejected. User will be notified via email.')
       
@@ -128,6 +150,17 @@ export default function AdminPanel() {
     } finally {
       setIsProcessing(false)
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto p-6">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 size={32} className="animate-spin text-primary" />
+          <span className="ml-2 text-text_secondary-light dark:text-text_secondary-dark">Loading admin panel...</span>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -158,7 +191,7 @@ export default function AdminPanel() {
             </div>
             <div>
               <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                {pendingVerifications.length}
+                {stats.pending}
               </p>
               <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
                 Pending Reviews
@@ -174,7 +207,7 @@ export default function AdminPanel() {
             </div>
             <div>
               <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                12
+                {stats.approvedThisWeek}
               </p>
               <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
                 Approved This Week
@@ -190,7 +223,7 @@ export default function AdminPanel() {
             </div>
             <div>
               <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                3
+                {stats.rejectedThisWeek}
               </p>
               <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
                 Rejected This Week
@@ -200,31 +233,80 @@ export default function AdminPanel() {
         </div>
       </div>
 
+      {/* Tabs */}
+      <div className="flex gap-1 mb-6 bg-surface-light dark:bg-surface-dark p-1 rounded-lg w-fit">
+        <button
+          onClick={() => setActiveTab('pending')}
+          className={`px-4 py-2 rounded-md font-medium transition-colors ${
+            activeTab === 'pending'
+              ? 'bg-primary text-black'
+              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+          }`}
+        >
+          Pending ({stats.pending})
+        </button>
+        <button
+          onClick={() => setActiveTab('approved')}
+          className={`px-4 py-2 rounded-md font-medium transition-colors ${
+            activeTab === 'approved'
+              ? 'bg-primary text-black'
+              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+          }`}
+        >
+          Approved
+        </button>
+        <button
+          onClick={() => setActiveTab('rejected')}
+          className={`px-4 py-2 rounded-md font-medium transition-colors ${
+            activeTab === 'rejected'
+              ? 'bg-primary text-black'
+              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+          }`}
+        >
+          Rejected
+        </button>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Pending Verifications List */}
+        {/* Verifications List */}
         <div className="bg-surface-light dark:bg-surface-dark rounded-xl border border-border-light/50 dark:border-border-dark/50 overflow-hidden">
           <div className="p-6 border-b border-border-light dark:border-border-dark">
             <h2 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark">
-              Pending Verifications
+              {activeTab === 'pending' ? 'Pending Verifications' : 
+               activeTab === 'approved' ? 'Approved Verifications' : 'Rejected Verifications'}
             </h2>
             <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mt-1">
-              {pendingVerifications.length} requests waiting for review
+              {verifications.length} {activeTab} verification{verifications.length !== 1 ? 's' : ''}
             </p>
           </div>
 
           <div className="max-h-96 overflow-y-auto">
-            {pendingVerifications.length === 0 ? (
+            {verifications.length === 0 ? (
               <div className="p-8 text-center">
-                <CheckCircle className="text-success mx-auto mb-4" size={48} />
-                <h3 className="text-lg font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
-                  All caught up!
-                </h3>
-                <p className="text-text_secondary-light dark:text-text_secondary-dark">
-                  No pending verification requests.
-                </p>
+                {activeTab === 'pending' ? (
+                  <>
+                    <CheckCircle className="text-success mx-auto mb-4" size={48} />
+                    <h3 className="text-lg font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                      All caught up!
+                    </h3>
+                    <p className="text-text_secondary-light dark:text-text_secondary-dark">
+                      No pending verification requests.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <Eye className="text-text_secondary-light dark:text-text_secondary-dark mx-auto mb-4" size={48} />
+                    <h3 className="text-lg font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                      No {activeTab} verifications
+                    </h3>
+                    <p className="text-text_secondary-light dark:text-text_secondary-dark">
+                      No {activeTab} verification requests found.
+                    </p>
+                  </>
+                )}
               </div>
             ) : (
-              pendingVerifications.map((verification) => (
+              verifications.map((verification) => (
                 <div
                   key={verification._id}
                   className={`p-4 border-b border-border-light dark:border-border-dark cursor-pointer transition-colors ${
@@ -238,10 +320,16 @@ export default function AdminPanel() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="font-medium text-text_primary-light dark:text-text_primary-dark">
-                          {verification.userName}
+                          {verification.name}
                         </h3>
-                        <span className="px-2 py-1 bg-warning/10 text-warning text-xs rounded-full">
-                          Pending
+                        <span className={`px-2 py-1 text-xs rounded-full ${
+                          verification.professionalDetails.status === 'pending'
+                            ? 'bg-warning/10 text-warning'
+                            : verification.professionalDetails.status === 'approved'
+                            ? 'bg-success/10 text-success'
+                            : 'bg-danger/10 text-danger'
+                        }`}>
+                          {verification.professionalDetails.status}
                         </span>
                       </div>
                       <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mb-2">
@@ -249,7 +337,7 @@ export default function AdminPanel() {
                       </p>
                       <div className="flex items-center gap-4 text-xs text-text_secondary-light dark:text-text_secondary-dark">
                         <span>Submitted {getTimeAgo(verification.professionalDetails.submittedAt!)}</span>
-                        <span>{verification.userEmail}</span>
+                        <span>{verification.email}</span>
                       </div>
                     </div>
                     <Eye className="text-text_secondary-light dark:text-text_secondary-dark" size={16} />
@@ -283,12 +371,12 @@ export default function AdminPanel() {
                     <div className="flex items-center gap-2">
                       <User size={16} className="text-text_secondary-light dark:text-text_secondary-dark" />
                       <span className="text-sm text-text_secondary-light dark:text-text_secondary-dark">Name:</span>
-                      <span className="text-sm text-text_primary-light dark:text-text_primary-dark">{selectedVerification.userName}</span>
+                      <span className="text-sm text-text_primary-light dark:text-text_primary-dark">{selectedVerification.name}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Mail size={16} className="text-text_secondary-light dark:text-text_secondary-dark" />
                       <span className="text-sm text-text_secondary-light dark:text-text_secondary-dark">Email:</span>
-                      <span className="text-sm text-text_primary-light dark:text-text_primary-dark">{selectedVerification.userEmail}</span>
+                      <span className="text-sm text-text_primary-light dark:text-text_primary-dark">{selectedVerification.email}</span>
                     </div>
                   </div>
                 </div>
@@ -364,25 +452,47 @@ export default function AdminPanel() {
                   </div>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="flex gap-3 pt-4 border-t border-border-light dark:border-border-dark">
-                  <button
-                    onClick={() => handleReject(selectedVerification._id)}
-                    disabled={isProcessing}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 border border-danger text-danger rounded-lg hover:bg-danger/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
-                  >
-                    <XCircle size={18} />
-                    Reject
-                  </button>
-                  <button
-                    onClick={() => handleApprove(selectedVerification._id)}
-                    disabled={isProcessing}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
-                  >
-                    <CheckCircle size={18} />
-                    Approve
-                  </button>
-                </div>
+                {/* Action Buttons - Only show for pending verifications */}
+                {selectedVerification.professionalDetails.status === 'pending' && (
+                  <div className="flex gap-3 pt-4 border-t border-border-light dark:border-border-dark">
+                    <button
+                      onClick={() => handleReject(selectedVerification._id)}
+                      disabled={isProcessing}
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-3 border border-danger text-danger rounded-lg hover:bg-danger/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+                    >
+                      <XCircle size={18} />
+                      Reject
+                    </button>
+                    <button
+                      onClick={() => handleApprove(selectedVerification._id)}
+                      disabled={isProcessing}
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+                    >
+                      <CheckCircle size={18} />
+                      Approve
+                    </button>
+                  </div>
+                )}
+
+                {/* Status Info for approved/rejected verifications */}
+                {selectedVerification.professionalDetails.status !== 'pending' && (
+                  <div className="pt-4 border-t border-border-light dark:border-border-dark">
+                    <div className="flex items-center gap-2">
+                      {selectedVerification.professionalDetails.status === 'approved' ? (
+                        <CheckCircle className="text-success" size={18} />
+                      ) : (
+                        <XCircle className="text-danger" size={18} />
+                      )}
+                      <span className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                        {selectedVerification.professionalDetails.status === 'approved' ? 'Approved' : 'Rejected'} on{' '}
+                        {selectedVerification.professionalDetails.reviewedAt 
+                          ? formatDate(selectedVerification.professionalDetails.reviewedAt)
+                          : 'Unknown date'
+                        }
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           ) : (

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { Heart, MessageCircle, Share2, Bookmark } from 'lucide-react'
-import { timeAgo } from '../../utils/mockData'
+import { timeAgo } from '../../utils/dateUtils'
 import PostModal from './PostModal'
 
 interface SocialPostProps {

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { X, Heart, MessageCircle, Share2, Bookmark } from 'lucide-react'
-import { timeAgo } from '../../utils/mockData'
+import { timeAgo } from '../../utils/dateUtils'
 
 interface Comment {
   id: string

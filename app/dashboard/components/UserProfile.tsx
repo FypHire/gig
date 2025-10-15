@@ -1,20 +1,25 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
+import { useUser } from '../../contexts/UserContext'
+import { userApi, ApiError } from '../../utils/api'
 
 export default function UserProfile() {
+  const { user, updateUser } = useUser()
   const [isEditing, setIsEditing] = useState(false)
   const [profile, setProfile] = useState({
-    name: 'John Doe',
-    email: 'john.doe@example.com',
+    name: '',
+    email: '',
+    bio: '',
     profilePicture: '',
-    skills: ['React', 'TypeScript', 'Node.js', 'Python'],
-    resumeUrl: 'https://example.com/resume.pdf',
+    skills: [] as string[],
+    resumeUrl: '',
     preferences: {
-      jobType: ['Full-time', 'Remote'],
-      location: 'San Francisco, CA'
+      jobType: [] as string[],
+      location: ''
     }
   })
+  const [loading, setLoading] = useState(true)
 
   const [newSkill, setNewSkill] = useState('')
   const [newJobType, setNewJobType] = useState('')
@@ -22,6 +27,25 @@ export default function UserProfile() {
 
   const jobTypes = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Remote']
   const commonSkills = ['React', 'Node.js', 'TypeScript', 'Python', 'JavaScript', 'CSS', 'HTML', 'MongoDB', 'AWS', 'Docker']
+
+  // Load user data on component mount
+  useEffect(() => {
+    if (user) {
+      setProfile({
+        name: user.name || '',
+        email: user.email || '',
+        bio: user.bio || '',
+        profilePicture: user.profilePicture || '',
+        skills: [], // TODO: Add skills field to user model
+        resumeUrl: '', // TODO: Add resume field to user model
+        preferences: {
+          jobType: [], // TODO: Add preferences to user model
+          location: ''
+        }
+      })
+      setLoading(false)
+    }
+  }, [user])
 
   const addSkill = () => {
     if (newSkill.trim() && !profile.skills.includes(newSkill.trim())) {
@@ -97,11 +121,21 @@ export default function UserProfile() {
     if (fileInput) fileInput.value = ''
   }
 
-  const handleSave = () => {
-    // TODO: Save to API
-    console.log('Saving profile:', profile)
-    alert('Profile saved successfully!')
-    setIsEditing(false)
+  const handleSave = async () => {
+    if (!user) return
+    
+    try {
+      await updateUser({
+        name: profile.name,
+        bio: profile.bio,
+        profilePicture: profile.profilePicture
+      })
+      alert('Profile saved successfully!')
+      setIsEditing(false)
+    } catch (error) {
+      console.error('Error saving profile:', error)
+      alert('Failed to save profile. Please try again.')
+    }
   }
 
   const handleEdit = () => {
@@ -114,6 +148,19 @@ export default function UserProfile() {
     setProfilePicPreview(null)
     setNewSkill('')
     setNewJobType('')
+  }
+
+  if (loading) {
+    return (
+      <div className="w-full">
+        <div className="surface-card p-4 sm:p-6">
+          <div className="flex items-center justify-center h-64">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <span className="ml-2 text-text-secondary-light dark:text-text-secondary-dark">Loading profile...</span>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -196,6 +243,16 @@ export default function UserProfile() {
                   </div>
                 </div>
               </div>
+              {profile.bio && (
+                <div className="mt-6">
+                  <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
+                    <label className="block text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark mb-3">Bio</label>
+                    <div className="text-lg text-text-primary-light dark:text-text-primary-dark">
+                      {profile.bio}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Skills */}
@@ -361,6 +418,18 @@ export default function UserProfile() {
                   placeholder="Enter your email"
                 />
               </div>
+            </div>
+            <div className="mt-4">
+              <label className="block text-sm font-medium text-text-primary-light dark:text-text-primary-dark mb-2">
+                Bio
+              </label>
+              <textarea
+                value={profile.bio}
+                onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+                className="input-field"
+                placeholder="Tell us about yourself..."
+                rows={3}
+              />
             </div>
           </div>
 

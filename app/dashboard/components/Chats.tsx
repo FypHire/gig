@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Search, Phone, Video, Info, Paperclip, Smile, Send, MessageSquare, Users } from 'lucide-react'
 
 interface Message {
@@ -116,11 +116,20 @@ export default function Chats() {
   const [messages, setMessages] = useState<Message[]>(mockMessages['1'] || [])
   const [newMessage, setNewMessage] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
+  const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const filteredChats = mockChats.filter(chat =>
     chat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     chat.company?.toLowerCase().includes(searchQuery.toLowerCase())
   )
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    scrollToBottom()
+  }, [messages])
 
   const handleSelectChat = (chat: Chat) => {
     setSelectedChat(chat)
@@ -172,8 +181,8 @@ export default function Chats() {
         </div>
       </div>
 
-      <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 overflow-hidden">
-        <div className="h-[calc(100vh-250px)] md:h-[calc(100vh-300px)] flex flex-col md:flex-row">
+      <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 overflow-hidden h-[calc(100vh-180px)] md:h-[calc(100vh-200px)]">
+        <div className="h-full flex flex-col md:flex-row">
           {/* Chat List Sidebar */}
           <div className="w-full md:w-80 lg:w-96 border-r-0 md:border-r border-border-light/50 dark:border-border-dark/50 flex flex-col">
             {/* Search Header */}
@@ -191,7 +200,7 @@ export default function Chats() {
             </div>
 
             {/* Chat List */}
-            <div className="flex-1 overflow-y-auto scrollbar-hide">
+            <div className="flex-1 overflow-y-auto scrollbar-hide min-h-0">
               {filteredChats.map((chat) => (
                 <div
                   key={chat.id}
@@ -284,32 +293,35 @@ export default function Chats() {
               </div>
 
               {/* Messages */}
-              <div className="flex-1 overflow-y-auto scrollbar-hide p-6 space-y-4 bg-background-light/30 dark:bg-background-dark/30">
-                {messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
+              <div className="flex-1 overflow-y-auto scrollbar-hide bg-background-light/30 dark:bg-background-dark/30 min-h-0">
+                <div className="p-6 space-y-4 pb-4">
+                  {messages.map((message) => (
                     <div
-                      className={`max-w-[70%] rounded-2xl px-4 py-3 ${
-                        message.sender === 'user'
-                          ? 'bg-primary text-black'
-                          : 'bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark border border-border-light/50 dark:border-border-dark/50'
-                      }`}
+                      key={message.id}
+                      className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
-                      <p className="text-sm leading-relaxed">{message.text}</p>
-                      <p
-                        className={`text-xs mt-2 ${
+                      <div
+                        className={`max-w-[70%] rounded-2xl px-4 py-3 ${
                           message.sender === 'user'
-                            ? 'text-black/70'
-                            : 'text-text_secondary-light dark:text-text_secondary-dark'
+                            ? 'bg-primary text-black'
+                            : 'bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark border border-border-light/50 dark:border-border-dark/50'
                         }`}
                       >
-                        {formatTime(message.timestamp)}
-                      </p>
+                        <p className="text-sm leading-relaxed">{message.text}</p>
+                        <p
+                          className={`text-xs mt-2 ${
+                            message.sender === 'user'
+                              ? 'text-black/70'
+                              : 'text-text_secondary-light dark:text-text_secondary-dark'
+                          }`}
+                        >
+                          {formatTime(message.timestamp)}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                  <div ref={messagesEndRef} />
+                </div>
               </div>
 
               {/* Message Input */}

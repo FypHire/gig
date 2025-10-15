@@ -1,517 +1,348 @@
 'use client'
 
 import React, { useState } from 'react'
+import { Edit3, MapPin, Calendar, Link2, Github, ExternalLink, Play, Pause, Heart, MessageCircle, Share2, Bookmark, Code, Star, GitBranch } from 'lucide-react'
+import { timeAgo } from '../../utils/mockData'
+import SocialPost from './SocialPost'
+import JobCard from './JobCard'
+import EditProfileModal from './EditProfileModal'
 
 export default function UserProfile() {
-  const [isEditing, setIsEditing] = useState(false)
+  const [activeTab, setActiveTab] = useState('posts')
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false)
+  
   const [profile, setProfile] = useState({
-    name: 'John Doe',
-    email: 'john.doe@example.com',
+    name: 'Alex Rivera',
+    username: 'alexrivera',
+    email: 'alex.rivera@example.com',
+    bio: 'Full-stack developer passionate about creating amazing user experiences. Building the future, one line of code at a time 🚀',
+    location: 'San Francisco, CA',
+    website: 'https://alexrivera.dev',
+    joinedDate: new Date('2023-01-15'),
     profilePicture: '',
-    skills: ['React', 'TypeScript', 'Node.js', 'Python'],
-    resumeUrl: 'https://example.com/resume.pdf',
-    preferences: {
-      jobType: ['Full-time', 'Remote'],
-      location: 'San Francisco, CA'
+    bannerImage: '',
+    bioVideoUrl: '',
+    skills: ['React', 'TypeScript', 'Node.js', 'Python', 'AWS', 'Docker'],
+    experience: [
+      {
+        title: 'Senior Frontend Developer',
+        company: 'TechCorp',
+        duration: '2022 - Present',
+        description: 'Leading frontend development for enterprise applications'
+      }
+    ],
+    education: [
+      {
+        degree: 'Computer Science',
+        school: 'Stanford University',
+        year: '2020'
+      }
+    ],
+    openSourceContributions: [
+      {
+        name: 'React Router',
+        description: 'Added TypeScript support for new routing features',
+        stars: 245,
+        url: 'https://github.com/remix-run/react-router'
+      },
+      {
+        name: 'Next.js',
+        description: 'Performance optimizations for SSR',
+        stars: 89,
+        url: 'https://github.com/vercel/next.js'
+      }
+    ],
+    stats: {
+      following: 234,
+      followers: 1205,
+      posts: 89,
+      likes: 2341
     }
   })
 
-  const [newSkill, setNewSkill] = useState('')
-  const [newJobType, setNewJobType] = useState('')
-  const [profilePicPreview, setProfilePicPreview] = useState<string | null>(null)
-
-  const jobTypes = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Remote']
-  const commonSkills = ['React', 'Node.js', 'TypeScript', 'Python', 'JavaScript', 'CSS', 'HTML', 'MongoDB', 'AWS', 'Docker']
-
-  const addSkill = () => {
-    if (newSkill.trim() && !profile.skills.includes(newSkill.trim())) {
-      setProfile({
-        ...profile,
-        skills: [...profile.skills, newSkill.trim()]
-      })
-      setNewSkill('')
+  // Mock user activity data
+  const userPosts = [
+    {
+      id: 'user-post-1',
+      author: profile.name,
+      username: profile.username,
+      content: 'Just shipped a new feature using React 18 concurrent features! The performance improvements are incredible 🚀 #React #WebDev',
+      postType: 'post' as const,
+      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+      likes: 45,
+      comments: 12,
+    },
+    {
+      id: 'user-post-2',
+      author: profile.name,
+      username: profile.username,
+      content: 'Looking for a Senior React Developer to join our amazing team! Remote-friendly, competitive salary, and great benefits. DM me for details! 💼',
+      postType: 'job' as const,
+      createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+      likes: 23,
+      comments: 8,
     }
-  }
+  ]
 
-  const removeSkill = (skill: string) => {
-    setProfile({
-      ...profile,
-      skills: profile.skills.filter(s => s !== skill)
-    })
-  }
-
-  const addJobType = () => {
-    if (newJobType && !profile.preferences.jobType.includes(newJobType)) {
-      setProfile({
-        ...profile,
-        preferences: {
-          ...profile.preferences,
-          jobType: [...profile.preferences.jobType, newJobType]
-        }
-      })
-      setNewJobType('')
+  const userLikedPosts = [
+    {
+      id: 'liked-1',
+      author: 'Sarah Chen',
+      username: 'sarahchen',
+      content: 'The future of web development is here with WebAssembly and modern frameworks!',
+      postType: 'post' as const,
+      createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
+      likes: 156,
+      comments: 34,
     }
+  ]
+
+  const toggleVideo = () => {
+    setIsVideoPlaying(!isVideoPlaying)
   }
 
-  const removeJobType = (jobType: string) => {
-    setProfile({
-      ...profile,
-      preferences: {
-        ...profile.preferences,
-        jobType: profile.preferences.jobType.filter(j => j !== jobType)
-      }
-    })
+  const handleSaveProfile = (updatedProfile: any) => {
+    setProfile(updatedProfile)
+    // Here you would typically save to your backend
+    console.log('Saving profile:', updatedProfile)
   }
 
-  const handleProfilePictureChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (file) {
-      // Validate file type
-      if (!file.type.startsWith('image/')) {
-        alert('Please select an image file')
-        return
-      }
-      
-      // Validate file size (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        alert('File size must be less than 5MB')
-        return
-      }
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'posts':
+        return (
+          <div className="space-y-0">
+            {userPosts.map((post) => (
+              <SocialPost key={post.id} post={post} />
+            ))}
+          </div>
+        )
+      case 'likes':
+        return (
+          <div className="space-y-0">
+            {userLikedPosts.map((post) => (
+              <SocialPost key={post.id} post={post} />
+            ))}
+          </div>
+        )
+      case 'portfolio':
+        return (
+          <div className="p-4 space-y-6">
+            {/* Experience */}
+            <div>
+              <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark mb-4">Experience</h3>
+              {profile.experience.map((exp, index) => (
+                <div key={index} className="border-b border-border-light/50 dark:border-border-dark/50 pb-4 mb-4 last:border-b-0">
+                  <h4 className="font-semibold text-text_primary-light dark:text-text_primary-dark">{exp.title}</h4>
+                  <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">{exp.company} • {exp.duration}</p>
+                  <p className="text-sm text-text_primary-light dark:text-text_primary-dark mt-1">{exp.description}</p>
+                </div>
+              ))}
+            </div>
 
-      // Create preview URL
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        const result = e.target?.result as string
-        setProfilePicPreview(result)
-        setProfile({ ...profile, profilePicture: result })
-      }
-      reader.readAsDataURL(file)
+            {/* Education */}
+            <div>
+              <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark mb-4">Education</h3>
+              {profile.education.map((edu, index) => (
+                <div key={index} className="border-b border-border-light/50 dark:border-border-dark/50 pb-4 mb-4 last:border-b-0">
+                  <h4 className="font-semibold text-text_primary-light dark:text-text_primary-dark">{edu.degree}</h4>
+                  <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">{edu.school} • {edu.year}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Open Source Contributions */}
+            <div>
+              <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark mb-4 flex items-center gap-2">
+                <Github size={20} />
+                Open Source Contributions
+              </h3>
+              {profile.openSourceContributions.map((contrib, index) => (
+                <div key={index} className="border border-border-light/50 dark:border-border-dark/50 rounded-lg p-4 mb-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-text_primary-light dark:text-text_primary-dark flex items-center gap-2">
+                        <Code size={16} />
+                        {contrib.name}
+                      </h4>
+                      <p className="text-sm text-text_primary-light dark:text-text_primary-dark mt-1">{contrib.description}</p>
+                      <div className="flex items-center gap-4 mt-2">
+                        <span className="flex items-center gap-1 text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                          <Star size={12} />
+                          {contrib.stars}
+                        </span>
+                        <a 
+                          href={contrib.url} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-xs text-primary hover:underline"
+                        >
+                          <ExternalLink size={12} />
+                          View on GitHub
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      default:
+        return null
     }
-  }
-
-  const removeProfilePicture = () => {
-    setProfilePicPreview(null)
-    setProfile({ ...profile, profilePicture: '' })
-    // Reset file input
-    const fileInput = document.getElementById('profile-pic-upload') as HTMLInputElement
-    if (fileInput) fileInput.value = ''
-  }
-
-  const handleSave = () => {
-    // TODO: Save to API
-    console.log('Saving profile:', profile)
-    alert('Profile saved successfully!')
-    setIsEditing(false)
-  }
-
-  const handleEdit = () => {
-    setIsEditing(true)
-  }
-
-  const handleCancel = () => {
-    setIsEditing(false)
-    // Reset any unsaved changes
-    setProfilePicPreview(null)
-    setNewSkill('')
-    setNewJobType('')
   }
 
   return (
-    <div className="w-full">
-      <div className="surface-card p-4 sm:p-6">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-text-primary-light dark:text-text-primary-dark">My Profile</h2>
-          {!isEditing ? (
-            <button
-              onClick={handleEdit}
-              className="px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
-            >
-              Edit Profile
-            </button>
+    <div className="w-full max-w-4xl mx-auto">
+      {/* Profile Banner */}
+      <div className="relative">
+        {/* Banner Image */}
+        <div className="h-48 md:h-64 bg-gradient-to-r from-primary/20 via-accent/20 to-primary/20 rounded-t-xl overflow-hidden">
+          {profile.bannerImage ? (
+            <img src={profile.bannerImage} alt="Banner" className="w-full h-full object-cover" />
           ) : (
-            <div className="flex gap-2">
-              <button
-                onClick={handleCancel}
-                className="px-4 py-2 border border-border-light dark:border-border-dark text-text-primary-light dark:text-text-primary-dark rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors font-medium"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSave}
-                className="px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
-              >
-                Save Changes
-              </button>
+            <div className="w-full h-full bg-gradient-to-br from-primary/30 to-accent/30 flex items-center justify-center">
+              <div className="text-6xl opacity-50">🌊</div>
             </div>
           )}
         </div>
-        
-        {!isEditing ? (
-          /* Read-only View */
-          <div className="space-y-6">
-            {/* Profile Picture */}
-            <div>
-              <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Profile Picture</h3>
-              <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
-                <div className="flex items-center gap-6">
-                  <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-primary/20 to-accent/20 border-4 border-primary/20 shadow-lg flex items-center justify-center">
-                    {profile.profilePicture ? (
-                      <img
-                        src={profile.profilePicture}
-                        alt="Profile"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="text-3xl text-text-secondary-light dark:text-text-secondary-dark">
-                        👤
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <h4 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-1">
-                      {profile.name || 'User'}
-                    </h4>
-                    <p className="text-text-secondary-light dark:text-text-secondary-dark">
-                      {profile.email || 'No email provided'}
-                    </p>
-                  </div>
+
+        {/* Bio Video Overlay */}
+        {profile.bioVideoUrl && (
+          <div className="absolute top-4 right-4">
+            <button
+              onClick={toggleVideo}
+              className="w-12 h-12 bg-black/70 rounded-full flex items-center justify-center text-white hover:bg-black/80 transition-colors"
+            >
+              {isVideoPlaying ? <Pause size={20} /> : <Play size={20} />}
+            </button>
+          </div>
+        )}
+
+        {/* Profile Info Overlay */}
+        <div className="absolute -bottom-16 left-4 md:left-6">
+          <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-surface-light dark:border-surface-dark overflow-hidden bg-gradient-to-br from-primary to-accent">
+            {profile.profilePicture ? (
+              <img src={profile.profilePicture} alt="Profile" className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-white text-2xl md:text-3xl font-bold">
+                {profile.name[0]}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Edit Button */}
+        <div className="absolute top-4 left-4">
+          <button
+            onClick={() => setIsEditModalOpen(true)}
+            className="px-3 py-1.5 bg-surface-light/90 dark:bg-surface-dark/90 backdrop-blur-sm text-text_primary-light dark:text-text_primary-dark rounded-full text-sm font-medium hover:bg-surface-light dark:hover:bg-surface-dark transition-colors flex items-center gap-1"
+          >
+            <Edit3 size={14} />
+            Edit Profile
+          </button>
+        </div>
+      </div>
+
+      {/* Profile Content */}
+      <div className="bg-surface-light dark:bg-surface-dark rounded-b-xl border-x border-b border-border-light/50 dark:border-border-dark/50">
+        {/* Profile Header */}
+        <div className="pt-20 pb-4 px-4 md:px-6 border-b border-border-light/50 dark:border-border-dark/50">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+            <div className="flex-1">
+              <h1 className="text-xl md:text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
+                {profile.name}
+              </h1>
+              <p className="text-text_secondary-light dark:text-text_secondary-dark">
+                @{profile.username}
+              </p>
+              
+              <p className="text-text_primary-light dark:text-text_primary-dark mt-3 leading-relaxed">
+                {profile.bio}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                <div className="flex items-center gap-1">
+                  <MapPin size={14} />
+                  {profile.location}
+                </div>
+                <div className="flex items-center gap-1">
+                  <Link2 size={14} />
+                  <a href={profile.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                    {profile.website?.replace('https://', '')}
+                  </a>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Calendar size={14} />
+                  Joined {profile.joinedDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                 </div>
               </div>
-            </div>
 
-            {/* Basic Information */}
-            <div>
-              <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Basic Information</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
-                  <label className="block text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark mb-3">Name</label>
-                  <div className="text-lg font-medium text-text-primary-light dark:text-text-primary-dark">
-                    {profile.name || 'Not provided'}
-                  </div>
-                </div>
-                <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
-                  <label className="block text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark mb-3">Email</label>
-                  <div className="text-lg font-medium text-text-primary-light dark:text-text-primary-dark">
-                    {profile.email || 'Not provided'}
-                  </div>
-                </div>
+              <div className="flex gap-4 mt-3 text-sm">
+                <span className="text-text_primary-light dark:text-text_primary-dark">
+                  <strong>{profile.stats.following}</strong> <span className="text-text_secondary-light dark:text-text_secondary-dark">Following</span>
+                </span>
+                <span className="text-text_primary-light dark:text-text_primary-dark">
+                  <strong>{profile.stats.followers}</strong> <span className="text-text_secondary-light dark:text-text_secondary-dark">Followers</span>
+                </span>
               </div>
             </div>
 
             {/* Skills */}
-            <div>
-              <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Skills</h3>
-              <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
-                <div className="flex flex-wrap gap-3">
-                  {profile.skills.length > 0 ? (
-                    profile.skills.map((skill, index) => (
-                      <span
-                        key={index}
-                        className="px-4 py-2 bg-gradient-to-r from-primary/20 to-primary/10 text-primary rounded-full text-sm font-semibold border border-primary/20 shadow-sm"
-                      >
-                        {skill}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-text-secondary-light dark:text-text-secondary-dark text-lg">No skills added</span>
-                  )}
-                </div>
-              </div>
+            <div className="flex flex-wrap gap-2">
+              {profile.skills.slice(0, 6).map((skill) => (
+                <span key={skill} className="px-2 py-1 bg-primary/10 text-primary text-xs font-medium rounded-full">
+                  {skill}
+                </span>
+              ))}
             </div>
+          </div>
+        </div>
 
-            {/* Job Preferences */}
-            <div>
-              <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Job Preferences</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
-                  <label className="block text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark mb-3">Job Types</label>
-                  <div className="flex flex-wrap gap-3">
-                    {profile.preferences.jobType.length > 0 ? (
-                      profile.preferences.jobType.map((type, index) => (
-                        <span
-                          key={index}
-                          className="px-4 py-2 bg-gradient-to-r from-accent/20 to-accent/10 text-accent rounded-full text-sm font-semibold border border-accent/20 shadow-sm"
-                        >
-                          {type}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-text-secondary-light dark:text-text-secondary-dark text-lg">No preferences set</span>
-                    )}
-                  </div>
-                </div>
-                <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
-                  <label className="block text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark mb-3">Location</label>
-                  <div className="text-lg font-medium text-text-primary-light dark:text-text-primary-dark">
-                    {profile.preferences.location || 'Not specified'}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Resume */}
-            <div>
-              <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Resume</h3>
-              <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light/30 dark:border-border-dark/30 shadow-sm">
-                {profile.resumeUrl ? (
-                  <a
-                    href={profile.resumeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-primary/20 to-primary/10 text-primary rounded-lg hover:from-primary/30 hover:to-primary/20 transition-all duration-200 font-semibold border border-primary/20 shadow-sm"
-                  >
-                    <span className="text-xl">📄</span>
-                    View Resume
-                  </a>
-                ) : (
-                  <div className="flex items-center gap-3 text-text-secondary-light dark:text-text-secondary-dark text-lg">
-                    <span className="text-xl">📄</span>
-                    No resume uploaded
-                  </div>
+        {/* Navigation Tabs */}
+        <div className="flex border-b border-border-light/50 dark:border-border-dark/50">
+          {[
+            { id: 'posts', label: 'Posts', count: profile.stats.posts },
+            { id: 'likes', label: 'Likes', count: profile.stats.likes },
+            { id: 'portfolio', label: 'Portfolio', count: null },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex-1 px-4 py-3 text-sm font-medium transition-colors relative ${
+                activeTab === tab.id
+                  ? 'text-primary'
+                  : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+              }`}
+            >
+              <div className="flex items-center justify-center gap-1">
+                {tab.label}
+                {tab.count !== null && (
+                  <span className="text-xs opacity-70">({tab.count})</span>
                 )}
               </div>
-            </div>
-          </div>
-        ) : (
-          /* Edit View */
-        <div className="space-y-6">
-          {/* Profile Picture */}
-          <div>
-            <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Profile Picture</h3>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-              {/* Profile Picture Preview */}
-              <div className="relative">
-                <div className="w-32 h-32 rounded-full overflow-hidden bg-gradient-to-br from-primary/20 to-highlight/20 border-4 border-border-light dark:border-border-dark flex items-center justify-center">
-                  {profilePicPreview || profile.profilePicture ? (
-                    <img
-                      src={profilePicPreview || profile.profilePicture}
-                      alt="Profile"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="text-4xl text-text-secondary-light dark:text-text-secondary-dark">
-                      👤
-                    </div>
-                  )}
-                </div>
-                {(profilePicPreview || profile.profilePicture) && (
-                  <button
-                    onClick={removeProfilePicture}
-                    className="absolute -top-2 -right-2 w-8 h-8 bg-danger text-white rounded-full flex items-center justify-center hover:bg-danger-hover transition-colors duration-200 shadow-lg"
-                    title="Remove profile picture"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
+              {activeTab === tab.id && (
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary"></div>
+              )}
+            </button>
+          ))}
+        </div>
 
-              {/* Upload Controls */}
-              <div className="flex-1">
-                <div className="space-y-3">
-                  <div>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleProfilePictureChange}
-                      className="hidden"
-                      id="profile-pic-upload"
-                    />
-                    <label
-                      htmlFor="profile-pic-upload"
-                      className="btn-primary cursor-pointer inline-block"
-                    >
-                      📷 Upload Photo
-                    </label>
-                  </div>
-                  <div className="text-sm text-text-secondary-light dark:text-text-secondary-dark">
-                    <p>• Recommended: Square image, at least 200x200px</p>
-                    <p>• Supported formats: JPG, PNG, GIF</p>
-                    <p>• Maximum file size: 5MB</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Basic Information */}
-          <div>
-            <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Basic Information</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-text-primary-light dark:text-text-primary-dark mb-2">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  value={profile.name}
-                  onChange={(e) => setProfile({ ...profile, name: e.target.value })}
-                  className="input-field"
-                  placeholder="Enter your full name"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-text-primary-light dark:text-text-primary-dark mb-2">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  value={profile.email}
-                  onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                  className="input-field"
-                  placeholder="Enter your email"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Skills */}
-          <div>
-            <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Skills</h3>
-            <div className="space-y-4">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newSkill}
-                  onChange={(e) => setNewSkill(e.target.value)}
-                  className="flex-1 input-field"
-                  placeholder="Add a skill"
-                  onKeyPress={(e) => e.key === 'Enter' && addSkill()}
-                />
-                <button onClick={addSkill} className="btn-primary">
-                  Add
-                </button>
-              </div>
-              
-              {/* Common Skills */}
-              <div>
-                <p className="text-sm text-text-secondary-light dark:text-text-secondary-dark mb-2">Quick add:</p>
-                <div className="flex flex-wrap gap-2">
-                  {commonSkills.map((skill) => (
-                    <button
-                      key={skill}
-                      onClick={() => {
-                        if (!profile.skills.includes(skill)) {
-                          setProfile({
-                            ...profile,
-                            skills: [...profile.skills, skill]
-                          })
-                        }
-                      }}
-                      disabled={profile.skills.includes(skill)}
-                      className="text-xs px-2 py-1 bg-background-light dark:bg-background-dark text-text-primary-light dark:text-text-primary-dark rounded hover:bg-surface-light dark:hover:bg-surface-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
-                    >
-                      + {skill}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Current Skills */}
-              <div>
-                <p className="text-sm text-text-secondary-light dark:text-text-secondary-dark mb-2">Your skills:</p>
-                <div className="flex flex-wrap gap-2">
-                  {profile.skills.map((skill) => (
-                    <span
-                      key={skill}
-                      className="bg-primary/10 text-black text-sm font-medium px-3 py-1 rounded-full flex items-center gap-1"
-                    >
-                      {skill}
-                      <button
-                        onClick={() => removeSkill(skill)}
-                        className="text-black/70 hover:text-black transition-colors duration-200"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Job Preferences */}
-          <div>
-            <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Job Preferences</h3>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-text-primary-light dark:text-text-primary-dark mb-2">
-                  Preferred Job Types
-                </label>
-                <div className="flex gap-2 mb-2">
-                  <select
-                    value={newJobType}
-                    onChange={(e) => setNewJobType(e.target.value)}
-                    className="flex-1 input-field"
-                  >
-                    <option value="">Select job type</option>
-                    {jobTypes.map((type) => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
-                  </select>
-                  <button onClick={addJobType} className="btn-primary">
-                    Add
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {profile.preferences.jobType.map((type) => (
-                    <span
-                      key={type}
-                      className="bg-accent/10 text-accent text-sm font-medium px-3 py-1 rounded-full flex items-center gap-1"
-                    >
-                      {type}
-                      <button
-                        onClick={() => removeJobType(type)}
-                        className="text-accent hover:text-accent/80 transition-colors duration-200"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-text-primary-light dark:text-text-primary-dark mb-2">
-                  Preferred Location
-                </label>
-                <input
-                  type="text"
-                  value={profile.preferences.location}
-                  onChange={(e) => setProfile({
-                    ...profile,
-                    preferences: { ...profile.preferences, location: e.target.value }
-                  })}
-                  className="input-field"
-                  placeholder="e.g., Remote, San Francisco, New York"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Resume Upload */}
-          <div>
-            <h3 className="text-lg font-semibold text-text-primary-light dark:text-text-primary-dark mb-4">Resume</h3>
-            <div className="border-2 border-dashed border-border-light dark:border-border-dark rounded-lg p-6 text-center hover:border-primary transition-colors duration-200">
-              <div className="text-text-secondary-light dark:text-text-secondary-dark mb-2">
-                📄 Upload your resume (PDF, DOC, DOCX)
-              </div>
-              <input
-                type="file"
-                accept=".pdf,.doc,.docx"
-                className="hidden"
-                id="resume-upload"
-              />
-              <label
-                htmlFor="resume-upload"
-                className="btn-secondary cursor-pointer"
-              >
-                Choose File
-              </label>
-            </div>
-          </div>
-          </div>
-        )}
+        {/* Tab Content */}
+        <div className="min-h-96">
+          {renderTabContent()}
+        </div>
       </div>
+
+      {/* Edit Profile Modal */}
+      <EditProfileModal
+        profile={profile}
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        onSave={handleSaveProfile}
+      />
     </div>
   )
 }

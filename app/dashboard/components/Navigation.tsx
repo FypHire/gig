@@ -42,7 +42,7 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
 
 export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, onOpenVerification }: NavigationProps) {
   const { user, isProfessional, switchToProfessional, switchToUser } = useUser()
-  
+
   // Simple admin check - in production, this would come from your backend
   const isAdmin = userEmail === 'admin@fyphire.com' || userEmail === 'j.karthikeya2004@gmail.com'
 

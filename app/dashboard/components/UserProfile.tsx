@@ -98,6 +98,81 @@ export default function UserProfile() {
     }
   ]
 
+  // Mock applications data
+  const userApplications = [
+    {
+      id: 'app-1',
+      jobTitle: 'Senior Frontend Developer',
+      company: 'TechCorp',
+      appliedDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+      status: 'interview_scheduled' as const,
+      currentStep: 2,
+      totalSteps: 4,
+      steps: [
+        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) },
+        { name: 'Application Reviewed', completed: true, date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) },
+        { name: 'Technical Interview', completed: false, date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), scheduled: true },
+        { name: 'Final Decision', completed: false, date: null }
+      ],
+      location: 'San Francisco, CA',
+      salary: '$120,000 - $150,000',
+      type: 'Full-time'
+    },
+    {
+      id: 'app-2',
+      jobTitle: 'React Developer',
+      company: 'StartupXYZ',
+      appliedDate: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+      status: 'accepted' as const,
+      currentStep: 4,
+      totalSteps: 4,
+      steps: [
+        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000) },
+        { name: 'Phone Screening', completed: true, date: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) },
+        { name: 'Technical Interview', completed: true, date: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000) },
+        { name: 'Offer Extended', completed: true, date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) }
+      ],
+      location: 'Remote',
+      salary: '$90,000 - $110,000',
+      type: 'Full-time'
+    },
+    {
+      id: 'app-3',
+      jobTitle: 'Full Stack Engineer',
+      company: 'CloudTech',
+      appliedDate: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
+      status: 'rejected' as const,
+      currentStep: 2,
+      totalSteps: 4,
+      steps: [
+        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000) },
+        { name: 'Application Reviewed', completed: true, date: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000) },
+        { name: 'Not Selected', completed: true, date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000), rejected: true },
+        { name: 'Final Decision', completed: false, date: null }
+      ],
+      location: 'Austin, TX',
+      salary: '$100,000 - $130,000',
+      type: 'Full-time'
+    },
+    {
+      id: 'app-4',
+      jobTitle: 'Frontend Developer Intern',
+      company: 'DesignLab',
+      appliedDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+      status: 'under_review' as const,
+      currentStep: 1,
+      totalSteps: 3,
+      steps: [
+        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+        { name: 'Under Review', completed: false, date: null, inProgress: true },
+        { name: 'Interview Process', completed: false, date: null }
+      ],
+      location: 'New York, NY',
+      salary: '$25/hour',
+      type: 'Internship'
+    }
+  ]
+
   const toggleVideo = () => {
     setIsVideoPlaying(!isVideoPlaying)
   }
@@ -116,6 +191,155 @@ export default function UserProfile() {
             {userPosts.map((post) => (
               <SocialPost key={post.id} post={post} />
             ))}
+          </div>
+        )
+      case 'applications':
+        return (
+          <div className="p-4 space-y-4">
+            {userApplications.map((application) => (
+              <div key={application.id} className="border border-border-light/50 dark:border-border-dark/50 rounded-lg p-4 bg-background-light/50 dark:bg-background-dark/50">
+                {/* Application Header */}
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+                  <div>
+                    <h3 className="font-bold text-text_primary-light dark:text-text_primary-dark text-lg">
+                      {application.jobTitle}
+                    </h3>
+                    <p className="text-text_secondary-light dark:text-text_secondary-dark">
+                      {application.company} • {application.location} • {application.type}
+                    </p>
+                    <p className="text-sm text-accent font-medium">{application.salary}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className={`px-3 py-1 rounded-full text-xs font-bold ${
+                      application.status === 'accepted' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
+                      application.status === 'rejected' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' :
+                      application.status === 'interview_scheduled' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' :
+                      'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
+                    }`}>
+                      {application.status === 'accepted' ? '✅ Accepted' :
+                       application.status === 'rejected' ? '❌ Rejected' :
+                       application.status === 'interview_scheduled' ? '📅 Interview Scheduled' :
+                       '⏳ Under Review'}
+                    </div>
+                    <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                      Applied {timeAgo(application.appliedDate)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Progress Steps */}
+                <div className="mb-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">
+                      Progress
+                    </span>
+                    <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                      Step {application.currentStep} of {application.totalSteps}
+                    </span>
+                  </div>
+                  
+                  {/* Progress Bar */}
+                  <div className="w-full bg-border-light dark:bg-border-dark rounded-full h-2 mb-3">
+                    <div 
+                      className={`h-2 rounded-full transition-all duration-300 ${
+                        application.status === 'accepted' ? 'bg-green-500' :
+                        application.status === 'rejected' ? 'bg-red-500' :
+                        'bg-primary'
+                      }`}
+                      style={{ width: `${(application.currentStep / application.totalSteps) * 100}%` }}
+                    ></div>
+                  </div>
+
+                  {/* Steps Timeline */}
+                  <div className="space-y-2">
+                    {application.steps.map((step, index) => (
+                      <div key={index} className="flex items-center gap-3">
+                        <div className={`w-4 h-4 rounded-full flex items-center justify-center text-xs ${
+                          step.completed ? 
+                            step.rejected ? 'bg-red-500 text-white' : 'bg-green-500 text-white' :
+                            step.inProgress ? 'bg-yellow-500 text-white animate-pulse' :
+                            step.scheduled ? 'bg-blue-500 text-white' :
+                            'bg-border-light dark:bg-border-dark'
+                        }`}>
+                          {step.completed ? (step.rejected ? '✕' : '✓') : 
+                           step.inProgress ? '⋯' :
+                           step.scheduled ? '📅' : index + 1}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between">
+                            <span className={`text-sm ${
+                              step.completed || step.inProgress || step.scheduled ? 
+                                'text-text_primary-light dark:text-text_primary-dark font-medium' : 
+                                'text-text_secondary-light dark:text-text_secondary-dark'
+                            }`}>
+                              {step.name}
+                            </span>
+                            {step.date && (
+                              <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                                {step.scheduled ? `Scheduled: ${step.date.toLocaleDateString()}` : 
+                                 step.date.toLocaleDateString()}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Next Action */}
+                {application.status === 'interview_scheduled' && (
+                  <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-blue-600 dark:text-blue-400">📅</span>
+                      <span className="text-sm font-medium text-blue-800 dark:text-blue-300">
+                        Upcoming Interview
+                      </span>
+                    </div>
+                    <p className="text-sm text-blue-700 dark:text-blue-400 mt-1">
+                      Technical Interview scheduled for {application.steps.find(s => s.scheduled)?.date?.toLocaleDateString()}
+                    </p>
+                  </div>
+                )}
+
+                {application.status === 'accepted' && (
+                  <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-600 dark:text-green-400">🎉</span>
+                      <span className="text-sm font-medium text-green-800 dark:text-green-300">
+                        Congratulations! Offer Extended
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {application.status === 'rejected' && (
+                  <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-red-600 dark:text-red-400">💔</span>
+                      <span className="text-sm font-medium text-red-800 dark:text-red-300">
+                        Application Not Selected
+                      </span>
+                    </div>
+                    <p className="text-sm text-red-700 dark:text-red-400 mt-1">
+                      Keep applying! Every rejection brings you closer to the right opportunity.
+                    </p>
+                  </div>
+                )}
+              </div>
+            ))}
+            
+            {userApplications.length === 0 && (
+              <div className="text-center py-12">
+                <div className="text-6xl mb-4">📋</div>
+                <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  No Applications Yet
+                </h3>
+                <p className="text-text_secondary-light dark:text-text_secondary-dark">
+                  Start applying to jobs to track your application progress here.
+                </p>
+              </div>
+            )}
           </div>
         )
       case 'likes':
@@ -305,6 +529,7 @@ export default function UserProfile() {
         <div className="flex border-b border-border-light/50 dark:border-border-dark/50">
           {[
             { id: 'posts', label: 'Posts', count: profile.stats.posts },
+            { id: 'applications', label: 'Applications', count: userApplications.length },
             { id: 'likes', label: 'Likes', count: profile.stats.likes },
             { id: 'portfolio', label: 'Portfolio', count: null },
           ].map((tab) => (

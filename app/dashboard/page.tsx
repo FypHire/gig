@@ -17,6 +17,7 @@ import ProfessionalDashboard from './components/ProfessionalDashboard'
 import ProfessionalVerificationPage from './components/ProfessionalVerificationPage'
 import AdminPanel from './components/AdminPanel'
 import JobDetailsPage from './components/JobDetailsPage'
+import NewsJobs from './components/NewsJobs'
 
 function DashboardContent() {
   const authInfo = useAuthInfo()
@@ -115,6 +116,7 @@ function DashboardContent() {
 
     switch (activeTab) {
       case 'feed': return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+      case 'news-jobs': return <NewsJobs />
       case 'chats': return <Chats />
       case 'profile': return <UserProfile />
       case 'company': 

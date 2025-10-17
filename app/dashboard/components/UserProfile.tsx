@@ -1,61 +1,104 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
-import { useUser } from '../../contexts/UserContext'
-import { userApi, ApiError } from '../../utils/api'
+import React, { useState } from 'react'
+import { Edit3, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star } from 'lucide-react'
+import SocialPost from './SocialPost'
+import JobCard from './JobCard'
+import EditProfileModal from './EditProfileModal'
+
+// Utility function to format time ago
+const timeAgo = (date: Date) => {
+  const seconds = Math.floor((new Date().getTime() - date.getTime()) / 1000)
+  let interval = Math.floor(seconds / 31536000)
+  if (interval > 1) return interval + " years ago"
+  interval = Math.floor(seconds / 2592000)
+  if (interval > 1) return interval + " months ago"
+  interval = Math.floor(seconds / 86400)
+  if (interval > 1) return interval + " days ago"
+  interval = Math.floor(seconds / 3600)
+  if (interval > 1) return interval + " hours ago"
+  interval = Math.floor(seconds / 60)
+  if (interval > 1) return interval + " minutes ago"
+  return Math.floor(seconds) + " seconds ago"
+}
 
 export default function UserProfile() {
-  const { user, updateUser } = useUser()
-  const [isEditing, setIsEditing] = useState(false)
+  const [activeTab, setActiveTab] = useState('posts')
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false)
+
   const [profile, setProfile] = useState({
-    name: '',
-    email: '',
-    bio: '',
+    name: 'Alex Rivera',
+    username: 'alexrivera',
+    email: 'alex.rivera@example.com',
+    bio: 'Full-stack developer passionate about creating amazing user experiences. Building the future, one line of code at a time 🚀',
+    location: 'San Francisco, CA',
+    website: 'https://alexrivera.dev',
+    joinedDate: new Date('2023-01-15'),
     profilePicture: '',
-    skills: [] as string[],
-    resumeUrl: '',
-    preferences: {
-      jobType: [] as string[],
-      location: ''
+    bannerImage: '',
+    bioVideoUrl: '',
+    skills: ['React', 'TypeScript', 'Node.js', 'Python', 'AWS', 'Docker'],
+    experience: [
+      {
+        title: 'Senior Frontend Developer',
+        company: 'TechCorp',
+        duration: '2022 - Present',
+        description: 'Leading frontend development for enterprise applications'
+      }
+    ],
+    education: [
+      {
+        degree: 'Computer Science',
+        school: 'Stanford University',
+        year: '2020'
+      }
+    ],
+    openSourceContributions: [
+      {
+        name: 'React Router',
+        description: 'Added TypeScript support for new routing features',
+        stars: 245,
+        url: 'https://github.com/remix-run/react-router'
+      },
+      {
+        name: 'Next.js',
+        description: 'Performance optimizations for SSR',
+        stars: 89,
+        url: 'https://github.com/vercel/next.js'
+      }
+    ],
+    stats: {
+      following: 234,
+      followers: 1205,
+      posts: 89,
+      likes: 2341
     }
   })
-  const [loading, setLoading] = useState(true)
 
-  const [newSkill, setNewSkill] = useState('')
-  const [newJobType, setNewJobType] = useState('')
-  const [profilePicPreview, setProfilePicPreview] = useState<string | null>(null)
-
-  const jobTypes = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Remote']
-  const commonSkills = ['React', 'Node.js', 'TypeScript', 'Python', 'JavaScript', 'CSS', 'HTML', 'MongoDB', 'AWS', 'Docker']
-
-  // Load user data on component mount
-  useEffect(() => {
-    if (user) {
-      setProfile({
-        name: user.name || '',
-        email: user.email || '',
-        bio: user.bio || '',
-        profilePicture: user.profilePicture || '',
-        skills: [], // TODO: Add skills field to user model
-        resumeUrl: '', // TODO: Add resume field to user model
-        preferences: {
-          jobType: [], // TODO: Add preferences to user model
-          location: ''
-        }
-      })
-      setLoading(false)
+  // Mock user activity data
+  const userPosts = [
+    {
+      id: 'user-post-1',
+      author: profile.name,
+      username: profile.username,
+      content: 'Just shipped a new feature using React 18 concurrent features! The performance improvements are incredible 🚀 #React #WebDev',
+      postType: 'post' as const,
+      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+      likes: 45,
+      comments: 12,
+    },
+    {
+      id: 'user-post-2',
+      author: profile.name,
+      username: profile.username,
+      content: 'Looking for a Senior React Developer to join our amazing team! Remote-friendly, competitive salary, and great benefits. DM me for details! 💼',
+      postType: 'job' as const,
+      createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
+      likes: 23,
+      comments: 8,
     }
-  }, [user])
-
-  const addSkill = () => {
-    if (newSkill.trim() && !profile.skills.includes(newSkill.trim())) {
-      setProfile({
-        ...profile,
-        skills: [...profile.skills, newSkill.trim()]
-      })
-      setNewSkill('')
-    }
-  }
+  ]
 
   const userLikedPosts = [
     {
@@ -182,16 +225,15 @@ export default function UserProfile() {
                     <p className="text-sm text-accent font-medium">{application.salary}</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className={`px-3 py-1 rounded-full text-xs font-bold ${
-                      application.status === 'accepted' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
+                    <div className={`px-3 py-1 rounded-full text-xs font-bold ${application.status === 'accepted' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
                       application.status === 'rejected' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' :
-                      application.status === 'interview_scheduled' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' :
-                      'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
-                    }`}>
+                        application.status === 'interview_scheduled' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' :
+                          'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
+                      }`}>
                       {application.status === 'accepted' ? '✅ Accepted' :
-                       application.status === 'rejected' ? '❌ Rejected' :
-                       application.status === 'interview_scheduled' ? '📅 Interview Scheduled' :
-                       '⏳ Under Review'}
+                        application.status === 'rejected' ? '❌ Rejected' :
+                          application.status === 'interview_scheduled' ? '📅 Interview Scheduled' :
+                            '⏳ Under Review'}
                     </div>
                     <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
                       Applied {timeAgo(application.appliedDate)}
@@ -209,15 +251,14 @@ export default function UserProfile() {
                       Step {application.currentStep} of {application.totalSteps}
                     </span>
                   </div>
-                  
+
                   {/* Progress Bar */}
                   <div className="w-full bg-border-light dark:bg-border-dark rounded-full h-2 mb-3">
-                    <div 
-                      className={`h-2 rounded-full transition-all duration-300 ${
-                        application.status === 'accepted' ? 'bg-green-500' :
+                    <div
+                      className={`h-2 rounded-full transition-all duration-300 ${application.status === 'accepted' ? 'bg-green-500' :
                         application.status === 'rejected' ? 'bg-red-500' :
-                        'bg-primary'
-                      }`}
+                          'bg-primary'
+                        }`}
                       style={{ width: `${(application.currentStep / application.totalSteps) * 100}%` }}
                     ></div>
                   </div>
@@ -226,30 +267,28 @@ export default function UserProfile() {
                   <div className="space-y-2">
                     {application.steps.map((step, index) => (
                       <div key={index} className="flex items-center gap-3">
-                        <div className={`w-4 h-4 rounded-full flex items-center justify-center text-xs ${
-                          step.completed ? 
-                            step.rejected ? 'bg-red-500 text-white' : 'bg-green-500 text-white' :
-                            step.inProgress ? 'bg-yellow-500 text-white animate-pulse' :
+                        <div className={`w-4 h-4 rounded-full flex items-center justify-center text-xs ${step.completed ?
+                          step.rejected ? 'bg-red-500 text-white' : 'bg-green-500 text-white' :
+                          step.inProgress ? 'bg-yellow-500 text-white animate-pulse' :
                             step.scheduled ? 'bg-blue-500 text-white' :
-                            'bg-border-light dark:bg-border-dark'
-                        }`}>
-                          {step.completed ? (step.rejected ? '✕' : '✓') : 
-                           step.inProgress ? '⋯' :
-                           step.scheduled ? '📅' : index + 1}
+                              'bg-border-light dark:bg-border-dark'
+                          }`}>
+                          {step.completed ? (step.rejected ? '✕' : '✓') :
+                            step.inProgress ? '⋯' :
+                              step.scheduled ? '📅' : index + 1}
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center justify-between">
-                            <span className={`text-sm ${
-                              step.completed || step.inProgress || step.scheduled ? 
-                                'text-text_primary-light dark:text-text_primary-dark font-medium' : 
-                                'text-text_secondary-light dark:text-text_secondary-dark'
-                            }`}>
+                            <span className={`text-sm ${step.completed || step.inProgress || step.scheduled ?
+                              'text-text_primary-light dark:text-text_primary-dark font-medium' :
+                              'text-text_secondary-light dark:text-text_secondary-dark'
+                              }`}>
                               {step.name}
                             </span>
                             {step.date && (
                               <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                                {step.scheduled ? `Scheduled: ${step.date.toLocaleDateString()}` : 
-                                 step.date.toLocaleDateString()}
+                                {step.scheduled ? `Scheduled: ${step.date.toLocaleDateString()}` :
+                                  step.date.toLocaleDateString()}
                               </span>
                             )}
                           </div>
@@ -300,7 +339,7 @@ export default function UserProfile() {
                 )}
               </div>
             ))}
-            
+
             {userApplications.length === 0 && (
               <div className="text-center py-12">
                 <div className="text-6xl mb-4">📋</div>
@@ -351,7 +390,7 @@ export default function UserProfile() {
             {/* Open Source Contributions */}
             <div>
               <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark mb-4 flex items-center gap-2">
-                <Github size={20} />
+                <Code size={20} />
                 Open Source Contributions
               </h3>
               {profile.openSourceContributions.map((contrib, index) => (
@@ -368,9 +407,9 @@ export default function UserProfile() {
                           <Star size={12} />
                           {contrib.stars}
                         </span>
-                        <a 
-                          href={contrib.url} 
-                          target="_blank" 
+                        <a
+                          href={contrib.url}
+                          target="_blank"
                           rel="noopener noreferrer"
                           className="flex items-center gap-1 text-xs text-primary hover:underline"
                         >
@@ -454,7 +493,7 @@ export default function UserProfile() {
               <p className="text-text_secondary-light dark:text-text_secondary-dark">
                 @{profile.username}
               </p>
-              
+
               <p className="text-text_primary-light dark:text-text_primary-dark mt-3 leading-relaxed">
                 {profile.bio}
               </p>
@@ -508,11 +547,10 @@ export default function UserProfile() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 px-4 py-3 text-sm font-medium transition-colors relative ${
-                activeTab === tab.id
-                  ? 'text-primary'
-                  : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
-              }`}
+              className={`flex-1 px-4 py-3 text-sm font-medium transition-colors relative ${activeTab === tab.id
+                ? 'text-primary'
+                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+                }`}
             >
               <div className="flex items-center justify-center gap-1">
                 {tab.label}

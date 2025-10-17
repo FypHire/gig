@@ -60,6 +60,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
 
   const tabs = [
     { id: 'feed', label: 'Job Feed', icon: 'feed' },
+    { id: 'news-jobs', label: 'News & Jobs', icon: 'feed' },
     { id: 'chats', label: 'Chats', icon: 'chats' },
     { id: 'profile', label: 'My Profile', icon: 'profile' },
     ...(isProfessional ? [{ id: 'company', label: 'Company', icon: 'company' }] : []),

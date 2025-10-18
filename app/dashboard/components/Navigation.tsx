@@ -41,7 +41,7 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
 }
 
 export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, onOpenVerification }: NavigationProps) {
-  const { user, isProfessional, switchToProfessional, switchToUser } = useUser()
+  const { user, isProfessional, switchToProfessional, switchToUser, updateUser } = useUser()
 
   // Simple admin check - in production, this would come from your backend
   const isAdmin = userEmail === 'admin@fyphire.com' || userEmail === 'j.karthikeya2004@gmail.com'
@@ -183,7 +183,11 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
               </button>
             ) : (
               <button
-                onClick={onOpenVerification}
+                onClick={() => {
+                  // For development: directly switch to professional dashboard
+                  updateUser({ isProfessional: true })
+                  setActiveTab('professional')
+                }}
                 className="w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
               >
                 <Shield size={18} />

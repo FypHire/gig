@@ -6,6 +6,7 @@ import SocialPost from './SocialPost'
 import JobCard from './JobCard'
 import EditProfileModal from './EditProfileModal'
 import PostModal from './PostModal'
+import ApplicationDetailsPage from './ApplicationDetailsPage'
 
 // Utility function to format time ago
 const timeAgo = (date: Date) => {
@@ -28,6 +29,7 @@ export default function UserProfile() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
   const [isVideoPlaying, setIsVideoPlaying] = useState(false)
+  const [selectedApplication, setSelectedApplication] = useState<any>(null)
 
   const [profile, setProfile] = useState({
     name: 'Alex Rivera',
@@ -135,7 +137,7 @@ export default function UserProfile() {
     }
   ]
 
-  // Mock applications data
+  // Mock applications data with detailed feedback
   const userApplications = [
     {
       id: 'app-1',
@@ -146,14 +148,56 @@ export default function UserProfile() {
       currentStep: 2,
       totalSteps: 4,
       steps: [
-        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) },
-        { name: 'Application Reviewed', completed: true, date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) },
-        { name: 'Technical Interview', completed: false, date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), scheduled: true },
+        { 
+          name: 'Application Submitted', 
+          completed: true, 
+          date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+          feedback: 'Your application has been successfully submitted and is under review.',
+          notes: 'Make sure to check your email regularly for updates.'
+        },
+        { 
+          name: 'Application Reviewed', 
+          completed: true, 
+          date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
+          feedback: 'Great profile! Your experience with React and TypeScript aligns well with our requirements. We\'d like to move forward with a technical interview.',
+          interviewer: 'Sarah Johnson, Tech Lead'
+        },
+        { 
+          name: 'Technical Interview', 
+          completed: false, 
+          date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), 
+          scheduled: true,
+          interviewer: 'Mike Chen, Senior Engineer',
+          notes: 'Prepare for questions on React hooks, state management, and system design. The interview will be 60 minutes via Zoom.'
+        },
         { name: 'Final Decision', completed: false, date: null }
       ],
       location: 'San Francisco, CA',
       salary: '$120,000 - $150,000',
-      type: 'Full-time'
+      type: 'Full-time',
+      jobDescription: 'We are seeking a Senior Frontend Developer to join our dynamic team. You will be responsible for building scalable, performant web applications using modern technologies like React, TypeScript, and Next.js.',
+      requirements: [
+        '5+ years of experience with React and modern JavaScript',
+        'Strong understanding of TypeScript',
+        'Experience with state management (Redux, Zustand, etc.)',
+        'Proficiency in CSS-in-JS solutions',
+        'Experience with testing frameworks (Jest, React Testing Library)'
+      ],
+      responsibilities: [
+        'Build and maintain complex web applications',
+        'Collaborate with designers and backend engineers',
+        'Write clean, maintainable, and well-tested code',
+        'Mentor junior developers',
+        'Participate in code reviews and architectural decisions'
+      ],
+      benefits: [
+        'Competitive salary and equity',
+        'Health, dental, and vision insurance',
+        'Flexible work hours and remote options',
+        '401(k) matching',
+        'Professional development budget'
+      ],
+      companyDescription: 'TechCorp is a leading technology company focused on building innovative solutions for modern businesses. We value creativity, collaboration, and continuous learning.'
     },
     {
       id: 'app-2',
@@ -164,14 +208,60 @@ export default function UserProfile() {
       currentStep: 4,
       totalSteps: 4,
       steps: [
-        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000) },
-        { name: 'Phone Screening', completed: true, date: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) },
-        { name: 'Technical Interview', completed: true, date: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000) },
-        { name: 'Offer Extended', completed: true, date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) }
+        { 
+          name: 'Application Submitted', 
+          completed: true, 
+          date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+          feedback: 'Application received and under review.'
+        },
+        { 
+          name: 'Phone Screening', 
+          completed: true, 
+          date: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+          feedback: 'Great conversation! Your passion for React and experience with modern web technologies really stood out.',
+          interviewer: 'Emma Davis, HR Manager'
+        },
+        { 
+          name: 'Technical Interview', 
+          completed: true, 
+          date: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
+          feedback: 'Excellent technical skills! You demonstrated strong problem-solving abilities and deep knowledge of React ecosystem. Your code was clean and well-structured.',
+          interviewer: 'Alex Thompson, CTO'
+        },
+        { 
+          name: 'Offer Extended', 
+          completed: true, 
+          date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+          feedback: 'Congratulations! We\'re excited to offer you the React Developer position. Please review the offer letter sent to your email.',
+          notes: 'Offer expires in 7 days. Please respond by ' + new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toLocaleDateString()
+        }
       ],
       location: 'Remote',
       salary: '$90,000 - $110,000',
-      type: 'Full-time'
+      type: 'Full-time',
+      jobDescription: 'Join our fast-growing startup as a React Developer. You\'ll work on cutting-edge projects and have the opportunity to make a significant impact on our product.',
+      requirements: [
+        '3+ years of React development experience',
+        'Strong JavaScript/TypeScript skills',
+        'Experience with REST APIs and GraphQL',
+        'Familiarity with modern build tools',
+        'Good communication skills'
+      ],
+      responsibilities: [
+        'Develop new user-facing features',
+        'Build reusable components and libraries',
+        'Optimize applications for maximum speed',
+        'Collaborate with cross-functional teams',
+        'Stay up-to-date with emerging technologies'
+      ],
+      benefits: [
+        'Fully remote position',
+        'Competitive salary with equity',
+        'Unlimited PTO',
+        'Home office stipend',
+        'Learning and development budget'
+      ],
+      companyDescription: 'StartupXYZ is revolutionizing the way people work. We\'re a small, agile team building products that matter.'
     },
     {
       id: 'app-3',
@@ -182,14 +272,40 @@ export default function UserProfile() {
       currentStep: 2,
       totalSteps: 4,
       steps: [
-        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000) },
-        { name: 'Application Reviewed', completed: true, date: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000) },
-        { name: 'Not Selected', completed: true, date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000), rejected: true },
+        { 
+          name: 'Application Submitted', 
+          completed: true, 
+          date: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
+          feedback: 'Thank you for your application.'
+        },
+        { 
+          name: 'Application Reviewed', 
+          completed: true, 
+          date: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000),
+          feedback: 'We reviewed your application carefully. While your frontend skills are impressive, we\'re looking for someone with more backend experience for this particular role.'
+        },
+        { 
+          name: 'Not Selected', 
+          completed: true, 
+          date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000), 
+          rejected: true,
+          feedback: 'After careful consideration, we\'ve decided to move forward with other candidates whose experience more closely matches our current needs. We encourage you to apply for future positions that align with your skillset.',
+          notes: 'We\'ll keep your resume on file for 6 months and reach out if a better match becomes available.'
+        },
         { name: 'Final Decision', completed: false, date: null }
       ],
       location: 'Austin, TX',
       salary: '$100,000 - $130,000',
-      type: 'Full-time'
+      type: 'Full-time',
+      jobDescription: 'We\'re looking for a Full Stack Engineer to work on our cloud infrastructure platform. This role requires strong backend skills with Node.js, Python, and cloud technologies.',
+      requirements: [
+        '5+ years of full-stack development',
+        'Strong backend experience (Node.js, Python)',
+        'Experience with AWS/Azure/GCP',
+        'Database design and optimization',
+        'Microservices architecture'
+      ],
+      companyDescription: 'CloudTech provides enterprise cloud solutions to Fortune 500 companies.'
     },
     {
       id: 'app-4',
@@ -200,13 +316,47 @@ export default function UserProfile() {
       currentStep: 1,
       totalSteps: 3,
       steps: [
-        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
-        { name: 'Under Review', completed: false, date: null, inProgress: true },
+        { 
+          name: 'Application Submitted', 
+          completed: true, 
+          date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+          feedback: 'Your application has been received. We\'re currently reviewing all applications and will get back to you within 2 weeks.'
+        },
+        { 
+          name: 'Under Review', 
+          completed: false, 
+          date: null, 
+          inProgress: true,
+          notes: 'Our team is reviewing your portfolio and resume. Hang tight!'
+        },
         { name: 'Interview Process', completed: false, date: null }
       ],
       location: 'New York, NY',
       salary: '$25/hour',
-      type: 'Internship'
+      type: 'Internship',
+      jobDescription: 'Summer internship opportunity for aspiring frontend developers. Work on real projects and learn from experienced designers and developers.',
+      requirements: [
+        'Currently pursuing a degree in Computer Science or related field',
+        'Basic knowledge of HTML, CSS, JavaScript',
+        'Familiarity with React or Vue.js',
+        'Portfolio of personal projects',
+        'Passion for design and user experience'
+      ],
+      responsibilities: [
+        'Assist in building user interfaces',
+        'Collaborate with design team',
+        'Write clean, maintainable code',
+        'Participate in team meetings and code reviews',
+        'Learn and grow your skills'
+      ],
+      benefits: [
+        'Mentorship from senior developers',
+        'Flexible hours',
+        'Potential for full-time offer',
+        'Free lunch and snacks',
+        'Access to learning resources'
+      ],
+      companyDescription: 'DesignLab is a creative agency specializing in digital experiences. We work with startups and established brands to create beautiful, functional products.'
     }
   ]
 
@@ -255,7 +405,8 @@ export default function UserProfile() {
             {userApplications.map((application, index) => (
               <div 
                 key={application.id} 
-                className="border border-border-light/50 dark:border-border-dark/50 rounded-xl p-6 bg-background-light/50 dark:bg-background-dark/50 hover:shadow-lg transition-all duration-300 hover:scale-[1.01] group"
+                onClick={() => setSelectedApplication(application)}
+                className="border border-border-light/50 dark:border-border-dark/50 rounded-xl p-6 bg-background-light/50 dark:bg-background-dark/50 hover:shadow-lg transition-all duration-300 hover:scale-[1.01] group cursor-pointer"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
                 {/* Application Header */}
@@ -580,6 +731,16 @@ export default function UserProfile() {
       default:
         return null
     }
+  }
+
+  // Show application details if one is selected
+  if (selectedApplication) {
+    return (
+      <ApplicationDetailsPage
+        application={selectedApplication}
+        onBack={() => setSelectedApplication(null)}
+      />
+    )
   }
 
   return (

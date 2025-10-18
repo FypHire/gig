@@ -264,22 +264,15 @@ function DashboardContent() {
             <header className="hidden lg:block flex-shrink-0 pt-4">
               <div className="max-w-6xl mx-auto px-4 lg:px-8">
                 <div className="p-3 rounded-xl bg-primary/5 dark:bg-background-dark border border-primary/10 dark:border-primary/20">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="text-2xl">👋</div>
-                      <div>
-                        <h2 className="text-base font-bold text-text_primary-light dark:text-text_primary-dark">
-                          Welcome back, {displayName}
-                        </h2>
-                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                          Discover opportunities and connect with talent
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <button onClick={() => setActiveTab('post-job')} className="px-3 py-1.5 text-xs font-medium bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-1">
-                        <PlusSquare size={14} /> Post Job
-                      </button>
+                  <div className="flex items-center gap-3">
+                    <div className="text-2xl">👋</div>
+                    <div>
+                      <h2 className="text-base font-bold text-text_primary-light dark:text-text_primary-dark">
+                        Welcome back, {displayName}
+                      </h2>
+                      <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                        Discover opportunities and connect with talent
+                      </p>
                     </div>
                   </div>
                 </div>

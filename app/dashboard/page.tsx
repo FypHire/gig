@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { ToastProvider } from '../components/ToastProvider'
 import { UserProvider, useUser } from '../contexts/UserContext'
 import { professionalApi } from '../utils/api'
+import { checkAdminStatus, AdminStatus } from '../utils/admin'
 import Navigation from './components/Navigation'
 import JobFeed from './components/JobFeed'
 import UserProfile from './components/UserProfile'
@@ -25,8 +26,8 @@ function DashboardContent() {
   const router = useRouter()
   const { user, isProfessional, updateUser } = useUser()
   
-  // Simple admin check - in production, this would come from your backend
-  const isAdmin = !authInfo.loading && authInfo.isLoggedIn && 'user' in authInfo && (authInfo.user?.email === 'admin@fyphire.com' || authInfo.user?.email === 'j.karthikeya2004@gmail.com')
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminStatus, setAdminStatus] = useState<AdminStatus>({ isAdmin: false })
   const [activeTab, setActiveTab] = useState('feed')
   const [isDarkMode, setIsDarkMode] = useState(true)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
@@ -58,6 +59,24 @@ function DashboardContent() {
       router.push('/')
     }
   }, [authInfo, router])
+
+  // Check admin status when user is logged in
+  useEffect(() => {
+    const checkAdmin = async () => {
+      if (!authInfo.loading && authInfo.isLoggedIn && 'user' in authInfo && authInfo.user?.email) {
+        try {
+          const status = await checkAdminStatus(authInfo.user.email)
+          setAdminStatus(status)
+          setIsAdmin(status.isAdmin)
+        } catch (error) {
+          console.error('Error checking admin status:', error)
+          setIsAdmin(false)
+        }
+      }
+    }
+
+    checkAdmin()
+  }, [authInfo])
 
   const displayName = (() => {
     if ('user' in authInfo && authInfo.user && typeof authInfo.user.email === 'string') {

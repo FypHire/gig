@@ -6,7 +6,6 @@ import SocialPost from './SocialPost'
 import JobCard from './JobCard'
 import EditProfileModal from './EditProfileModal'
 import PostModal from './PostModal'
-import ApplicationDetailsPage from './ApplicationDetailsPage'
 
 // Utility function to format time ago
 const timeAgo = (date: Date) => {
@@ -29,7 +28,6 @@ export default function UserProfile() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
   const [isVideoPlaying, setIsVideoPlaying] = useState(false)
-  const [selectedApplication, setSelectedApplication] = useState<any>(null)
 
   const [profile, setProfile] = useState({
     name: 'Alex Rivera',
@@ -137,7 +135,7 @@ export default function UserProfile() {
     }
   ]
 
-  // Mock applications data with detailed feedback
+  // Mock applications data
   const userApplications = [
     {
       id: 'app-1',
@@ -148,56 +146,14 @@ export default function UserProfile() {
       currentStep: 2,
       totalSteps: 4,
       steps: [
-        { 
-          name: 'Application Submitted', 
-          completed: true, 
-          date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-          feedback: 'Your application has been successfully submitted and is under review.',
-          notes: 'Make sure to check your email regularly for updates.'
-        },
-        { 
-          name: 'Application Reviewed', 
-          completed: true, 
-          date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-          feedback: 'Great profile! Your experience with React and TypeScript aligns well with our requirements. We\'d like to move forward with a technical interview.',
-          interviewer: 'Sarah Johnson, Tech Lead'
-        },
-        { 
-          name: 'Technical Interview', 
-          completed: false, 
-          date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), 
-          scheduled: true,
-          interviewer: 'Mike Chen, Senior Engineer',
-          notes: 'Prepare for questions on React hooks, state management, and system design. The interview will be 60 minutes via Zoom.'
-        },
+        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) },
+        { name: 'Application Reviewed', completed: true, date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) },
+        { name: 'Technical Interview', completed: false, date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), scheduled: true },
         { name: 'Final Decision', completed: false, date: null }
       ],
       location: 'San Francisco, CA',
       salary: '$120,000 - $150,000',
-      type: 'Full-time',
-      jobDescription: 'We are seeking a Senior Frontend Developer to join our dynamic team. You will be responsible for building scalable, performant web applications using modern technologies like React, TypeScript, and Next.js.',
-      requirements: [
-        '5+ years of experience with React and modern JavaScript',
-        'Strong understanding of TypeScript',
-        'Experience with state management (Redux, Zustand, etc.)',
-        'Proficiency in CSS-in-JS solutions',
-        'Experience with testing frameworks (Jest, React Testing Library)'
-      ],
-      responsibilities: [
-        'Build and maintain complex web applications',
-        'Collaborate with designers and backend engineers',
-        'Write clean, maintainable, and well-tested code',
-        'Mentor junior developers',
-        'Participate in code reviews and architectural decisions'
-      ],
-      benefits: [
-        'Competitive salary and equity',
-        'Health, dental, and vision insurance',
-        'Flexible work hours and remote options',
-        '401(k) matching',
-        'Professional development budget'
-      ],
-      companyDescription: 'TechCorp is a leading technology company focused on building innovative solutions for modern businesses. We value creativity, collaboration, and continuous learning.'
+      type: 'Full-time'
     },
     {
       id: 'app-2',
@@ -208,60 +164,14 @@ export default function UserProfile() {
       currentStep: 4,
       totalSteps: 4,
       steps: [
-        { 
-          name: 'Application Submitted', 
-          completed: true, 
-          date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
-          feedback: 'Application received and under review.'
-        },
-        { 
-          name: 'Phone Screening', 
-          completed: true, 
-          date: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
-          feedback: 'Great conversation! Your passion for React and experience with modern web technologies really stood out.',
-          interviewer: 'Emma Davis, HR Manager'
-        },
-        { 
-          name: 'Technical Interview', 
-          completed: true, 
-          date: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
-          feedback: 'Excellent technical skills! You demonstrated strong problem-solving abilities and deep knowledge of React ecosystem. Your code was clean and well-structured.',
-          interviewer: 'Alex Thompson, CTO'
-        },
-        { 
-          name: 'Offer Extended', 
-          completed: true, 
-          date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-          feedback: 'Congratulations! We\'re excited to offer you the React Developer position. Please review the offer letter sent to your email.',
-          notes: 'Offer expires in 7 days. Please respond by ' + new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toLocaleDateString()
-        }
+        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000) },
+        { name: 'Phone Screening', completed: true, date: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) },
+        { name: 'Technical Interview', completed: true, date: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000) },
+        { name: 'Offer Extended', completed: true, date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) }
       ],
       location: 'Remote',
       salary: '$90,000 - $110,000',
-      type: 'Full-time',
-      jobDescription: 'Join our fast-growing startup as a React Developer. You\'ll work on cutting-edge projects and have the opportunity to make a significant impact on our product.',
-      requirements: [
-        '3+ years of React development experience',
-        'Strong JavaScript/TypeScript skills',
-        'Experience with REST APIs and GraphQL',
-        'Familiarity with modern build tools',
-        'Good communication skills'
-      ],
-      responsibilities: [
-        'Develop new user-facing features',
-        'Build reusable components and libraries',
-        'Optimize applications for maximum speed',
-        'Collaborate with cross-functional teams',
-        'Stay up-to-date with emerging technologies'
-      ],
-      benefits: [
-        'Fully remote position',
-        'Competitive salary with equity',
-        'Unlimited PTO',
-        'Home office stipend',
-        'Learning and development budget'
-      ],
-      companyDescription: 'StartupXYZ is revolutionizing the way people work. We\'re a small, agile team building products that matter.'
+      type: 'Full-time'
     },
     {
       id: 'app-3',
@@ -272,40 +182,14 @@ export default function UserProfile() {
       currentStep: 2,
       totalSteps: 4,
       steps: [
-        { 
-          name: 'Application Submitted', 
-          completed: true, 
-          date: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
-          feedback: 'Thank you for your application.'
-        },
-        { 
-          name: 'Application Reviewed', 
-          completed: true, 
-          date: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000),
-          feedback: 'We reviewed your application carefully. While your frontend skills are impressive, we\'re looking for someone with more backend experience for this particular role.'
-        },
-        { 
-          name: 'Not Selected', 
-          completed: true, 
-          date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000), 
-          rejected: true,
-          feedback: 'After careful consideration, we\'ve decided to move forward with other candidates whose experience more closely matches our current needs. We encourage you to apply for future positions that align with your skillset.',
-          notes: 'We\'ll keep your resume on file for 6 months and reach out if a better match becomes available.'
-        },
+        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000) },
+        { name: 'Application Reviewed', completed: true, date: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000) },
+        { name: 'Not Selected', completed: true, date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000), rejected: true },
         { name: 'Final Decision', completed: false, date: null }
       ],
       location: 'Austin, TX',
       salary: '$100,000 - $130,000',
-      type: 'Full-time',
-      jobDescription: 'We\'re looking for a Full Stack Engineer to work on our cloud infrastructure platform. This role requires strong backend skills with Node.js, Python, and cloud technologies.',
-      requirements: [
-        '5+ years of full-stack development',
-        'Strong backend experience (Node.js, Python)',
-        'Experience with AWS/Azure/GCP',
-        'Database design and optimization',
-        'Microservices architecture'
-      ],
-      companyDescription: 'CloudTech provides enterprise cloud solutions to Fortune 500 companies.'
+      type: 'Full-time'
     },
     {
       id: 'app-4',
@@ -316,47 +200,13 @@ export default function UserProfile() {
       currentStep: 1,
       totalSteps: 3,
       steps: [
-        { 
-          name: 'Application Submitted', 
-          completed: true, 
-          date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-          feedback: 'Your application has been received. We\'re currently reviewing all applications and will get back to you within 2 weeks.'
-        },
-        { 
-          name: 'Under Review', 
-          completed: false, 
-          date: null, 
-          inProgress: true,
-          notes: 'Our team is reviewing your portfolio and resume. Hang tight!'
-        },
+        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+        { name: 'Under Review', completed: false, date: null, inProgress: true },
         { name: 'Interview Process', completed: false, date: null }
       ],
       location: 'New York, NY',
       salary: '$25/hour',
-      type: 'Internship',
-      jobDescription: 'Summer internship opportunity for aspiring frontend developers. Work on real projects and learn from experienced designers and developers.',
-      requirements: [
-        'Currently pursuing a degree in Computer Science or related field',
-        'Basic knowledge of HTML, CSS, JavaScript',
-        'Familiarity with React or Vue.js',
-        'Portfolio of personal projects',
-        'Passion for design and user experience'
-      ],
-      responsibilities: [
-        'Assist in building user interfaces',
-        'Collaborate with design team',
-        'Write clean, maintainable code',
-        'Participate in team meetings and code reviews',
-        'Learn and grow your skills'
-      ],
-      benefits: [
-        'Mentorship from senior developers',
-        'Flexible hours',
-        'Potential for full-time offer',
-        'Free lunch and snacks',
-        'Access to learning resources'
-      ],
-      companyDescription: 'DesignLab is a creative agency specializing in digital experiences. We work with startups and established brands to create beautiful, functional products.'
+      type: 'Internship'
     }
   ]
 
@@ -405,8 +255,7 @@ export default function UserProfile() {
             {userApplications.map((application, index) => (
               <div 
                 key={application.id} 
-                onClick={() => setSelectedApplication(application)}
-                className="border border-border-light/50 dark:border-border-dark/50 rounded-xl p-6 bg-background-light/50 dark:bg-background-dark/50 hover:shadow-lg transition-all duration-300 hover:scale-[1.01] group cursor-pointer"
+                className="border border-border-light/50 dark:border-border-dark/50 rounded-xl p-6 bg-background-light/50 dark:bg-background-dark/50 hover:shadow-lg transition-all duration-300 hover:scale-[1.01] group"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
                 {/* Application Header */}
@@ -733,16 +582,6 @@ export default function UserProfile() {
     }
   }
 
-  // Show application details if one is selected
-  if (selectedApplication) {
-    return (
-      <ApplicationDetailsPage
-        application={selectedApplication}
-        onBack={() => setSelectedApplication(null)}
-      />
-    )
-  }
-
   return (
     <div className="w-full max-w-6xl mx-auto">
       {/* Profile Banner */}
@@ -761,20 +600,11 @@ export default function UserProfile() {
           )}
           {/* Overlay gradient */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent"></div>
-          
-          {/* Edit Banner Button */}
-          <button
-            onClick={() => setIsEditModalOpen(true)}
-            className="absolute top-4 right-4 p-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-lg hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
-            title="Edit Banner"
-          >
-            <Edit3 size={18} />
-          </button>
         </div>
 
         {/* Bio Video Overlay */}
         {profile.bioVideoUrl && (
-          <div className="absolute top-4 left-4">
+          <div className="absolute top-4 right-4">
             <button
               onClick={toggleVideo}
               className="w-12 h-12 bg-black/70 rounded-full flex items-center justify-center text-white hover:bg-black/80 transition-colors"
@@ -802,30 +632,32 @@ export default function UserProfile() {
             </div>
           </div>
         </div>
+
+        {/* Edit Button */}
+        <div className="absolute top-4 left-4">
+          <button
+            onClick={() => setIsEditModalOpen(true)}
+            className="px-4 py-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-full text-sm font-medium hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 flex items-center gap-2 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
+          >
+            <Edit3 size={16} />
+            Edit Profile
+          </button>
+        </div>
       </div>
 
       {/* Profile Content */}
       <div className="bg-surface-light dark:bg-surface-dark rounded-b-xl border-x border-b border-border-light/50 dark:border-border-dark/50">
         {/* Profile Header */}
         <div className="pt-20 pb-6 px-4 md:px-6 border-b border-border-light/50 dark:border-border-dark/50">
-          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
             <div className="flex-1">
-              <div className="flex items-center justify-between gap-3 mb-2">
-                <div className="flex items-center gap-3">
-                  <h1 className="text-2xl md:text-3xl font-bold text-text_primary-light dark:text-text_primary-dark bg-gradient-to-r from-text_primary-light to-primary dark:from-text_primary-dark dark:to-primary bg-clip-text text-transparent">
-                    {profile.name}
-                  </h1>
-                  <div className="px-2 py-1 bg-accent/20 text-accent text-xs font-semibold rounded-full border border-accent/30">
-                    Verified
-                  </div>
+              <div className="flex items-center gap-3 mb-2">
+                <h1 className="text-2xl md:text-3xl font-bold text-text_primary-light dark:text-text_primary-dark bg-gradient-to-r from-text_primary-light to-primary dark:from-text_primary-dark dark:to-primary bg-clip-text text-transparent">
+                  {profile.name}
+                </h1>
+                <div className="px-2 py-1 bg-accent/20 text-accent text-xs font-semibold rounded-full border border-accent/30">
+                  Verified
                 </div>
-                <button
-                  onClick={() => setIsEditModalOpen(true)}
-                  className="px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-sm font-medium transition-all duration-300 flex items-center gap-2 border border-primary/20 hover:border-primary/30"
-                >
-                  <Edit3 size={16} />
-                  Edit Profile
-                </button>
               </div>
               <p className="text-text_secondary-light dark:text-text_secondary-dark text-lg mb-4">
                 @{profile.username}

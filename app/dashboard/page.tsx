@@ -24,7 +24,7 @@ function DashboardContent() {
   const authInfo = useAuthInfo()
   const logout = useLogoutFunction()
   const router = useRouter()
-  const { user, isProfessional, updateUser } = useUser()
+  const { user, isProfessional, updateUser, refreshUser } = useUser()
   
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminStatus, setAdminStatus] = useState<AdminStatus>({ isAdmin: false })
@@ -34,6 +34,20 @@ function DashboardContent() {
   const [showVerificationPage, setShowVerificationPage] = useState(false)
   const [selectedJob, setSelectedJob] = useState<any>(null)
   
+  // Refresh user data when dashboard loads to get latest professional status
+  useEffect(() => {
+    if (user) {
+      refreshUser()
+    }
+  }, [user, refreshUser])
+
+  // Refresh user data when switching tabs to get latest status
+  useEffect(() => {
+    if (user && activeTab) {
+      refreshUser()
+    }
+  }, [activeTab, user, refreshUser])
+
   // Toggle dark mode class on body
   useEffect(() => {
     if (isDarkMode) {

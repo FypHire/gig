@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Search, Phone, Video, Info, Paperclip, Smile, Send, MessageSquare, Users, Loader2 } from 'lucide-react'
 import { useUser } from '../../contexts/UserContext'
 
@@ -36,6 +36,7 @@ export default function Chats() {
   const [newMessage, setNewMessage] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [loading, setLoading] = useState(true)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
 
   // Load chats on component mount
   useEffect(() => {

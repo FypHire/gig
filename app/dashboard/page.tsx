@@ -22,7 +22,7 @@ function DashboardContent() {
   const authInfo = useAuthInfo()
   const logout = useLogoutFunction()
   const router = useRouter()
-  const { user, isProfessional, updateUser } = useUser()
+  const { user, isProfessional, updateUser, refreshUser } = useUser()
   
   // Simple admin check - in production, this would come from your backend
   const isAdmin = !authInfo.loading && authInfo.isLoggedIn && 'user' in authInfo && (authInfo.user?.email === 'admin@fyphire.com' || authInfo.user?.email === 'j.karthikeya2004@gmail.com')
@@ -32,6 +32,20 @@ function DashboardContent() {
   const [showVerificationPage, setShowVerificationPage] = useState(false)
   const [selectedJob, setSelectedJob] = useState<any>(null)
   
+  // Refresh user data when dashboard loads to get latest professional status
+  useEffect(() => {
+    if (user) {
+      refreshUser()
+    }
+  }, [user, refreshUser])
+
+  // Refresh user data when switching tabs to get latest status
+  useEffect(() => {
+    if (user && activeTab) {
+      refreshUser()
+    }
+  }, [activeTab, user, refreshUser])
+
   // Toggle dark mode class on body
   useEffect(() => {
     if (isDarkMode) {

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { ToastProvider } from '../components/ToastProvider'
 import { UserProvider, useUser } from '../contexts/UserContext'
 import { professionalApi } from '../utils/api'
+import { checkAdminStatus, AdminStatus } from '../utils/admin'
 import Navigation from './components/Navigation'
 import JobFeed from './components/JobFeed'
 import UserProfile from './components/UserProfile'
@@ -17,6 +18,7 @@ import ProfessionalDashboard from './components/ProfessionalDashboard'
 import ProfessionalVerificationPage from './components/ProfessionalVerificationPage'
 import AdminPanel from './components/AdminPanel'
 import JobDetailsPage from './components/JobDetailsPage'
+import NewsJobs from './components/NewsJobs'
 
 function DashboardContent() {
   const authInfo = useAuthInfo()
@@ -24,8 +26,8 @@ function DashboardContent() {
   const router = useRouter()
   const { user, isProfessional, updateUser, refreshUser } = useUser()
   
-  // Simple admin check - in production, this would come from your backend
-  const isAdmin = !authInfo.loading && authInfo.isLoggedIn && 'user' in authInfo && (authInfo.user?.email === 'admin@fyphire.com' || authInfo.user?.email === 'j.karthikeya2004@gmail.com')
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminStatus, setAdminStatus] = useState<AdminStatus>({ isAdmin: false })
   const [activeTab, setActiveTab] = useState('feed')
   const [isDarkMode, setIsDarkMode] = useState(true)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
@@ -71,6 +73,24 @@ function DashboardContent() {
       router.push('/')
     }
   }, [authInfo, router])
+
+  // Check admin status when user is logged in
+  useEffect(() => {
+    const checkAdmin = async () => {
+      if (!authInfo.loading && authInfo.isLoggedIn && 'user' in authInfo && authInfo.user?.email) {
+        try {
+          const status = await checkAdminStatus(authInfo.user.email)
+          setAdminStatus(status)
+          setIsAdmin(status.isAdmin)
+        } catch (error) {
+          console.error('Error checking admin status:', error)
+          setIsAdmin(false)
+        }
+      }
+    }
+
+    checkAdmin()
+  }, [authInfo])
 
   const displayName = (() => {
     if ('user' in authInfo && authInfo.user && typeof authInfo.user.email === 'string') {
@@ -129,6 +149,7 @@ function DashboardContent() {
 
     switch (activeTab) {
       case 'feed': return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+      case 'news-jobs': return <NewsJobs />
       case 'chats': return <Chats />
       case 'profile': return <UserProfile />
       case 'company': 
@@ -257,22 +278,15 @@ function DashboardContent() {
             <header className="hidden lg:block flex-shrink-0 pt-4">
               <div className="max-w-6xl mx-auto px-4 lg:px-8">
                 <div className="p-3 rounded-xl bg-primary/5 dark:bg-background-dark border border-primary/10 dark:border-primary/20">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="text-2xl">👋</div>
-                      <div>
-                        <h2 className="text-base font-bold text-text_primary-light dark:text-text_primary-dark">
-                          Welcome back, {displayName}
-                        </h2>
-                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                          Discover opportunities and connect with talent
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <button onClick={() => setActiveTab('post-job')} className="px-3 py-1.5 text-xs font-medium bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-1">
-                        <PlusSquare size={14} /> Post Job
-                      </button>
+                  <div className="flex items-center gap-3">
+                    <div className="text-2xl">👋</div>
+                    <div>
+                      <h2 className="text-base font-bold text-text_primary-light dark:text-text_primary-dark">
+                        Welcome back, {displayName}
+                      </h2>
+                      <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                        Discover opportunities and connect with talent
+                      </p>
                     </div>
                   </div>
                 </div>

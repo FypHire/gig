@@ -761,11 +761,20 @@ export default function UserProfile() {
           )}
           {/* Overlay gradient */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent"></div>
+          
+          {/* Edit Banner Button */}
+          <button
+            onClick={() => setIsEditModalOpen(true)}
+            className="absolute top-4 right-4 p-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-lg hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
+            title="Edit Banner"
+          >
+            <Edit3 size={18} />
+          </button>
         </div>
 
         {/* Bio Video Overlay */}
         {profile.bioVideoUrl && (
-          <div className="absolute top-4 right-4">
+          <div className="absolute top-4 left-4">
             <button
               onClick={toggleVideo}
               className="w-12 h-12 bg-black/70 rounded-full flex items-center justify-center text-white hover:bg-black/80 transition-colors"
@@ -793,32 +802,30 @@ export default function UserProfile() {
             </div>
           </div>
         </div>
-
-        {/* Edit Button */}
-        <div className="absolute top-4 left-4">
-          <button
-            onClick={() => setIsEditModalOpen(true)}
-            className="px-4 py-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-full text-sm font-medium hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 flex items-center gap-2 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
-          >
-            <Edit3 size={16} />
-            Edit Profile
-          </button>
-        </div>
       </div>
 
       {/* Profile Content */}
       <div className="bg-surface-light dark:bg-surface-dark rounded-b-xl border-x border-b border-border-light/50 dark:border-border-dark/50">
         {/* Profile Header */}
         <div className="pt-20 pb-6 px-4 md:px-6 border-b border-border-light/50 dark:border-border-dark/50">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
             <div className="flex-1">
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-2xl md:text-3xl font-bold text-text_primary-light dark:text-text_primary-dark bg-gradient-to-r from-text_primary-light to-primary dark:from-text_primary-dark dark:to-primary bg-clip-text text-transparent">
-                  {profile.name}
-                </h1>
-                <div className="px-2 py-1 bg-accent/20 text-accent text-xs font-semibold rounded-full border border-accent/30">
-                  Verified
+              <div className="flex items-center justify-between gap-3 mb-2">
+                <div className="flex items-center gap-3">
+                  <h1 className="text-2xl md:text-3xl font-bold text-text_primary-light dark:text-text_primary-dark bg-gradient-to-r from-text_primary-light to-primary dark:from-text_primary-dark dark:to-primary bg-clip-text text-transparent">
+                    {profile.name}
+                  </h1>
+                  <div className="px-2 py-1 bg-accent/20 text-accent text-xs font-semibold rounded-full border border-accent/30">
+                    Verified
+                  </div>
                 </div>
+                <button
+                  onClick={() => setIsEditModalOpen(true)}
+                  className="px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-sm font-medium transition-all duration-300 flex items-center gap-2 border border-primary/20 hover:border-primary/30"
+                >
+                  <Edit3 size={16} />
+                  Edit Profile
+                </button>
               </div>
               <p className="text-text_secondary-light dark:text-text_secondary-dark text-lg mb-4">
                 @{profile.username}

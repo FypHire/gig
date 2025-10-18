@@ -1,7 +1,7 @@
 'use client'
 
-import React, { useState } from 'react'
-import { X, Upload, Plus, Trash2 } from 'lucide-react'
+import React, { useState, useRef } from 'react'
+import { X, Upload, Plus, Trash2, Camera, Image as ImageIcon } from 'lucide-react'
 
 interface EditProfileModalProps {
   profile: any
@@ -37,8 +37,33 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
     url: '',
     image: ''
   })
+  
+  const profilePicInputRef = useRef<HTMLInputElement>(null)
+  const bannerImageInputRef = useRef<HTMLInputElement>(null)
 
   if (!isOpen) return null
+
+  const handleProfilePicChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setFormData({ ...formData, profilePicture: reader.result as string })
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  const handleBannerImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setFormData({ ...formData, bannerImage: reader.result as string })
+      }
+      reader.readAsDataURL(file)
+    }
+  }
 
   const handleSave = () => {
     onSave(formData)
@@ -155,6 +180,100 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
         </div>
 
         <div className="p-8 space-y-10">
+          {/* Profile Picture & Banner */}
+          <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl p-6 border border-border-light/20 dark:border-border-dark/20">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                <Camera size={18} className="text-primary" />
+              </div>
+              <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark">Profile Images</h3>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Profile Picture Upload */}
+              <div className="space-y-3">
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark">
+                  Profile Picture
+                </label>
+                <div className="flex flex-col items-center gap-4">
+                  <div className="relative group">
+                    <div className="w-32 h-32 rounded-full border-4 border-border-light dark:border-border-dark overflow-hidden bg-gradient-to-br from-primary to-accent">
+                      {formData.profilePicture ? (
+                        <img src={formData.profilePicture} alt="Profile" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-white text-3xl font-bold">
+                          {formData.name[0]}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => profilePicInputRef.current?.click()}
+                      className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                    >
+                      <Camera size={24} className="text-white" />
+                    </button>
+                  </div>
+                  <input
+                    ref={profilePicInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleProfilePicChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => profilePicInputRef.current?.click()}
+                    className="px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 border border-primary/20"
+                  >
+                    <Upload size={16} />
+                    Upload Picture
+                  </button>
+                </div>
+              </div>
+
+              {/* Banner Image Upload */}
+              <div className="space-y-3">
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark">
+                  Banner Image
+                </label>
+                <div className="flex flex-col gap-4">
+                  <div className="relative group h-32 rounded-xl overflow-hidden border-2 border-border-light dark:border-border-dark">
+                    {formData.bannerImage ? (
+                      <img src={formData.bannerImage} alt="Banner" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-primary/40 via-accent/30 to-primary/50 flex items-center justify-center">
+                        <ImageIcon size={32} className="text-white/50" />
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => bannerImageInputRef.current?.click()}
+                      className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                    >
+                      <Camera size={24} className="text-white" />
+                    </button>
+                  </div>
+                  <input
+                    ref={bannerImageInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleBannerImageChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => bannerImageInputRef.current?.click()}
+                    className="px-4 py-2 bg-accent/10 hover:bg-accent/20 text-accent rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 border border-accent/20"
+                  >
+                    <Upload size={16} />
+                    Upload Banner
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Basic Info */}
           <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl p-6 border border-border-light/20 dark:border-border-dark/20">
             <div className="flex items-center gap-3 mb-6">

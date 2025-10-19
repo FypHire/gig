@@ -39,7 +39,27 @@ export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
         
         // Load social posts
         const postsResponse = await postsApi.getPosts({ type: 'social', limit: 10 })
-        setSocialPosts(postsResponse.posts)
+        // Transform posts to match SocialPost interface
+        const transformedPosts = postsResponse.posts.map((post: any) => ({
+          id: post._id,
+          author: post.postedBy?.name || 'Unknown User',
+          username: post.postedBy?.email?.split('@')[0] || 'unknown',
+          content: post.content,
+          postType: post.postType,
+          commentsEnabled: post.commentsEnabled,
+          createdAt: new Date(post.createdAt),
+          likes: post.likes?.length || 0,
+          comments: post.comments?.length || 0,
+          image: post.images?.[0],
+          // Job-specific fields
+          title: post.title,
+          company: post.company,
+          location: post.location,
+          salary: post.salary,
+          type: post.type,
+          description: post.description
+        }))
+        setSocialPosts(transformedPosts)
         
       } catch (error) {
         console.error('Error loading data:', error)
@@ -67,7 +87,27 @@ export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
         type: 'social'
       })
       
-      setSocialPosts([newPost.post, ...socialPosts])
+      // Transform the new post to match SocialPost interface
+      const transformedNewPost = {
+        id: newPost.post._id,
+        author: newPost.post.postedBy?.name || 'Unknown User',
+        username: newPost.post.postedBy?.email?.split('@')[0] || 'unknown',
+        content: newPost.post.content,
+        postType: newPost.post.postType,
+        commentsEnabled: newPost.post.commentsEnabled,
+        createdAt: new Date(newPost.post.createdAt),
+        likes: newPost.post.likes?.length || 0,
+        comments: newPost.post.comments?.length || 0,
+        image: newPost.post.images?.[0],
+        // Job-specific fields
+        title: newPost.post.title,
+        company: newPost.post.company,
+        location: newPost.post.location,
+        salary: newPost.post.salary,
+        type: newPost.post.type,
+        description: newPost.post.description
+      }
+      setSocialPosts([transformedNewPost, ...socialPosts])
       const messages = {
         post: 'Post created! 🎉',
         job: 'Job posted! 💼',
@@ -138,7 +178,27 @@ export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
       ])
       
       setJobs(jobsResponse.jobs)
-      setSocialPosts(postsResponse.posts)
+      // Transform posts to match SocialPost interface
+      const transformedPosts = postsResponse.posts.map((post: any) => ({
+        id: post._id,
+        author: post.postedBy?.name || 'Unknown User',
+        username: post.postedBy?.email?.split('@')[0] || 'unknown',
+        content: post.content,
+        postType: post.postType,
+        commentsEnabled: post.commentsEnabled,
+        createdAt: new Date(post.createdAt),
+        likes: post.likes?.length || 0,
+        comments: post.comments?.length || 0,
+        image: post.images?.[0],
+        // Job-specific fields
+        title: post.title,
+        company: post.company,
+        location: post.location,
+        salary: post.salary,
+        type: post.type,
+        description: post.description
+      }))
+      setSocialPosts(transformedPosts)
       toast?.('Feed refreshed!', 'success')
     } catch (error) {
       console.error('Error refreshing feed:', error)
@@ -287,21 +347,6 @@ export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
                 <span className="sm:hidden">{label.split(' ')[0]}</span>
               </button>
             ))}
-          </div>
-          <div className="flex-shrink-0">
-            <button
-              onClick={() => setActiveTab('post-job')}
-              className="flex items-center gap-2 px-3 md:px-4 py-2 rounded-lg text-xs md:text-sm font-medium bg-accent text-black hover:bg-accent/90 transition-colors shadow-md shadow-accent/20 w-full sm:w-auto"
-            >
-              <Briefcase size={14} className="md:hidden" />
-              <Briefcase size={16} className="hidden md:block" />
-              <span className="hidden sm:inline">
-                {isProfessional ? 'Post a Job' : 'Switch to Professional'}
-              </span>
-              <span className="sm:hidden">
-                {isProfessional ? 'Post Job' : 'Go Pro'}
-              </span>
-            </button>
           </div>
         </div>
       </div>

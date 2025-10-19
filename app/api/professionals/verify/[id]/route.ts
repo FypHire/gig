@@ -25,12 +25,12 @@ export async function PUT(
       'professionalDetails.reviewedAt': new Date().toISOString(),
       ...(reviewedBy && { 'professionalDetails.reviewedBy': reviewedBy })
     }
-
-    // If approved, set isProfessional to true
+    
+    // If approved, also set isProfessional to true
     if (status === 'approved') {
       updateData.isProfessional = true
     }
-
+    
     const user = await User.findByIdAndUpdate(
       params.id,
       updateData,

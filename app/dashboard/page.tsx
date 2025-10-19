@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { ToastProvider } from '../components/ToastProvider'
 import { UserProvider, useUser } from '../contexts/UserContext'
 import { professionalApi } from '../utils/api'
-import { checkAdminStatus, AdminStatus } from '../utils/admin'
+import { AdminStatus } from '../utils/admin'
 import Navigation from './components/Navigation'
 import JobFeed from './components/JobFeed'
 import UserProfile from './components/UserProfile'
@@ -24,7 +24,7 @@ function DashboardContent() {
   const authInfo = useAuthInfo()
   const logout = useLogoutFunction()
   const router = useRouter()
-  const { user, isProfessional, updateUser, refreshUser } = useUser()
+  const { user, isProfessional, updateUser } = useUser()
   
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminStatus, setAdminStatus] = useState<AdminStatus>({ isAdmin: false })
@@ -34,20 +34,6 @@ function DashboardContent() {
   const [showVerificationPage, setShowVerificationPage] = useState(false)
   const [selectedJob, setSelectedJob] = useState<any>(null)
   
-  // Refresh user data when dashboard loads to get latest professional status
-  useEffect(() => {
-    if (user) {
-      refreshUser()
-    }
-  }, [user, refreshUser])
-
-  // Refresh user data when switching tabs to get latest status
-  useEffect(() => {
-    if (user && activeTab) {
-      refreshUser()
-    }
-  }, [activeTab, user, refreshUser])
-
   // Toggle dark mode class on body
   useEffect(() => {
     if (isDarkMode) {
@@ -69,28 +55,50 @@ function DashboardContent() {
 
   useEffect(() => {
     if (authInfo.loading) return
-    if (!authInfo.isLoggedIn) {
+    if (!('isLoggedIn' in authInfo) || !authInfo.isLoggedIn) {
       router.push('/')
     }
-  }, [authInfo, router])
+  }, [authInfo.loading, 'isLoggedIn' in authInfo ? authInfo.isLoggedIn : false, router])
 
   // Check admin status when user is logged in
   useEffect(() => {
+    let isMounted = true
+    
     const checkAdmin = async () => {
       if (!authInfo.loading && authInfo.isLoggedIn && 'user' in authInfo && authInfo.user?.email) {
         try {
-          const status = await checkAdminStatus(authInfo.user.email)
-          setAdminStatus(status)
-          setIsAdmin(status.isAdmin)
+          // Use a simple approach - check if the email is in a known admin list
+          // This avoids the internal API call issue
+          const adminEmails = [
+            'j.karthikeya2004@gmail.com',
+            'vishalengineer14@gmail.com'
+          ]
+          
+          const isAdminUser = adminEmails.includes(authInfo.user.email.toLowerCase())
+          
+          if (isMounted) {
+            setIsAdmin(isAdminUser)
+            setAdminStatus({
+              isAdmin: isAdminUser,
+              permissions: isAdminUser ? ['verify_professionals', 'manage_users', 'manage_posts', 'view_analytics'] : [],
+              email: authInfo.user.email
+            })
+          }
         } catch (error) {
-          console.error('Error checking admin status:', error)
-          setIsAdmin(false)
+          if (isMounted) {
+            console.error('Error checking admin status:', error)
+            setIsAdmin(false)
+          }
         }
       }
     }
 
     checkAdmin()
-  }, [authInfo])
+    
+    return () => {
+      isMounted = false
+    }
+  }, [authInfo.loading, 'isLoggedIn' in authInfo ? authInfo.isLoggedIn : false, 'user' in authInfo ? authInfo.user?.email : null])
 
   const displayName = (() => {
     if ('user' in authInfo && authInfo.user && typeof authInfo.user.email === 'string') {
@@ -210,6 +218,7 @@ function DashboardContent() {
           isSidebarCollapsed={isSidebarCollapsed}
           setIsSidebarCollapsed={setIsSidebarCollapsed}
           onOpenVerification={() => setShowVerificationPage(true)}
+          isAdmin={isAdmin}
         />
       )}
 
@@ -252,7 +261,7 @@ function DashboardContent() {
                 { id: 'chats', icon: MessageSquare, label: 'Chats' },
                 { id: 'profile', icon: User, label: 'Profile' },
                 ...(isProfessional ? [{ id: 'company', icon: Building, label: 'Company' }] : []),
-                { id: 'post-job', icon: PlusSquare, label: 'Post' },
+                ...(isProfessional ? [{ id: 'post-job', icon: PlusSquare, label: 'Post' }] : []),
                 ...(isProfessional ? [{ id: 'professional', icon: Shield, label: 'Dashboard' }] : []),
                 ...(isAdmin ? [{ id: 'admin', icon: Settings, label: 'Admin' }] : []),
               ].map((tab) => (
@@ -278,15 +287,17 @@ function DashboardContent() {
             <header className="hidden lg:block flex-shrink-0 pt-4">
               <div className="max-w-6xl mx-auto px-4 lg:px-8">
                 <div className="p-3 rounded-xl bg-primary/5 dark:bg-background-dark border border-primary/10 dark:border-primary/20">
-                  <div className="flex items-center gap-3">
-                    <div className="text-2xl">👋</div>
-                    <div>
-                      <h2 className="text-base font-bold text-text_primary-light dark:text-text_primary-dark">
-                        Welcome back, {displayName}
-                      </h2>
-                      <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                        Discover opportunities and connect with talent
-                      </p>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="text-2xl">👋</div>
+                      <div>
+                        <h2 className="text-base font-bold text-text_primary-light dark:text-text_primary-dark">
+                          Welcome back, {displayName}
+                        </h2>
+                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                          Discover opportunities and connect with talent
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>

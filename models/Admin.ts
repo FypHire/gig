@@ -23,7 +23,6 @@ const AdminSchema = new Schema<IAdmin>({
   timestamps: true
 })
 
-// Create indexes for better performance
-AdminSchema.index({ email: 1 })
+// Email index is already created by unique: true, no need for duplicate
 
 export default mongoose.models.Admin || mongoose.model<IAdmin>('Admin', AdminSchema)

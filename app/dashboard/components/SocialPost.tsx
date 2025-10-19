@@ -65,7 +65,9 @@ export default function SocialPost({ post }: SocialPostProps) {
         <div className="flex gap-3">
         {/* Avatar */}
         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-primary flex items-center justify-center flex-shrink-0">
-          <span className="text-base font-bold text-white">{post.author[0]}</span>
+          <span className="text-base font-bold text-white">
+            {post.author ? post.author[0].toUpperCase() : '?'}
+          </span>
         </div>
 
         {/* Content */}
@@ -73,10 +75,10 @@ export default function SocialPost({ post }: SocialPostProps) {
           {/* Header */}
           <div className="flex items-center gap-1.5 mb-1 flex-wrap">
             <span className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline">
-              {post.author}
+              {post.author || 'Unknown User'}
             </span>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-              @{post.username}
+              @{post.username || 'unknown'}
             </span>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">

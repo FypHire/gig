@@ -9,6 +9,7 @@ export default function JobPosting() {
   const { user, isProfessional, professionalDetails } = useUser()
   const [job, setJob] = useState({
     title: '',
+    company: '',
     type: 'Full-time' as 'Full-time' | 'Internship' | 'Freelance' | 'Contract',
     location: '',
     shortDescription: '',
@@ -94,12 +95,19 @@ export default function JobPosting() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!user) {
+      alert('Please log in to post jobs')
+      return
+    }
+    
     setIsSubmitting(true)
     
     try {
       // Create job post object matching our schema
-      const jobPost: Omit<JobPost, '_id' | 'postedBy' | 'createdAt' | 'applicants' | 'isActive'> = {
+      const jobPost = {
+        postedBy: user._id,
         title: job.title,
+        company: job.company,
         shortDescription: job.shortDescription,
         detailedDescription: job.description,
         jobType: job.type,
@@ -109,16 +117,33 @@ export default function JobPosting() {
         skillsRequired: job.skillsRequired
       }
       
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000))
+      // Use real API call
+      const response = await fetch('/api/jobs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(jobPost)
+      })
       
-      console.log('Posting job:', jobPost)
+      if (!response.ok) {
+        throw new Error('Failed to post job')
+      }
+      
+      const result = await response.json()
+      console.log('Job posted successfully:', result)
+      
+      // Trigger a custom event to refresh the job feed
+      const refreshEvent = new CustomEvent('jobPosted')
+      window.dispatchEvent(refreshEvent)
+      
       alert('Job posted successfully! It will appear in the feed shortly.')
       setIsSubmitting(false)
       
       // Reset form
       setJob({
         title: '',
+        company: '',
         type: 'Full-time',
         location: '',
         shortDescription: '',
@@ -163,7 +188,7 @@ export default function JobPosting() {
         
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Enhanced Job Form */}
-        <div className="bg-gradient-to-br from-surface-light to-surface-light/50 dark:from-surface-dark dark:to-surface-dark/50 rounded-2xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8">
+        <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl shadow-xl border border-border-light/20 dark:border-border-dark/20 p-8">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 bg-primary/10 rounded-lg">
               <FileText size={20} className="text-primary" />
@@ -182,6 +207,19 @@ export default function JobPosting() {
                 onChange={(e) => setJob({ ...job, title: e.target.value })}
                 className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark"
                 placeholder="e.g., Senior React Developer"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                Company Name *
+              </label>
+              <input
+                type="text"
+                value={job.company}
+                onChange={(e) => setJob({ ...job, company: e.target.value })}
+                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark"
+                placeholder="e.g., TechCorp Inc"
                 required
               />
             </div>
@@ -236,7 +274,7 @@ export default function JobPosting() {
               <textarea
                 value={job.shortDescription}
                 onChange={(e) => setJob({ ...job, shortDescription: e.target.value })}
-                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark resize-none"
+                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark resize-none scrollbar-hide"
                 rows={3}
                 placeholder="Brief, engaging description for the feed..."
                 required
@@ -249,7 +287,7 @@ export default function JobPosting() {
               <textarea
                 value={job.description}
                 onChange={(e) => setJob({ ...job, description: e.target.value })}
-                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark resize-none"
+                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark resize-none scrollbar-hide"
                 rows={6}
                 placeholder="Detailed job description, requirements, responsibilities..."
                 required
@@ -259,7 +297,7 @@ export default function JobPosting() {
         </div>
 
         {/* Enhanced Skills & Tags */}
-        <div className="bg-gradient-to-br from-surface-light to-surface-light/50 dark:from-surface-dark dark:to-surface-dark/50 rounded-2xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8">
+        <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl shadow-xl border border-border-light/20 dark:border-border-dark/20 p-8">
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 bg-accent/10 rounded-lg">
               <Users size={20} className="text-accent" />
@@ -375,7 +413,7 @@ export default function JobPosting() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-8 py-4 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary/80 disabled:opacity-50 disabled:cursor-not-allowed transition-all font-semibold flex items-center gap-3 shadow-lg hover:shadow-xl transform hover:scale-105 disabled:transform-none"
+            className="px-10 py-4 bg-gradient-to-r from-primary to-primary/90 text-black rounded-2xl hover:from-primary/90 hover:to-primary/80 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-semibold flex items-center gap-3 shadow-xl hover:shadow-2xl transform hover:scale-105 disabled:transform-none"
           >
             {isSubmitting ? (
               <>

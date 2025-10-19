@@ -9,6 +9,43 @@ export interface User {
   profilePicture?: string
   followers?: string[]
   following?: string[]
+  location?: string
+  website?: string
+  bannerImage?: string
+  bioVideoUrl?: string
+  skills?: string[]
+  projects?: Project[]
+  experience?: Experience[]
+  education?: Education[]
+  openSourceContributions?: OpenSourceContribution[]
+  likes?: string[]
+}
+
+export interface Project {
+  name: string
+  description: string
+  technologies: string
+  url: string
+}
+
+export interface Experience {
+  title: string
+  company: string
+  duration: string
+  description: string
+}
+
+export interface Education {
+  degree: string
+  school: string
+  year: string
+}
+
+export interface OpenSourceContribution {
+  name: string
+  description: string
+  stars: number
+  url: string
 }
 
 export interface ProfessionalDetails {
@@ -37,6 +74,10 @@ export interface JobPost {
   createdAt: string
   applicants?: string[]
   isActive: boolean
+  company?: string
+  hashtags?: string[]
+  matchPercentage?: number
+  commentsEnabled?: boolean
 }
 
 export interface SocialPost {

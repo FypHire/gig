@@ -5,6 +5,7 @@ import { Plus, Users, Eye, Edit, Trash2, Filter, Search, Calendar, MapPin, Dolla
 import { JobPost } from '../../types/user'
 import { jobApi, userApi, ApiError } from '../../utils/api'
 import { useUser } from '../../contexts/UserContext'
+import EditJobModal from './EditJobModal'
 
 export default function ProfessionalDashboard() {
   const { user } = useUser()
@@ -15,6 +16,8 @@ export default function ProfessionalDashboard() {
   const [jobPosts, setJobPosts] = useState<JobPost[]>([])
   const [loading, setLoading] = useState(true)
   const [applicants, setApplicants] = useState<any[]>([])
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+  const [editingJob, setEditingJob] = useState<JobPost | null>(null)
 
   // Load job posts on component mount
   useEffect(() => {
@@ -82,6 +85,43 @@ export default function ProfessionalDashboard() {
       day: 'numeric',
       year: 'numeric'
     })
+  }
+
+  const handleEditJob = (job: JobPost) => {
+    setEditingJob(job)
+    setIsEditModalOpen(true)
+  }
+
+  const handleDeleteJob = async (jobId: string) => {
+    if (!confirm('Are you sure you want to delete this job posting? This action cannot be undone.')) {
+      return
+    }
+
+    try {
+      const response = await fetch(`/api/jobs/${jobId}`, {
+        method: 'DELETE'
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to delete job')
+      }
+
+      // Remove the job from the local state
+      setJobPosts(jobPosts.filter(job => job._id !== jobId))
+      alert('Job deleted successfully!')
+    } catch (error) {
+      console.error('Error deleting job:', error)
+      alert('Failed to delete job. Please try again.')
+    }
+  }
+
+  const handleJobUpdated = (updatedJob: JobPost) => {
+    // Update the job in the local state
+    setJobPosts(jobPosts.map(job => 
+      job._id === updatedJob._id ? updatedJob : job
+    ))
+    setIsEditModalOpen(false)
+    setEditingJob(null)
   }
 
   if (loading) {
@@ -219,7 +259,7 @@ export default function ProfessionalDashboard() {
             {filteredJobs.map((job) => (
               <div
                 key={job._id}
-                className="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl p-6 hover:shadow-lg transition-shadow"
+                className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 border border-border-light/50 dark:border-border-dark/50 rounded-2xl p-6 hover:shadow-xl hover:border-primary/20 transition-all duration-300 hover:scale-[1.02] group"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
@@ -227,12 +267,12 @@ export default function ProfessionalDashboard() {
                       <h3 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark">
                         {job.title}
                       </h3>
-                      <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                      <span className={`px-3 py-1.5 text-xs font-semibold rounded-full border ${
                         job.isActive 
-                          ? 'bg-success/10 text-success' 
-                          : 'bg-text_secondary-light/10 text-text_secondary-light dark:text-text_secondary-dark'
+                          ? 'bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20' 
+                          : 'bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-500/20'
                       }`}>
-                        {job.isActive ? 'Active' : 'Inactive'}
+                        {job.isActive ? '✓ Active' : '○ Inactive'}
                       </span>
                     </div>
                     
@@ -263,11 +303,11 @@ export default function ProfessionalDashboard() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 mt-3">
+                    <div className="flex items-center gap-2 mt-4">
                       {job.tags.map((tag, index) => (
                         <span
                           key={index}
-                          className="px-2 py-1 bg-primary/10 text-primary text-xs rounded-md"
+                          className="px-3 py-1.5 bg-gradient-to-r from-primary/10 to-primary/20 text-primary text-xs font-medium rounded-full border border-primary/20 hover:from-primary/20 hover:to-primary/30 transition-all duration-200"
                         >
                           {tag}
                         </span>
@@ -284,15 +324,27 @@ export default function ProfessionalDashboard() {
                         {job.applicants?.length || 0} new
                       </p>
                     </div>
-                    <div className="flex gap-1">
-                      <button className="p-2 hover:bg-surface-light dark:hover:bg-surface-dark rounded-lg transition-colors">
-                        <Eye size={18} className="text-text_secondary-light dark:text-text_secondary-dark" />
+                    <div className="flex gap-2">
+                      <button 
+                        onClick={() => setSelectedJob(job)}
+                        className="p-2.5 hover:bg-primary/10 rounded-xl transition-all duration-200 hover:scale-105 group"
+                        title="View Details"
+                      >
+                        <Eye size={18} className="text-text_secondary-light dark:text-text_secondary-dark group-hover:text-primary transition-colors" />
                       </button>
-                      <button className="p-2 hover:bg-surface-light dark:hover:bg-surface-dark rounded-lg transition-colors">
-                        <Edit size={18} className="text-text_secondary-light dark:text-text_secondary-dark" />
+                      <button 
+                        onClick={() => handleEditJob(job)}
+                        className="p-2.5 hover:bg-accent/10 rounded-xl transition-all duration-200 hover:scale-105 group"
+                        title="Edit Job"
+                      >
+                        <Edit size={18} className="text-text_secondary-light dark:text-text_secondary-dark group-hover:text-accent transition-colors" />
                       </button>
-                      <button className="p-2 hover:bg-danger/10 rounded-lg transition-colors">
-                        <Trash2 size={18} className="text-danger" />
+                      <button 
+                        onClick={() => handleDeleteJob(job._id)}
+                        className="p-2.5 hover:bg-danger/10 rounded-xl transition-all duration-200 hover:scale-105 group"
+                        title="Delete Job"
+                      >
+                        <Trash2 size={18} className="text-text_secondary-light dark:text-text_secondary-dark group-hover:text-danger transition-colors" />
                       </button>
                     </div>
                   </div>
@@ -361,6 +413,17 @@ export default function ProfessionalDashboard() {
           </div>
         </div>
       )}
+
+      {/* Edit Job Modal */}
+      <EditJobModal
+        job={editingJob}
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false)
+          setEditingJob(null)
+        }}
+        onSave={handleJobUpdated}
+      />
     </div>
   )
 }

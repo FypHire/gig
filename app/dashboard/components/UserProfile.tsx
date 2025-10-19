@@ -1,15 +1,25 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Edit3, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Plus } from 'lucide-react'
 import SocialPost from './SocialPost'
 import JobCard from './JobCard'
 import EditProfileModal from './EditProfileModal'
 import PostModal from './PostModal'
+import { useUser } from '../../contexts/UserContext'
+import { postsApi, jobApi } from '../../utils/api'
 
 // Utility function to format time ago
-const timeAgo = (date: Date) => {
-  const seconds = Math.floor((new Date().getTime() - date.getTime()) / 1000)
+const timeAgo = (date: Date | string) => {
+  // Convert to Date object if it's a string
+  const dateObj = typeof date === 'string' ? new Date(date) : date
+  
+  // Check if the date is valid
+  if (isNaN(dateObj.getTime())) {
+    return 'Invalid date'
+  }
+  
+  const seconds = Math.floor((new Date().getTime() - dateObj.getTime()) / 1000)
   let interval = Math.floor(seconds / 31536000)
   if (interval > 1) return interval + " years ago"
   interval = Math.floor(seconds / 2592000)
@@ -24,200 +34,131 @@ const timeAgo = (date: Date) => {
 }
 
 export default function UserProfile() {
+  const { user } = useUser()
   const [activeTab, setActiveTab] = useState('posts')
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
   const [isVideoPlaying, setIsVideoPlaying] = useState(false)
+  const [userPosts, setUserPosts] = useState<any[]>([])
+  const [userApplications, setUserApplications] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const [profile, setProfile] = useState({
-    name: 'Alex Rivera',
-    username: 'alexrivera',
-    email: 'alex.rivera@example.com',
-    bio: 'Full-stack developer passionate about creating amazing user experiences. Building the future, one line of code at a time 🚀',
-    location: 'San Francisco, CA',
-    website: 'https://alexrivera.dev',
-    joinedDate: new Date('2023-01-15'),
+  // Load user data on component mount
+  useEffect(() => {
+    const loadUserData = async () => {
+      if (!user) return
+      
+      try {
+        setLoading(true)
+        
+        // Load user posts
+        const postsResponse = await postsApi.getPosts({ postedBy: user._id })
+        const transformedPosts = postsResponse.posts.map((post: any) => ({
+          id: post._id,
+          author: post.postedBy?.name || 'Unknown User',
+          username: post.postedBy?.email?.split('@')[0] || 'unknown',
+          content: post.content,
+          postType: post.postType,
+          commentsEnabled: post.commentsEnabled,
+          createdAt: new Date(post.createdAt),
+          likes: post.likes?.length || 0,
+          comments: post.comments?.length || 0,
+          image: post.images?.[0],
+          // Job-specific fields
+          title: post.title,
+          company: post.company,
+          location: post.location,
+          salary: post.salary,
+          type: post.type,
+          description: post.description
+        }))
+        setUserPosts(transformedPosts)
+        
+        // Load user applications (this would need a separate API endpoint)
+        // For now, we'll use empty array since applications aren't implemented yet
+        setUserApplications([])
+        
+      } catch (error) {
+        console.error('Error loading user data:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadUserData()
+  }, [user])
+
+  // Use real user data from context
+  const profile = user ? {
+    name: user.name || 'Unknown User',
+    username: user.email?.split('@')[0] || 'unknown',
+    email: user.email || '',
+    bio: user.bio || 'No bio available',
+    location: user.location || 'Location not specified',
+    website: user.website || '',
+    joinedDate: new Date(user.createdAt || Date.now()),
+    profilePicture: user.profilePicture || '',
+    bannerImage: user.bannerImage || '',
+    bioVideoUrl: user.bioVideoUrl || '',
+    skills: user.skills || [],
+    projects: user.projects || [],
+    experience: user.experience || [],
+    education: user.education || [],
+    openSourceContributions: user.openSourceContributions || [],
+    stats: {
+      following: user.following?.length || 0,
+      followers: user.followers?.length || 0,
+      posts: userPosts.length,
+      likes: user.likes?.length || 0
+    }
+  } : {
+    name: 'Loading...',
+    username: 'loading',
+    email: '',
+    bio: '',
+    location: '',
+    website: '',
+    joinedDate: new Date(),
     profilePicture: '',
     bannerImage: '',
     bioVideoUrl: '',
-    skills: ['React', 'TypeScript', 'Node.js', 'Python', 'AWS', 'Docker'],
-    projects: [
-      {
-        name: 'E-Commerce Platform',
-        description: 'A full-stack e-commerce solution built with React, Node.js, and MongoDB',
-        technologies: 'React, Node.js, MongoDB, Stripe',
-        url: 'https://github.com/alexrivera/ecommerce-platform'
-      },
-      {
-        name: 'Task Management App',
-        description: 'A collaborative task management application with real-time updates',
-        technologies: 'React, Socket.io, Express, PostgreSQL',
-        url: 'https://github.com/alexrivera/task-manager'
-      }
-    ],
-    experience: [
-      {
-        title: 'Senior Frontend Developer',
-        company: 'TechCorp',
-        duration: '2022 - Present',
-        description: 'Leading frontend development for enterprise applications'
-      }
-    ],
-    education: [
-      {
-        degree: 'Computer Science',
-        school: 'Stanford University',
-        year: '2020'
-      }
-    ],
-    openSourceContributions: [
-      {
-        name: 'React Router',
-        description: 'Added TypeScript support for new routing features',
-        stars: 245,
-        url: 'https://github.com/remix-run/react-router'
-      },
-      {
-        name: 'Next.js',
-        description: 'Performance optimizations for SSR',
-        stars: 89,
-        url: 'https://github.com/vercel/next.js'
-      }
-    ],
-    stats: {
-      following: 234,
-      followers: 1205,
-      posts: 89,
-      likes: 2341
-    }
-  })
+    skills: [],
+    projects: [],
+    experience: [],
+    education: [],
+    openSourceContributions: [],
+    stats: { following: 0, followers: 0, posts: 0, likes: 0 }
+  }
 
-  // Mock user activity data
-  const userPosts = [
-    {
-      id: 'user-post-1',
-      author: profile.name,
-      username: profile.username,
-      content: 'Just shipped a new feature using React 18 concurrent features! The performance improvements are incredible 🚀 #React #WebDev',
-      postType: 'post' as const,
-      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-      likes: 45,
-      comments: 12,
-    },
-    {
-      id: 'user-post-2',
-      author: profile.name,
-      username: profile.username,
-      content: 'We\'re expanding our team and looking for talented developers to join us!',
-      postType: 'job' as const,
-      title: 'Senior React Developer',
-      company: 'TechCorp',
-      location: 'San Francisco, CA (Remote OK)',
-      salary: '$120,000 - $150,000',
-      type: 'Full-time',
-      description: 'We are looking for a Senior React Developer to join our growing team. You will be responsible for building user-facing features and reusable components.',
-      createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-      likes: 23,
-      comments: 8,
-    }
-  ]
-
-  const userLikedPosts = [
-    {
-      id: 'liked-1',
-      author: 'Sarah Chen',
-      username: 'sarahchen',
-      content: 'The future of web development is here with WebAssembly and modern frameworks!',
-      postType: 'post' as const,
-      createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
-      likes: 156,
-      comments: 34,
-    }
-  ]
-
-  // Mock applications data
-  const userApplications = [
-    {
-      id: 'app-1',
-      jobTitle: 'Senior Frontend Developer',
-      company: 'TechCorp',
-      appliedDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-      status: 'interview_scheduled' as const,
-      currentStep: 2,
-      totalSteps: 4,
-      steps: [
-        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) },
-        { name: 'Application Reviewed', completed: true, date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) },
-        { name: 'Technical Interview', completed: false, date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), scheduled: true },
-        { name: 'Final Decision', completed: false, date: null }
-      ],
-      location: 'San Francisco, CA',
-      salary: '$120,000 - $150,000',
-      type: 'Full-time'
-    },
-    {
-      id: 'app-2',
-      jobTitle: 'React Developer',
-      company: 'StartupXYZ',
-      appliedDate: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
-      status: 'accepted' as const,
-      currentStep: 4,
-      totalSteps: 4,
-      steps: [
-        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000) },
-        { name: 'Phone Screening', completed: true, date: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) },
-        { name: 'Technical Interview', completed: true, date: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000) },
-        { name: 'Offer Extended', completed: true, date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) }
-      ],
-      location: 'Remote',
-      salary: '$90,000 - $110,000',
-      type: 'Full-time'
-    },
-    {
-      id: 'app-3',
-      jobTitle: 'Full Stack Engineer',
-      company: 'CloudTech',
-      appliedDate: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
-      status: 'rejected' as const,
-      currentStep: 2,
-      totalSteps: 4,
-      steps: [
-        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000) },
-        { name: 'Application Reviewed', completed: true, date: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000) },
-        { name: 'Not Selected', completed: true, date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000), rejected: true },
-        { name: 'Final Decision', completed: false, date: null }
-      ],
-      location: 'Austin, TX',
-      salary: '$100,000 - $130,000',
-      type: 'Full-time'
-    },
-    {
-      id: 'app-4',
-      jobTitle: 'Frontend Developer Intern',
-      company: 'DesignLab',
-      appliedDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-      status: 'under_review' as const,
-      currentStep: 1,
-      totalSteps: 3,
-      steps: [
-        { name: 'Application Submitted', completed: true, date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
-        { name: 'Under Review', completed: false, date: null, inProgress: true },
-        { name: 'Interview Process', completed: false, date: null }
-      ],
-      location: 'New York, NY',
-      salary: '$25/hour',
-      type: 'Internship'
-    }
-  ]
+  // User data is now loaded from API and stored in state
 
   const toggleVideo = () => {
     setIsVideoPlaying(!isVideoPlaying)
   }
 
-  const handleSaveProfile = (updatedProfile: any) => {
-    setProfile(updatedProfile)
-    // Here you would typically save to your backend
-    console.log('Saving profile:', updatedProfile)
+  const handleSaveProfile = async (updatedProfile: any) => {
+    if (!user) return
+    
+    try {
+      const response = await fetch(`/api/users/${user._id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updatedProfile)
+      })
+      
+      if (!response.ok) {
+        throw new Error('Failed to update profile')
+      }
+      
+      const result = await response.json()
+      console.log('Profile updated successfully:', result)
+      // The user context will be updated automatically
+    } catch (error) {
+      console.error('Error updating profile:', error)
+      alert('Failed to update profile. Please try again.')
+    }
   }
 
   const renderTabContent = () => {
@@ -310,7 +251,7 @@ export default function UserProfile() {
 
                   {/* Steps Timeline */}
                   <div className="space-y-2">
-                    {application.steps.map((step, index) => (
+                    {application.steps.map((step: any, index: number) => (
                       <div key={index} className="flex items-center gap-3">
                         <div className={`w-4 h-4 rounded-full flex items-center justify-center text-xs ${step.completed ?
                           (step as any).rejected ? 'bg-red-500 text-white' : 'bg-green-500 text-white' :
@@ -332,8 +273,8 @@ export default function UserProfile() {
                             </span>
                             {step.date && (
                               <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                                {(step as any).scheduled ? `Scheduled: ${step.date.toLocaleDateString()}` :
-                                  step.date.toLocaleDateString()}
+                                {(step as any).scheduled ? `Scheduled: ${new Date(step.date).toLocaleDateString()}` :
+                                  new Date(step.date).toLocaleDateString()}
                               </span>
                             )}
                           </div>
@@ -353,7 +294,7 @@ export default function UserProfile() {
                       </span>
                     </div>
                     <p className="text-sm text-blue-700 dark:text-blue-400 mt-1">
-                      Technical Interview scheduled for {application.steps.find(s => s.scheduled)?.date?.toLocaleDateString()}
+                      Technical Interview scheduled for {application.steps.find((s: any) => s.scheduled)?.date ? new Date(application.steps.find((s: any) => s.scheduled)?.date).toLocaleDateString() : 'TBD'}
                     </p>
                   </div>
                 )}
@@ -405,7 +346,7 @@ export default function UserProfile() {
             <div>
               <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark mb-4">Skills & Expertise</h3>
               <div className="flex flex-wrap gap-3">
-                {profile.skills.map((skill, index) => (
+                {profile.skills.map((skill: string, index: number) => (
                   <span 
                     key={skill} 
                     className="px-3 py-2 bg-gradient-to-r from-primary/20 to-primary/10 text-primary text-sm font-semibold rounded-full border border-primary/20 hover:from-primary/30 hover:to-primary/20 hover:scale-105 transition-all duration-300 cursor-pointer shadow-sm hover:shadow-md"
@@ -468,7 +409,7 @@ export default function UserProfile() {
                 Professional Experience
               </h3>
               <div className="space-y-4">
-                {profile.experience.map((exp, index) => (
+                {profile.experience.map((exp: any, index: number) => (
                   <div key={index} className="p-6 bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-lg transition-all duration-300 group">
                     <div className="flex items-start gap-4">
                       <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-accent/20 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
@@ -504,7 +445,7 @@ export default function UserProfile() {
                 Education
               </h3>
               <div className="space-y-4">
-                {profile.education.map((edu, index) => (
+                {profile.education.map((edu: any, index: number) => (
                   <div key={index} className="p-6 bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-lg transition-all duration-300 group">
                     <div className="flex items-start gap-4">
                       <div className="w-12 h-12 bg-gradient-to-br from-accent/20 to-accent/10 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
@@ -539,7 +480,7 @@ export default function UserProfile() {
                 Open Source Contributions
               </h3>
               <div className="space-y-4">
-                {profile.openSourceContributions.map((contrib, index) => (
+                {profile.openSourceContributions.map((contrib: any, index: number) => (
                   <div key={index} className="p-6 bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-lg transition-all duration-300 group">
                     <div className="flex items-start gap-4">
                       <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-accent/20 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
@@ -778,17 +719,36 @@ export default function UserProfile() {
       <PostModal
         isOpen={isPostModalOpen}
         onClose={() => setIsPostModalOpen(false)}
-        onPost={(newPost) => {
-          // Add the new post to the user's posts
-          setProfile(prev => ({
-            ...prev,
-            stats: {
-              ...prev.stats,
-              posts: prev.stats.posts + 1
+        onPost={async (newPost) => {
+          try {
+            const response = await postsApi.createPost({
+              postedBy: user?._id,
+              content: newPost.content,
+              postType: newPost.postType,
+              commentsEnabled: newPost.commentsEnabled,
+              type: 'social'
+            })
+            
+            // Add the new post to the user's posts
+            const transformedNewPost = {
+              id: response.post._id,
+              author: response.post.postedBy?.name || 'Unknown User',
+              username: response.post.postedBy?.email?.split('@')[0] || 'unknown',
+              content: response.post.content,
+              postType: response.post.postType,
+              commentsEnabled: response.post.commentsEnabled,
+              createdAt: new Date(response.post.createdAt),
+              likes: response.post.likes?.length || 0,
+              comments: response.post.comments?.length || 0,
+              image: response.post.images?.[0]
             }
-          }))
-          // You would typically add the post to the posts array here
-          console.log('New post created:', newPost)
+            
+            setUserPosts([transformedNewPost, ...userPosts])
+            console.log('New post created:', response)
+          } catch (error) {
+            console.error('Error creating post:', error)
+            alert('Failed to create post. Please try again.')
+          }
         }}
       />
     </div>

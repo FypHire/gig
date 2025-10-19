@@ -1,5 +1,13 @@
-export const timeAgo = (date: Date) => {
-    const seconds = Math.floor((new Date().getTime() - date.getTime()) / 1000)
+export const timeAgo = (date: Date | string) => {
+    // Convert to Date object if it's a string
+    const dateObj = typeof date === 'string' ? new Date(date) : date
+    
+    // Check if the date is valid
+    if (isNaN(dateObj.getTime())) {
+        return 'Invalid date'
+    }
+    
+    const seconds = Math.floor((new Date().getTime() - dateObj.getTime()) / 1000)
     let interval = Math.floor(seconds / 31536000)
     if (interval > 1) return interval + " years ago"
     interval = Math.floor(seconds / 2592000)

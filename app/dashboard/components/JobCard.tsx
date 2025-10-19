@@ -62,7 +62,9 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
         <div className="flex gap-3">
         {/* Avatar */}
         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0">
-          <span className="text-base font-bold text-white">{job.company[0]}</span>
+          <span className="text-base font-bold text-white">
+            {job.company ? job.company[0].toUpperCase() : 'J'}
+          </span>
         </div>
 
         {/* Content */}
@@ -70,10 +72,10 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
           {/* Header */}
           <div className="flex items-center gap-1.5 mb-1 flex-wrap">
             <span className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline">
-              {job.company}
+              {job.company || 'Company Name'}
             </span>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-              @{job.company.toLowerCase().replace(/\s+/g, '')}
+              @{job.company ? job.company.toLowerCase().replace(/\s+/g, '') : 'company'}
             </span>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">

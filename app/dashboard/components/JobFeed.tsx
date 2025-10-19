@@ -72,6 +72,16 @@ export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
     loadData()
   }, [])
 
+  // Listen for job posted events to refresh the feed
+  useEffect(() => {
+    const handleJobPosted = () => {
+      handleRefresh()
+    }
+
+    window.addEventListener('jobPosted', handleJobPosted)
+    return () => window.removeEventListener('jobPosted', handleJobPosted)
+  }, [])
+
   const handleCreatePost = async (content: string, postType: 'post' | 'job' | 'gig' = 'post', commentsEnabled: boolean = true) => {
     if (!user) {
       toast?.('Please log in to create posts', 'error')

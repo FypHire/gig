@@ -20,15 +20,22 @@ export async function PUT(
       )
     }
     
+    const updateData: any = {
+      'professionalDetails.status': status,
+      'professionalDetails.reviewedAt': new Date().toISOString(),
+      ...(reviewedBy && { 'professionalDetails.reviewedBy': reviewedBy })
+    }
+    
+    // If approved, also set isProfessional to true
+    if (status === 'approved') {
+      updateData.isProfessional = true
+    }
+    
     const user = await User.findByIdAndUpdate(
       params.id,
-      {
-        'professionalDetails.status': status,
-        'professionalDetails.reviewedAt': new Date().toISOString(),
-        ...(reviewedBy && { 'professionalDetails.reviewedBy': reviewedBy })
-      },
+      updateData,
       { new: true, runValidators: true }
-    ).select('name email professionalDetails')
+    ).select('name email professionalDetails isProfessional')
     
     if (!user) {
       return NextResponse.json(

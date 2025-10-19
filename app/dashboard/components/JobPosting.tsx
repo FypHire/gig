@@ -135,57 +135,64 @@ export default function JobPosting() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-3 sm:p-4 md:p-6">
-      {/* Compact Header */}
-      <div className="mb-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <Briefcase size={20} className="text-primary" />
+    <div className="max-w-6xl mx-auto p-4 sm:p-6">
+      {/* Enhanced Header */}
+      <div className="mb-8">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-4">
+            <div className="p-4 bg-gradient-to-br from-primary/10 to-primary/20 rounded-2xl border border-primary/20">
+              <Briefcase size={28} className="text-primary" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark">Post Job</h1>
+              <h1 className="text-3xl font-bold text-text_primary-light dark:text-text_primary-dark">Post Job</h1>
               {professionalDetails && (
-                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                <p className="text-text_secondary-light dark:text-text_secondary-dark mt-1">
                   {professionalDetails.designation} at {professionalDetails.companyName}
                 </p>
               )}
             </div>
           </div>
           {professionalDetails && (
-            <div className="flex items-center gap-1 text-xs text-accent">
-              <CheckCircle size={14} />
-              Verified
+            <div className="flex items-center gap-2 px-3 py-2 bg-green-500/10 rounded-full border border-green-500/20">
+              <CheckCircle size={16} className="text-green-500" />
+              <span className="text-sm font-medium text-green-500">Verified</span>
             </div>
           )}
         </div>
       </div>
         
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Compact Job Form */}
-        <div className="bg-surface-light dark:bg-surface-dark rounded-xl border border-border-light/50 dark:border-border-dark/50 p-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+      <form onSubmit={handleSubmit} className="space-y-8">
+        {/* Enhanced Job Form */}
+        <div className="bg-gradient-to-br from-surface-light to-surface-light/50 dark:from-surface-dark dark:to-surface-dark/50 rounded-2xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <FileText size={20} className="text-primary" />
+            </div>
+            <h2 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark">Job Details</h2>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div>
-              <label className="block text-xs font-medium text-text_primary-light dark:text-text_primary-dark mb-1">
+              <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
                 Job Title *
               </label>
               <input
                 type="text"
                 value={job.title}
                 onChange={(e) => setJob({ ...job, title: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
+                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark"
                 placeholder="e.g., Senior React Developer"
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-text_primary-light dark:text-text_primary-dark mb-1">
+              <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
                 Job Type *
               </label>
               <select
                 value={job.type}
                 onChange={(e) => setJob({ ...job, type: e.target.value as 'Full-time' | 'Internship' | 'Freelance' | 'Contract' })}
-                className="w-full px-3 py-2 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
+                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark"
                 required
               >
                 {jobTypes.map((type) => (
@@ -194,56 +201,56 @@ export default function JobPosting() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-text_primary-light dark:text-text_primary-dark mb-1">
+              <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
                 Location *
               </label>
               <input
                 type="text"
                 value={job.location}
                 onChange={(e) => setJob({ ...job, location: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
+                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark"
                 placeholder="e.g., Remote, San Francisco"
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-text_primary-light dark:text-text_primary-dark mb-1">
+              <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
                 Salary (Optional)
               </label>
               <input
                 type="text"
                 value={job.salary}
                 onChange={(e) => setJob({ ...job, salary: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
+                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark"
                 placeholder="e.g., $80k - $120k"
               />
             </div>
           </div>
 
           {/* Description */}
-          <div className="space-y-3">
+          <div className="space-y-6">
             <div>
-              <label className="block text-xs font-medium text-text_primary-light dark:text-text_primary-dark mb-1">
+              <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
                 Short Description (for feed) *
               </label>
               <textarea
                 value={job.shortDescription}
                 onChange={(e) => setJob({ ...job, shortDescription: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark resize-none"
-                rows={2}
+                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark resize-none"
+                rows={3}
                 placeholder="Brief, engaging description for the feed..."
                 required
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-text_primary-light dark:text-text_primary-dark mb-1">
+              <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
                 Full Description *
               </label>
               <textarea
                 value={job.description}
                 onChange={(e) => setJob({ ...job, description: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark resize-none"
-                rows={4}
+                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark resize-none"
+                rows={6}
                 placeholder="Detailed job description, requirements, responsibilities..."
                 required
               />
@@ -251,49 +258,61 @@ export default function JobPosting() {
           </div>
         </div>
 
-        {/* Skills & Tags */}
-        <div className="bg-surface-light dark:bg-surface-dark rounded-xl border border-border-light/50 dark:border-border-dark/50 p-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Enhanced Skills & Tags */}
+        <div className="bg-gradient-to-br from-surface-light to-surface-light/50 dark:from-surface-dark dark:to-surface-dark/50 rounded-2xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-accent/10 rounded-lg">
+              <Users size={20} className="text-accent" />
+            </div>
+            <h2 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark">Skills & Tags</h2>
+          </div>
+          
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Skills */}
             <div>
-              <label className="block text-xs font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+              <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-3">
                 Required Skills
               </label>
-              <div className="flex gap-2 mb-2">
+              <div className="flex gap-3 mb-4">
                 <input
                   type="text"
                   value={newSkill}
                   onChange={(e) => setNewSkill(e.target.value)}
-                  className="flex-1 px-2 py-1 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded focus:outline-none focus:ring-1 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
+                  className="flex-1 px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark"
                   placeholder="Add skill"
                   onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
                 />
-                <button type="button" onClick={addSkill} className="px-3 py-1 bg-primary text-black text-sm rounded hover:bg-primary/90">
+                <button type="button" onClick={addSkill} className="px-6 py-3 bg-primary text-black text-sm font-medium rounded-xl hover:bg-primary/90 transition-all shadow-sm">
                   Add
                 </button>
               </div>
-              <div className="flex flex-wrap gap-1 mb-2">
-                {commonSkills.slice(0, 6).map((skill) => (
-                  <button
-                    key={skill}
-                    type="button"
-                    onClick={() => {
-                      if (!job.skillsRequired.includes(skill)) {
-                        setJob({ ...job, skillsRequired: [...job.skillsRequired, skill] })
-                      }
-                    }}
-                    disabled={job.skillsRequired.includes(skill)}
-                    className="text-xs px-2 py-0.5 bg-background-light dark:bg-background-dark text-text_secondary-light dark:text-text_secondary-dark rounded border hover:bg-primary/10 disabled:opacity-50"
-                  >
-                    +{skill}
-                  </button>
-                ))}
+              
+              <div className="mb-4">
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">Quick add:</p>
+                <div className="flex flex-wrap gap-2">
+                  {commonSkills.slice(0, 6).map((skill) => (
+                    <button
+                      key={skill}
+                      type="button"
+                      onClick={() => {
+                        if (!job.skillsRequired.includes(skill)) {
+                          setJob({ ...job, skillsRequired: [...job.skillsRequired, skill] })
+                        }
+                      }}
+                      disabled={job.skillsRequired.includes(skill)}
+                      className="text-xs px-3 py-1.5 bg-background-light dark:bg-background-dark text-text_secondary-light dark:text-text_secondary-dark rounded-lg border border-border-light dark:border-border-dark hover:bg-primary/10 hover:border-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    >
+                      +{skill}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-1">
+              
+              <div className="flex flex-wrap gap-2">
                 {job.skillsRequired.map((skill) => (
-                  <span key={skill} className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span key={skill} className="bg-gradient-to-r from-primary/10 to-primary/20 text-primary text-sm px-3 py-1.5 rounded-full flex items-center gap-2 border border-primary/20">
                     {skill}
-                    <button type="button" onClick={() => removeSkill(skill)} className="hover:text-primary/70">×</button>
+                    <button type="button" onClick={() => removeSkill(skill)} className="hover:text-primary/70 text-lg leading-none">×</button>
                   </span>
                 ))}
               </div>
@@ -301,44 +320,49 @@ export default function JobPosting() {
 
             {/* Hashtags */}
             <div>
-              <label className="block text-xs font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+              <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-3">
                 Hashtags
               </label>
-              <div className="flex gap-2 mb-2">
+              <div className="flex gap-3 mb-4">
                 <input
                   type="text"
                   value={newHashtag}
                   onChange={(e) => setNewHashtag(e.target.value)}
-                  className="flex-1 px-2 py-1 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded focus:outline-none focus:ring-1 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
+                  className="flex-1 px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark"
                   placeholder="Add hashtag"
                   onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addHashtag())}
                 />
-                <button type="button" onClick={addHashtag} className="px-3 py-1 bg-accent text-black text-sm rounded hover:bg-accent/90">
+                <button type="button" onClick={addHashtag} className="px-6 py-3 bg-accent text-black text-sm font-medium rounded-xl hover:bg-accent/90 transition-all shadow-sm">
                   Add
                 </button>
               </div>
-              <div className="flex flex-wrap gap-1 mb-2">
-                {commonHashtags.slice(0, 6).map((hashtag) => (
-                  <button
-                    key={hashtag}
-                    type="button"
-                    onClick={() => {
-                      if (!job.hashtags.includes(hashtag)) {
-                        setJob({ ...job, hashtags: [...job.hashtags, hashtag] })
-                      }
-                    }}
-                    disabled={job.hashtags.includes(hashtag)}
-                    className="text-xs px-2 py-0.5 bg-background-light dark:bg-background-dark text-text_secondary-light dark:text-text_secondary-dark rounded border hover:bg-accent/10 disabled:opacity-50"
-                  >
-                    +{hashtag}
-                  </button>
-                ))}
+              
+              <div className="mb-4">
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">Quick add:</p>
+                <div className="flex flex-wrap gap-2">
+                  {commonHashtags.slice(0, 6).map((hashtag) => (
+                    <button
+                      key={hashtag}
+                      type="button"
+                      onClick={() => {
+                        if (!job.hashtags.includes(hashtag)) {
+                          setJob({ ...job, hashtags: [...job.hashtags, hashtag] })
+                        }
+                      }}
+                      disabled={job.hashtags.includes(hashtag)}
+                      className="text-xs px-3 py-1.5 bg-background-light dark:bg-background-dark text-text_secondary-light dark:text-text_secondary-dark rounded-lg border border-border-light dark:border-border-dark hover:bg-accent/10 hover:border-accent/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    >
+                      +{hashtag}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-1">
+              
+              <div className="flex flex-wrap gap-2">
                 {job.hashtags.map((hashtag) => (
-                  <span key={hashtag} className="bg-accent/10 text-accent text-xs px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span key={hashtag} className="bg-gradient-to-r from-accent/10 to-accent/20 text-accent text-sm px-3 py-1.5 rounded-full flex items-center gap-2 border border-accent/20">
                     {hashtag}
-                    <button type="button" onClick={() => removeHashtag(hashtag)} className="hover:text-accent/70">×</button>
+                    <button type="button" onClick={() => removeHashtag(hashtag)} className="hover:text-accent/70 text-lg leading-none">×</button>
                   </span>
                 ))}
               </div>
@@ -346,21 +370,21 @@ export default function JobPosting() {
           </div>
         </div>
 
-        {/* Submit Button */}
+        {/* Enhanced Submit Button */}
         <div className="flex justify-end">
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-6 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium flex items-center gap-2"
+            className="px-8 py-4 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary/80 disabled:opacity-50 disabled:cursor-not-allowed transition-all font-semibold flex items-center gap-3 shadow-lg hover:shadow-xl transform hover:scale-105 disabled:transform-none"
           >
             {isSubmitting ? (
               <>
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-black"></div>
-                Posting...
+                <div className="animate-spin rounded-full h-5 w-5 border-2 border-black/20 border-t-black"></div>
+                Posting Job...
               </>
             ) : (
               <>
-                <Briefcase size={16} />
+                <Briefcase size={20} />
                 Post Job
               </>
             )}

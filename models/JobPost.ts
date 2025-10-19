@@ -2,7 +2,7 @@ import mongoose, { Schema, Document } from 'mongoose'
 
 export interface IJobPost extends Document {
   _id: string
-  postedBy: string
+  postedBy: mongoose.Types.ObjectId
   title: string
   shortDescription: string
   detailedDescription: string
@@ -12,7 +12,7 @@ export interface IJobPost extends Document {
   location?: string
   skillsRequired?: string[]
   createdAt: string
-  applicants?: string[]
+  applicants?: mongoose.Types.ObjectId[]
   isActive: boolean
   company?: string
   hashtags?: string[]

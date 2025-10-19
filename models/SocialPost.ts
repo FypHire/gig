@@ -2,21 +2,21 @@ import mongoose, { Schema, Document } from 'mongoose'
 
 export interface IComment extends Document {
   _id: string
-  postedBy: string
+  postedBy: mongoose.Types.ObjectId
   content: string
   createdAt: string
-  likes: string[]
+  likes: mongoose.Types.ObjectId[]
 }
 
 export interface ISocialPost extends Document {
   _id: string
-  postedBy: string
+  postedBy: mongoose.Types.ObjectId
   content: string
   images?: string[]
   hashtags?: string[]
-  likes: string[]
+  likes: mongoose.Types.ObjectId[]
   comments: IComment[]
-  reposts: string[]
+  reposts: mongoose.Types.ObjectId[]
   createdAt: string
   type: 'social' | 'job'
   postType?: 'post' | 'job' | 'gig'

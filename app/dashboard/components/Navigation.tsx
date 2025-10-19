@@ -20,6 +20,7 @@ interface NavigationProps {
   isSidebarCollapsed: boolean
   setIsSidebarCollapsed: (collapsed: boolean) => void
   onOpenVerification: () => void
+  isAdmin?: boolean
 }
 
 // Icon mapping utility
@@ -40,11 +41,8 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
   return <IconComponent size={20} className={className} />
 }
 
-export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, onOpenVerification }: NavigationProps) {
+export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, onOpenVerification, isAdmin = false }: NavigationProps) {
   const { user, isProfessional, switchToProfessional, switchToUser } = useUser()
-
-  // Simple admin check - in production, this would come from your backend
-  const isAdmin = userEmail === 'admin@fyphire.com' || userEmail === 'j.karthikeya2004@gmail.com'
 
   // Listen for custom event to open verification form
   React.useEffect(() => {
@@ -64,7 +62,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
     { id: 'chats', label: 'Chats', icon: 'chats' },
     { id: 'profile', label: 'My Profile', icon: 'profile' },
     ...(isProfessional ? [{ id: 'company', label: 'Company', icon: 'company' }] : []),
-    { id: 'post-job', label: 'Post Job', icon: 'post-job' },
+    ...(isProfessional ? [{ id: 'post-job', label: 'Post Job', icon: 'post-job' }] : []),
     ...(isProfessional ? [{ id: 'professional', label: 'Dashboard', icon: 'professional' }] : []),
     ...(isAdmin ? [{ id: 'admin', label: 'Admin Panel', icon: 'admin' }] : []),
   ]
@@ -167,6 +165,19 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
           <div className="flex flex-col min-w-0">
             <span className="text-sm font-semibold text-text_primary-light dark:text-text_primary-dark truncate">{displayName}</span>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark truncate">{userEmail}</span>
+            {user?.professionalDetails?.status && (
+              <span className={`text-xs font-medium truncate ${
+                user.professionalDetails.status === 'approved' 
+                  ? 'text-green-500' 
+                  : user.professionalDetails.status === 'pending'
+                  ? 'text-yellow-500'
+                  : 'text-red-500'
+              }`}>
+                {user.professionalDetails.status === 'approved' && '✓ Professional Verified'}
+                {user.professionalDetails.status === 'pending' && '⏳ Verification Pending'}
+                {user.professionalDetails.status === 'rejected' && '✗ Verification Rejected'}
+              </span>
+            )}
           </div>
         </div>
 
@@ -183,11 +194,29 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
               </button>
             ) : (
               <button
-                onClick={onOpenVerification}
-                className="w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
+                onClick={() => {
+                  // Check if user already has approved professional details
+                  if (user?.professionalDetails?.status === 'approved') {
+                    // Directly switch to professional account
+                    switchToProfessional()
+                  } else {
+                    // Show verification form
+                    onOpenVerification()
+                  }
+                }}
+                className={`w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium transition-colors shadow-sm ${
+                  user?.professionalDetails?.status === 'approved'
+                    ? 'bg-green-500 text-white hover:bg-green-600'
+                    : 'bg-primary text-black hover:bg-primary/90'
+                }`}
               >
                 <Shield size={18} />
-                <span>Switch to Professional</span>
+                <span>
+                  {user?.professionalDetails?.status === 'approved' 
+                    ? 'Switch to Professional (Verified)' 
+                    : 'Switch to Professional'
+                  }
+                </span>
               </button>
             )}
           </div>

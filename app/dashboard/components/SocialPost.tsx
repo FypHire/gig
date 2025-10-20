@@ -3,7 +3,9 @@
 import React, { useState } from 'react'
 import { Heart, MessageCircle, Share2, Bookmark } from 'lucide-react'
 import { timeAgo } from '../../utils/dateUtils'
-// import PostModal from './PostModal' // This is a different PostModal for viewing posts
+import { useUser } from '../../contexts/UserContext'
+import CommentsModal from './CommentsModal'
+import ShareModal from './ShareModal'
 
 interface SocialPostProps {
   post: {
@@ -28,34 +30,71 @@ interface SocialPostProps {
 }
 
 export default function SocialPost({ post }: SocialPostProps) {
+  const { user } = useUser()
   const [isLiked, setIsLiked] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
   const [likeCount, setLikeCount] = useState(post.likes)
-  // const [showModal, setShowModal] = useState(false)
+  const [showComments, setShowComments] = useState(false)
+  const [showShare, setShowShare] = useState(false)
   const commentsEnabled = post.commentsEnabled !== false // Default to true
 
-  const handleLike = (e: React.MouseEvent) => {
+  // 🔄 BACKEND: Like functionality
+  // API Endpoint: POST /api/posts/[postId]/like
+  // Request body: { userId: string }
+  // Response: { likes: string[], likeCount: number }
+  const handleLike = async (e: React.MouseEvent) => {
     e.stopPropagation()
-    setIsLiked(!isLiked)
-    setLikeCount(prev => isLiked ? prev - 1 : prev + 1)
+    if (!user) return
+    
+    try {
+      // const response = await fetch(`/api/posts/${post.id}/like`, {
+      //   method: 'POST',
+      //   headers: { 'Content-Type': 'application/json' },
+      //   body: JSON.stringify({ userId: user._id })
+      // })
+      // const data = await response.json()
+      // setIsLiked(data.likes.includes(user._id))
+      // setLikeCount(data.likeCount)
+      
+      setIsLiked(!isLiked)
+      setLikeCount(prev => isLiked ? prev - 1 : prev + 1)
+    } catch (error) {
+      console.error('Failed to like post:', error)
+    }
   }
 
-  const handleSave = (e: React.MouseEvent) => {
+  // 🔄 BACKEND: Save functionality
+  // API Endpoint: POST /api/users/[userId]/saved
+  // Request body: { postId: string, postType: 'post' }
+  // Response: { saved: boolean }
+  const handleSave = async (e: React.MouseEvent) => {
     e.stopPropagation()
-    setIsSaved(!isSaved)
+    if (!user) return
+    
+    try {
+      // const response = await fetch(`/api/users/${user._id}/saved`, {
+      //   method: 'POST',
+      //   headers: { 'Content-Type': 'application/json' },
+      //   body: JSON.stringify({ postId: post.id, postType: 'post' })
+      // })
+      // const data = await response.json()
+      // setIsSaved(data.saved)
+      
+      setIsSaved(!isSaved)
+    } catch (error) {
+      console.error('Failed to save post:', error)
+    }
   }
 
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation()
-    const postUrl = `${window.location.origin}/posts/${post.id}`
-    navigator.clipboard.writeText(postUrl)
+    setShowShare(true)
   }
 
   const handleComment = (e: React.MouseEvent) => {
     e.stopPropagation()
     if (commentsEnabled) {
-      // TODO: Open comments modal or navigate to post details
-      console.log('Open comments for post:', post.id)
+      setShowComments(true)
     }
   }
 
@@ -89,8 +128,8 @@ export default function SocialPost({ post }: SocialPostProps) {
                 <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                   post.postType === 'job' 
-                    ? 'bg-accent/20 text-accent' 
-                    : 'bg-gradient-to-r from-primary/20 to-accent/20 text-primary'
+                    ? 'bg-blue-100 dark:bg-accent-dark/20 text-blue-700 dark:text-accent-dark' 
+                    : 'bg-purple-100 dark:bg-primary/20 text-purple-700 dark:text-primary'
                 }`}>
                   {post.postType === 'job' ? '💼 Job' : '⚡ Gig'}
                 </span>
@@ -107,7 +146,7 @@ export default function SocialPost({ post }: SocialPostProps) {
 
           {/* Job Post Details */}
           {post.postType === 'job' && (post.title || post.company) && (
-            <div className="mb-3 p-4 bg-gradient-to-r from-accent/10 to-accent/5 rounded-xl border border-accent/20">
+            <div className="mb-3 p-4 bg-gradient-to-r from-blue-50 to-blue-50/50 dark:from-accent-dark/10 dark:to-accent-dark/5 rounded-xl border border-blue-200 dark:border-accent-dark/20">
               <div className="space-y-2">
                 {post.title && (
                   <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark">
@@ -115,7 +154,7 @@ export default function SocialPost({ post }: SocialPostProps) {
                   </h3>
                 )}
                 {post.company && (
-                  <p className="text-sm font-semibold text-accent">
+                  <p className="text-sm font-semibold text-blue-700 dark:text-accent-dark">
                     {post.company}
                   </p>
                 )}
@@ -188,7 +227,7 @@ export default function SocialPost({ post }: SocialPostProps) {
 
               <button
                 onClick={handleShare}
-                className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-accent transition-colors group p-1.5 hover:bg-accent/10 rounded-full"
+                className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors group p-1.5 hover:bg-blue-100 dark:hover:bg-accent-dark/10 rounded-full"
               >
                 <Share2 
                   size={16} 
@@ -199,7 +238,7 @@ export default function SocialPost({ post }: SocialPostProps) {
               <button
                 onClick={handleSave}
                 className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${
-                  isSaved ? 'text-accent hover:bg-accent/10' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-accent hover:bg-accent/10'
+                  isSaved ? 'text-blue-600 dark:text-accent-dark hover:bg-blue-100 dark:hover:bg-accent-dark/10' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark hover:bg-blue-100 dark:hover:bg-accent-dark/10'
                 }`}
               >
                 <Bookmark 
@@ -211,15 +250,32 @@ export default function SocialPost({ post }: SocialPostProps) {
 
             {/* Apply Button for Job Posts */}
             {post.postType === 'job' && (
-              <button className="px-4 py-2 bg-gradient-to-r from-accent to-accent/90 text-black rounded-lg hover:from-accent/90 hover:to-accent transition-all duration-200 font-semibold text-sm shadow-md hover:shadow-lg hover:scale-105">
+              <button className="px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 dark:from-accent-dark dark:to-accent-dark/90 text-white dark:text-black rounded-lg hover:from-blue-700 hover:to-blue-800 dark:hover:from-accent-dark/90 dark:hover:to-accent-dark transition-all duration-200 font-semibold text-sm shadow-md hover:shadow-lg hover:scale-105">
                 Apply Now
               </button>
             )}
           </div>
         </div>
+        </div>
       </div>
-    </div>
 
+      {/* Comments Modal */}
+      <CommentsModal
+        isOpen={showComments}
+        onClose={() => setShowComments(false)}
+        postId={post.id}
+        postType="post"
+        commentsEnabled={commentsEnabled}
+      />
+
+      {/* Share Modal */}
+      <ShareModal
+        isOpen={showShare}
+        onClose={() => setShowShare(false)}
+        postId={post.id}
+        postType="post"
+        title={post.content.substring(0, 100)}
+      />
     </>
   )
 }

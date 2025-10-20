@@ -240,7 +240,7 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="space-y-4">
               <div className="flex items-center gap-3">
-                <MapPin className="text-accent" size={20} />
+                <MapPin className="text-blue-600 dark:text-accent-dark" size={20} />
                 <div>
                   <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">Location</p>
                   <p className="font-medium text-text_primary-light dark:text-text_primary-dark">
@@ -250,7 +250,7 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
               </div>
 
               <div className="flex items-center gap-3">
-                <Briefcase className="text-accent" size={20} />
+                <Briefcase className="text-blue-600 dark:text-accent-dark" size={20} />
                 <div>
                   <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">Job Type</p>
                   <p className="font-medium text-text_primary-light dark:text-text_primary-dark">
@@ -263,7 +263,7 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
             <div className="space-y-4">
               {job.salary && (
                 <div className="flex items-center gap-3">
-                  <DollarSign className="text-accent" size={20} />
+                  <DollarSign className="text-green-600 dark:text-accent-dark" size={20} />
                   <div>
                     <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">Salary</p>
                     <p className="font-medium text-text_primary-light dark:text-text_primary-dark">
@@ -274,7 +274,7 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
               )}
 
               <div className="flex items-center gap-3">
-                <Clock className="text-accent" size={20} />
+                <Clock className="text-blue-600 dark:text-accent-dark" size={20} />
                 <div>
                   <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">Posted</p>
                   <p className="font-medium text-text_primary-light dark:text-text_primary-dark">
@@ -309,23 +309,23 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                     <h4 className="font-medium text-text_primary-light dark:text-text_primary-dark">Key Responsibilities:</h4>
                     <ul className="space-y-1 ml-4">
                       <li className="flex items-start gap-2 text-text_secondary-light dark:text-text_secondary-dark">
-                        <span className="text-accent mt-1">•</span>
+                        <span className="text-blue-600 dark:text-accent-dark mt-1">•</span>
                         <span>Designing and implementing scalable software solutions</span>
                       </li>
                       <li className="flex items-start gap-2 text-text_secondary-light dark:text-text_secondary-dark">
-                        <span className="text-accent mt-1">•</span>
+                        <span className="text-blue-600 dark:text-accent-dark mt-1">•</span>
                         <span>Collaborating with cross-functional teams</span>
                       </li>
                       <li className="flex items-start gap-2 text-text_secondary-light dark:text-text_secondary-dark">
-                        <span className="text-accent mt-1">•</span>
+                        <span className="text-blue-600 dark:text-accent-dark mt-1">•</span>
                         <span>Writing clean, maintainable code</span>
                       </li>
                       <li className="flex items-start gap-2 text-text_secondary-light dark:text-text_secondary-dark">
-                        <span className="text-accent mt-1">•</span>
+                        <span className="text-blue-600 dark:text-accent-dark mt-1">•</span>
                         <span>Participating in code reviews and technical discussions</span>
                       </li>
                       <li className="flex items-start gap-2 text-text_secondary-light dark:text-text_secondary-dark">
-                        <span className="text-accent mt-1">•</span>
+                        <span className="text-blue-600 dark:text-accent-dark mt-1">•</span>
                         <span>Staying up-to-date with the latest technologies and best practices</span>
                       </li>
                     </ul>
@@ -335,19 +335,19 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                     <h4 className="font-medium text-text_primary-light dark:text-text_primary-dark">What We Offer:</h4>
                     <ul className="space-y-1 ml-4">
                       <li className="flex items-start gap-2 text-text_secondary-light dark:text-text_secondary-dark">
-                        <span className="text-accent mt-1">•</span>
+                        <span className="text-blue-600 dark:text-accent-dark mt-1">•</span>
                         <span>Competitive salary and benefits package</span>
                       </li>
                       <li className="flex items-start gap-2 text-text_secondary-light dark:text-text_secondary-dark">
-                        <span className="text-accent mt-1">•</span>
+                        <span className="text-blue-600 dark:text-accent-dark mt-1">•</span>
                         <span>Flexible working arrangements</span>
                       </li>
                       <li className="flex items-start gap-2 text-text_secondary-light dark:text-text_secondary-dark">
-                        <span className="text-accent mt-1">•</span>
+                        <span className="text-blue-600 dark:text-accent-dark mt-1">•</span>
                         <span>Opportunities for professional growth and development</span>
                       </li>
                       <li className="flex items-start gap-2 text-text_secondary-light dark:text-text_secondary-dark">
-                        <span className="text-accent mt-1">•</span>
+                        <span className="text-blue-600 dark:text-accent-dark mt-1">•</span>
                         <span>Collaborative and innovative work environment</span>
                       </li>
                     </ul>
@@ -367,7 +367,7 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                 {job.skillsRequired.map((skill, index) => (
                   <span
                     key={index}
-                    className="px-3 py-1 bg-primary/10 text-primary text-sm rounded-full border border-primary/20"
+                    className="px-3 py-1 bg-purple-100 dark:bg-primary/10 text-purple-700 dark:text-primary text-sm rounded-full border border-purple-200 dark:border-primary/20"
                   >
                     {skill}
                   </span>
@@ -386,7 +386,7 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                 {job.tags.map((tag, index) => (
                   <span
                     key={index}
-                    className="px-3 py-1 bg-accent/10 text-accent text-sm rounded-full border border-accent/20"
+                    className="px-3 py-1 bg-blue-100 dark:bg-accent-dark/10 text-blue-700 dark:text-accent-dark text-sm rounded-full border border-blue-200 dark:border-accent-dark/20"
                   >
                     {tag}
                   </span>
@@ -467,8 +467,8 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                 <div className="space-y-4">
                   {/* Main Comment */}
                   <div className="flex gap-3">
-                    <div className="w-10 h-10 bg-accent/10 rounded-full flex items-center justify-center flex-shrink-0">
-                      <span className="text-accent font-medium text-sm">
+                    <div className="w-10 h-10 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
+                      <span className="text-blue-700 dark:text-accent-dark font-medium text-sm">
                         {comment.author.charAt(0)}
                       </span>
                     </div>
@@ -485,13 +485,13 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                         {comment.content}
                       </p>
                       <div className="flex items-center gap-4">
-                        <button className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-accent transition-colors">
+                        <button className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors">
                           <Heart size={16} />
                           <span className="text-sm">{comment.likes}</span>
                         </button>
                         <button 
                           onClick={() => handleReplyClick(comment.id)}
-                          className="text-text_secondary-light dark:text-text_secondary-dark hover:text-accent transition-colors text-sm"
+                          className="text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors text-sm"
                         >
                           Reply
                         </button>
@@ -540,8 +540,8 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                       {comment.replies.map((reply, replyIndex) => (
                         <div key={reply.id} className="relative">
                           <div className="flex gap-3">
-                            <div className="w-8 h-8 bg-accent/10 rounded-full flex items-center justify-center flex-shrink-0">
-                              <span className="text-accent font-medium text-xs">
+                            <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
+                              <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
                                 {reply.author.charAt(0)}
                               </span>
                             </div>
@@ -558,13 +558,13 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                                 {reply.content}
                               </p>
                               <div className="flex items-center gap-3">
-                                <button className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-accent transition-colors">
+                                <button className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors">
                                   <Heart size={14} />
                                   <span className="text-xs">{reply.likes}</span>
                                 </button>
                                 <button 
                                   onClick={() => handleReplyClick(reply.id)}
-                                  className="text-text_secondary-light dark:text-text_secondary-dark hover:text-accent transition-colors text-xs"
+                                  className="text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors text-xs"
                                 >
                                   Reply
                                 </button>
@@ -630,7 +630,7 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                                       {nestedReply.content}
                                     </p>
                                     <div className="flex items-center gap-2">
-                                      <button className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-accent transition-colors">
+                                      <button className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors">
                                         <Heart size={10} />
                                         <span className="text-[10px]">{nestedReply.likes}</span>
                                       </button>

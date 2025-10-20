@@ -72,7 +72,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
 
   return (
     <nav
-      className={`fixed left-0 top-0 bottom-0 bg-surface-light dark:bg-surface-dark border-r border-border-light dark:border-border-dark z-50 hidden lg:flex flex-col shadow-xl transition-all duration-300 ease-in-out ${isSidebarCollapsed ? 'w-16 p-2' : 'w-60 p-4' // Fixed width for easier transition math
+      className={`fixed left-0 top-0 bottom-0 bg-surface-light dark:bg-surface-dark border-r border-border-light dark:border-border-dark z-50 hidden lg:flex flex-col shadow-xl transition-all duration-300 ease-in-out overflow-hidden ${isSidebarCollapsed ? 'w-16 p-2' : 'w-60 p-4' // Fixed width for easier transition math
         }`}
     >
 
@@ -129,7 +129,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
       </div>
 
       {/* Navigation Links */}
-      <ul className="flex-1 space-y-1">
+      <ul className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden scrollbar-hide">
         {tabs.map((tab) => (
           <li key={tab.id}>
             <button
@@ -161,17 +161,17 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
           }`}
       >
         <div className="flex items-center gap-3 p-2 min-w-0">
-          <UserCircle className="text-accent dark:text-accent bg-accent/10 dark:bg-transparent p-1 rounded-full flex-shrink-0" size={24} />
+          <UserCircle className="text-accent-light dark:text-accent-dark bg-accent-light/10 dark:bg-transparent p-1 rounded-full flex-shrink-0" size={24} />
           <div className="flex flex-col min-w-0">
             <span className="text-sm font-semibold text-text_primary-light dark:text-text_primary-dark truncate">{displayName}</span>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark truncate">{userEmail}</span>
             {user?.professionalDetails?.status && (
               <span className={`text-xs font-medium truncate ${
                 user.professionalDetails.status === 'approved' 
-                  ? 'text-green-500' 
+                  ? 'text-green-600 dark:text-green-500' 
                   : user.professionalDetails.status === 'pending'
-                  ? 'text-yellow-500'
-                  : 'text-red-500'
+                  ? 'text-orange-600 dark:text-yellow-500'
+                  : 'text-red-600 dark:text-red-500'
               }`}>
                 {user.professionalDetails.status === 'approved' && '✓ Professional Verified'}
                 {user.professionalDetails.status === 'pending' && '⏳ Verification Pending'}
@@ -187,7 +187,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
             {isProfessional ? (
               <button
                 onClick={switchToUser}
-                className="w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-accent/10 text-accent hover:bg-accent/20 transition-colors"
+                className="w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-accent-light/10 dark:bg-accent-dark/10 text-accent-light dark:text-accent-dark hover:bg-accent-light/20 dark:hover:bg-accent-dark/20 transition-colors"
               >
                 <ArrowRightLeft size={18} />
                 <span>Switch to User Account</span>

@@ -1,11 +1,12 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Edit3, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Plus } from 'lucide-react'
+import { Edit3, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Plus, Bookmark } from 'lucide-react'
 import SocialPost from './SocialPost'
 import JobCard from './JobCard'
 import EditProfileModal from './EditProfileModal'
 import PostModal from './PostModal'
+import SavedPosts from './SavedPosts'
 import { useUser } from '../../contexts/UserContext'
 import { postsApi, jobApi } from '../../utils/api'
 
@@ -39,6 +40,7 @@ export default function UserProfile() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
   const [isVideoPlaying, setIsVideoPlaying] = useState(false)
+  const [showSavedPosts, setShowSavedPosts] = useState(false)
   const [userPosts, setUserPosts] = useState<any[]>([])
   const [userApplications, setUserApplications] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -523,6 +525,11 @@ export default function UserProfile() {
     }
   }
 
+  // Show Saved Posts page if active
+  if (showSavedPosts) {
+    return <SavedPosts onBack={() => setShowSavedPosts(false)} />
+  }
+
   return (
     <div className="w-full max-w-6xl mx-auto">
       {/* Profile Banner */}
@@ -646,16 +653,25 @@ export default function UserProfile() {
                     <span className="text-text_secondary-light dark:text-text_secondary-dark font-medium">Followers</span>
                   </div>
                 </div>
-                <button
-                  onClick={() => setIsPostModalOpen(true)}
-                  className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
-                >
-                  <Plus size={18} />
-                  Post
-                </button>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowSavedPosts(true)}
+                    className="px-4 py-2 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-xl hover:bg-blue-200 dark:hover:bg-blue-900/30 transition-all duration-200 font-medium flex items-center gap-2 border border-blue-200 dark:border-blue-800"
+                  >
+                    <Bookmark size={18} />
+                    Saved
+                  </button>
+                  <button
+                    onClick={() => setIsPostModalOpen(true)}
+                    className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
+                  >
+                    <Plus size={18} />
+                    Post
+                  </button>
+                </div>
               </div>
-            </div>
 
+            </div>
           </div>
         </div>
 

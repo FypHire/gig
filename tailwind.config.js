@@ -16,9 +16,9 @@ module.exports = {
           text: '#000000', // Black text on primary background
         },
         accent: {
-          DEFAULT: '#FFEA00', // Bright Yellow - same for light and dark
-          light: '#FFEA00',
-          dark: '#FFEA00',
+          DEFAULT: '#0a9396', // Teal for light mode, yellow for dark
+          light: '#0a9396', // Teal - better visibility in light mode
+          dark: '#FFEA00', // Bright Yellow for dark mode
           text: '#000000', // Black text on accent background
         },
         surface: {

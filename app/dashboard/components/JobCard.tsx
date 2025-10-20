@@ -4,7 +4,6 @@ import React, { useState } from 'react'
 import { Map, Clock, Heart, MessageCircle, Bookmark, Share2 } from 'lucide-react'
 import { timeAgo } from '../../utils/dateUtils'
 import { useUser } from '../../contexts/UserContext'
-import CommentsModal from './CommentsModal'
 import ShareModal from './ShareModal'
 
 interface Job {
@@ -35,6 +34,9 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
   const [commentCount] = useState(Math.floor(Math.random() * 20) + 3)
   const [showComments, setShowComments] = useState(false)
   const [showShare, setShowShare] = useState(false)
+  const [comments, setComments] = useState<any[]>([])
+  const [newComment, setNewComment] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   // 🔄 BACKEND: Like functionality
   // API Endpoint: POST /api/jobs/[jobId]/like
@@ -86,7 +88,64 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
 
   const handleComment = (e: React.MouseEvent) => {
     e.stopPropagation()
-    setShowComments(true)
+    setShowComments(!showComments)
+    if (!showComments && comments.length === 0) {
+      loadComments()
+    }
+  }
+
+  // 🔄 BACKEND: Load comments for this job
+  // API Endpoint: GET /api/jobs/[jobId]/comments
+  const loadComments = async () => {
+    try {
+      // const response = await fetch(`/api/jobs/${job.id}/comments`)
+      // const data = await response.json()
+      // setComments(data.comments)
+      
+      // Mock data for now
+      setComments([])
+    } catch (error) {
+      console.error('Failed to load comments:', error)
+    }
+  }
+
+  // 🔄 BACKEND: Submit new comment
+  const handleSubmitComment = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newComment.trim() || !user) return
+
+    setSubmitting(true)
+    try {
+      // Mock implementation
+      const mockComment = {
+        id: `comment-${Date.now()}`,
+        author: user.name,
+        authorEmail: user.email,
+        authorId: user._id || 'mock-id',
+        content: newComment.trim(),
+        createdAt: new Date().toISOString(),
+        likes: [],
+        replies: []
+      }
+      
+      setComments([mockComment, ...comments])
+      setNewComment('')
+    } catch (error) {
+      console.error('Failed to post comment:', error)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const getTimeAgo = (dateString: string) => {
+    const now = new Date()
+    const posted = new Date(dateString)
+    const diffInSeconds = Math.floor((now.getTime() - posted.getTime()) / 1000)
+    
+    if (diffInSeconds < 60) return 'Just now'
+    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m`
+    if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h`
+    return `${Math.floor(diffInSeconds / 86400)}d`
   }
 
   const handleShare = (e: React.MouseEvent) => {
@@ -97,13 +156,12 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
 
   return (
     <>
-      <div 
-        onClick={onClick} 
-        className="bg-surface-light dark:bg-surface-dark border-b border-border-light/50 dark:border-border-dark/50 p-3 md:p-4 hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-all duration-200 cursor-pointer"
-      >
-        <div className="flex gap-3">
-        {/* Avatar */}
-        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0">
+      <div className="bg-surface-light dark:bg-surface-dark border-b border-border-light/50 dark:border-border-dark/50 p-3 md:p-4 hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-all duration-200">
+        {/* Main Job Content */}
+        <div onClick={onClick} className="cursor-pointer">
+          <div className="flex gap-3">
+            {/* Avatar */}
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0">
           <span className="text-base font-bold text-white">
             {job.company ? job.company[0].toUpperCase() : 'J'}
           </span>
@@ -210,17 +268,79 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
             </button>
           </div>
         </div>
-      </div>
-    </div>
+        </div>
 
-      {/* Comments Modal */}
-      <CommentsModal
-        isOpen={showComments}
-        onClose={() => setShowComments(false)}
-        postId={job.id}
-        postType="job"
-        commentsEnabled={true}
-      />
+        {/* Inline Comments Section */}
+        {showComments && (
+            <div className="mt-4 border-t border-border-light dark:border-border-dark pt-4">
+              {/* Comment Input */}
+              <form onSubmit={handleSubmitComment} className="mb-4">
+                <div className="flex gap-3">
+                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 dark:from-primary/20 dark:to-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
+                    <span className="text-white dark:text-primary font-medium text-xs">
+                      {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                    </span>
+                  </div>
+                  <div className="flex-1">
+                    <textarea
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                      placeholder="Ask about this job..."
+                      className="w-full px-3 py-2 rounded-lg border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-sm"
+                      rows={2}
+                    />
+                    <div className="flex justify-end mt-2">
+                      <button
+                        type="submit"
+                        disabled={!newComment.trim() || submitting}
+                        className="px-3 py-1.5 bg-primary text-black rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
+                      >
+                        {submitting ? 'Posting...' : 'Post'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </form>
+
+              {/* Comments List */}
+              <div className="space-y-3">
+                {comments.map((comment) => (
+                  <div key={comment.id} className="flex gap-3">
+                    <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
+                      <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
+                        {comment.author.charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="flex-1">
+                      <div className="bg-background-light dark:bg-background-dark rounded-lg px-3 py-2">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark">
+                            {comment.author}
+                          </span>
+                          <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                            {getTimeAgo(comment.createdAt)}
+                          </span>
+                        </div>
+                        <p className="text-sm text-text_primary-light dark:text-text_primary-dark">
+                          {comment.content}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {comments.length === 0 && (
+                  <div className="text-center py-4">
+                    <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                      No comments yet. Ask questions about this job!
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Share Modal */}
       <ShareModal

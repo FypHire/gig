@@ -16,17 +16,18 @@ All components include detailed comments marked with `// 🔄 BACKEND:` explaini
 
 ## 📁 New Components Created
 
-### 1. CommentsModal.tsx
-**Location:** `app/dashboard/components/CommentsModal.tsx`
+### 1. Inline Comments System
+**Location:** Integrated into `SocialPost.tsx` and `JobCard.tsx`
 
-**Purpose:** Handles comments and nested replies for both jobs and posts
+**Purpose:** Twitter-like inline commenting that expands below posts/jobs
 
 **Features:**
-- View all comments on a post/job
-- Add new comments
-- Reply to comments
+- View all comments inline (no modal)
+- Add new comments with expandable textarea
+- Reply to comments with nested display
 - Like comments and replies
 - Real-time time ago display
+- Smooth expand/collapse animation
 
 **API Endpoints Needed:**
 
@@ -635,11 +636,10 @@ grep -r "// 🔄 BACKEND:" app/dashboard/components/
 ```
 
 **Components with backend integration:**
-- `CommentsModal.tsx` - Comments system
+- `SocialPost.tsx` - Inline comments, like, save, share
+- `JobCard.tsx` - Inline comments, like, save, share  
 - `ShareModal.tsx` - Share functionality
 - `SavedPosts.tsx` - Saved posts page
-- `JobCard.tsx` - Like, save, comment, share
-- `SocialPost.tsx` - Like, save, comment, share
 - `UserProfile.tsx` - Saved posts button
 
 ---

@@ -14,12 +14,12 @@ import { postsApi, jobApi } from '../../utils/api'
 const timeAgo = (date: Date | string) => {
   // Convert to Date object if it's a string
   const dateObj = typeof date === 'string' ? new Date(date) : date
-  
+
   // Check if the date is valid
   if (isNaN(dateObj.getTime())) {
     return 'Invalid date'
   }
-  
+
   const seconds = Math.floor((new Date().getTime() - dateObj.getTime()) / 1000)
   let interval = Math.floor(seconds / 31536000)
   if (interval > 1) return interval + " years ago"
@@ -49,10 +49,10 @@ export default function UserProfile() {
   useEffect(() => {
     const loadUserData = async () => {
       if (!user) return
-      
+
       try {
         setLoading(true)
-        
+
         // Load user posts
         const postsResponse = await postsApi.getPosts({ postedBy: user._id })
         const transformedPosts = postsResponse.posts.map((post: any) => ({
@@ -75,11 +75,11 @@ export default function UserProfile() {
           description: post.description
         }))
         setUserPosts(transformedPosts)
-        
+
         // Load user applications (this would need a separate API endpoint)
         // For now, we'll use empty array since applications aren't implemented yet
         setUserApplications([])
-        
+
       } catch (error) {
         console.error('Error loading user data:', error)
       } finally {
@@ -140,7 +140,7 @@ export default function UserProfile() {
 
   const handleSaveProfile = async (updatedProfile: any) => {
     if (!user) return
-    
+
     try {
       const response = await fetch(`/api/users/${user._id}`, {
         method: 'PUT',
@@ -149,11 +149,11 @@ export default function UserProfile() {
         },
         body: JSON.stringify(updatedProfile)
       })
-      
+
       if (!response.ok) {
         throw new Error('Failed to update profile')
       }
-      
+
       const result = await response.json()
       console.log('Profile updated successfully:', result)
       // The user context will be updated automatically
@@ -169,8 +169,8 @@ export default function UserProfile() {
         return (
           <div className="space-y-6">
             {userPosts.map((post, index) => (
-              <div 
-                key={post.id} 
+              <div
+                key={post.id}
                 className="transform transition-all duration-300 hover:scale-[1.02] hover:shadow-lg"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
@@ -196,8 +196,8 @@ export default function UserProfile() {
         return (
           <div className="space-y-6">
             {userApplications.map((application, index) => (
-              <div 
-                key={application.id} 
+              <div
+                key={application.id}
                 className="border border-border-light/50 dark:border-border-dark/50 rounded-xl p-6 bg-background-light/50 dark:bg-background-dark/50 hover:shadow-lg transition-all duration-300 hover:scale-[1.01] group"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
@@ -349,8 +349,8 @@ export default function UserProfile() {
               <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark mb-4">Skills & Expertise</h3>
               <div className="flex flex-wrap gap-3">
                 {profile.skills.map((skill: string, index: number) => (
-                  <span 
-                    key={skill} 
+                  <span
+                    key={skill}
                     className="px-3 py-2 bg-gradient-to-r from-primary/20 to-primary/10 text-primary text-sm font-semibold rounded-full border border-primary/20 hover:from-primary/30 hover:to-primary/20 hover:scale-105 transition-all duration-300 cursor-pointer shadow-sm hover:shadow-md"
                     style={{ animationDelay: `${index * 100}ms` }}
                   >
@@ -381,9 +381,9 @@ export default function UserProfile() {
                         </p>
                       )}
                       {project.url && (
-                        <a 
-                          href={project.url} 
-                          target="_blank" 
+                        <a
+                          href={project.url}
+                          target="_blank"
                           rel="noopener noreferrer"
                           className="text-primary hover:text-primary/80 transition-colors text-sm font-medium"
                         >
@@ -685,21 +685,19 @@ export default function UserProfile() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 px-6 py-4 text-sm font-semibold transition-all duration-300 relative group ${
-                activeTab === tab.id
-                  ? 'text-primary bg-primary/5'
-                  : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark hover:bg-surface-light/50 dark:hover:bg-surface-dark/50'
-              }`}
+              className={`flex-1 px-6 py-4 text-sm font-semibold transition-all duration-300 relative group ${activeTab === tab.id
+                ? 'text-primary bg-primary/5'
+                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark hover:bg-surface-light/50 dark:hover:bg-surface-dark/50'
+                }`}
             >
               <div className="flex items-center justify-center gap-2">
                 <span className="relative">
                   {tab.label}
                   {tab.count !== null && (
-                    <span className={`ml-2 px-2 py-0.5 text-xs rounded-full ${
-                      activeTab === tab.id 
-                        ? 'bg-primary/20 text-primary' 
-                        : 'bg-surface-light dark:bg-surface-dark text-text_secondary-light dark:text-text_secondary-dark'
-                    }`}>
+                    <span className={`ml-2 px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id
+                      ? 'bg-primary/20 text-primary'
+                      : 'bg-surface-light dark:bg-surface-dark text-text_secondary-light dark:text-text_secondary-dark'
+                      }`}>
                       {tab.count}
                     </span>
                   )}
@@ -744,7 +742,7 @@ export default function UserProfile() {
               commentsEnabled: newPost.commentsEnabled,
               type: 'social'
             })
-            
+
             // Add the new post to the user's posts
             const transformedNewPost = {
               id: response.post._id,
@@ -758,7 +756,7 @@ export default function UserProfile() {
               comments: response.post.comments?.length || 0,
               image: response.post.images?.[0]
             }
-            
+
             setUserPosts([transformedNewPost, ...userPosts])
             console.log('New post created:', response)
           } catch (error) {

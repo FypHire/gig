@@ -267,6 +267,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
               />
             </button>
           </div>
+
         </div>
         </div>
 
@@ -350,6 +351,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
         postType="job"
         title={job.title}
       />
+
     </>
   )
 }

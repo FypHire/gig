@@ -1,5 +1,6 @@
 export interface User {
   _id: string
+  authId: string
   name: string
   email: string
   bio?: string
@@ -54,6 +55,7 @@ export interface ProfessionalDetails {
   designation: string
   companyEmail?: string
   proofLink?: string
+  description?: string
   status: 'pending' | 'approved' | 'rejected'
   submittedAt?: string
   reviewedAt?: string

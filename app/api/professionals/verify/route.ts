@@ -8,26 +8,33 @@ export async function POST(request: NextRequest) {
     await connectDB()
     
     const body = await request.json()
+    console.log('Professional verification request body:', body)
+    
     const { userId, professionalDetails } = body
     
     if (!userId || !professionalDetails) {
+      console.log('Missing required fields:', { userId: !!userId, professionalDetails: !!professionalDetails })
       return NextResponse.json(
         { error: 'User ID and professional details are required' },
         { status: 400 }
       )
     }
     
-    const { companyName, designation, proofLink, companyWebsite, companyEmail } = professionalDetails
+    const { companyName, designation, proofLink, companyWebsite, companyEmail, description } = professionalDetails
     
     if (!companyName || !designation || !proofLink) {
+      console.log('Missing required professional details:', { companyName: !!companyName, designation: !!designation, proofLink: !!proofLink })
       return NextResponse.json(
         { error: 'Company name, designation, and proof link are required' },
         { status: 400 }
       )
     }
     
-    const user = await User.findByIdAndUpdate(
-      userId,
+    console.log('Updating user with professional details:', { userId, professionalDetails })
+    
+    // Try to find user by authId first, then by _id as fallback
+    let user = await User.findOneAndUpdate(
+      { authId: userId },
       {
         professionalDetails: {
           companyName,
@@ -35,6 +42,7 @@ export async function POST(request: NextRequest) {
           proofLink,
           companyWebsite: companyWebsite || undefined,
           companyEmail: companyEmail || undefined,
+          description: description || undefined,
           status: 'pending',
           submittedAt: new Date().toISOString()
         }
@@ -42,12 +50,36 @@ export async function POST(request: NextRequest) {
       { new: true, runValidators: true }
     ).select('name email professionalDetails')
     
+    // If user not found by authId, try by _id (for existing users)
     if (!user) {
+      console.log('User not found with authId, trying _id:', userId)
+      user = await User.findOneAndUpdate(
+        { _id: userId },
+        {
+          professionalDetails: {
+            companyName,
+            designation,
+            proofLink,
+            companyWebsite: companyWebsite || undefined,
+            companyEmail: companyEmail || undefined,
+            description: description || undefined,
+            status: 'pending',
+            submittedAt: new Date().toISOString()
+          }
+        },
+        { new: true, runValidators: true }
+      ).select('name email professionalDetails')
+    }
+    
+    if (!user) {
+      console.log('User not found with ID:', userId)
       return NextResponse.json(
         { error: 'User not found' },
         { status: 404 }
       )
     }
+    
+    console.log('Professional verification submitted successfully for user:', user._id)
     
     return NextResponse.json({
       message: 'Professional verification submitted successfully',
@@ -55,6 +87,10 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error('Error submitting professional verification:', error)
+    console.error('Error details:', {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined
+    })
     return NextResponse.json(
       { error: 'Failed to submit professional verification' },
       { status: 500 }

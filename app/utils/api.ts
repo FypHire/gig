@@ -197,5 +197,45 @@ export const professionalApi = {
       body: JSON.stringify({ status, reviewedBy })
     })
     return handleResponse<{ message: string; user: any }>(response)
+  },
+
+  async getProfessionalDetails(userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/professionals/details?userId=${userId}`)
+    return handleResponse<{ success: boolean; professionalDetails: any; isProfessional: boolean; user: any }>(response)
+  },
+
+  async updateProfessionalDetails(userId: string, professionalDetails: any) {
+    const response = await fetch(`${API_BASE_URL}/api/professionals/details`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, professionalDetails })
+    })
+    return handleResponse<{ success: boolean; message: string; professionalDetails: any }>(response)
+  },
+
+  async getStats(userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/professionals/stats?userId=${userId}`)
+    return handleResponse<{ success: boolean; stats: any }>(response)
+  }
+}
+
+export const applicationApi = {
+  async applyForJob(jobId: string, userId: string, userDetails: any) {
+    const response = await fetch(`${API_BASE_URL}/api/jobs/${jobId}/apply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, userDetails })
+    })
+    return handleResponse<{ success: boolean; message: string; application: any }>(response)
+  },
+
+  async getJobApplications(jobId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/jobs/${jobId}/apply`)
+    return handleResponse<{ success: boolean; applicants: any[] }>(response)
+  },
+
+  async getUserApplications(userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/applications`)
+    return handleResponse<{ success: boolean; applications: any[]; count: number }>(response)
   }
 }

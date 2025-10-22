@@ -31,11 +31,22 @@ export async function PUT(
       updateData.isProfessional = true
     }
     
-    const user = await User.findByIdAndUpdate(
-      params.id,
+    // Try to find user by authId first, then by _id as fallback
+    let user = await User.findOneAndUpdate(
+      { authId: params.id },
       updateData,
       { new: true, runValidators: true }
     ).select('name email professionalDetails isProfessional')
+    
+    // If user not found by authId, try by _id (for existing users)
+    if (!user) {
+      console.log('User not found with authId, trying _id:', params.id)
+      user = await User.findOneAndUpdate(
+        { _id: params.id },
+        updateData,
+        { new: true, runValidators: true }
+      ).select('name email professionalDetails isProfessional')
+    }
     
     if (!user) {
       return NextResponse.json(

@@ -2,6 +2,7 @@ import mongoose, { Schema, Document } from 'mongoose'
 
 export interface IUser extends Document {
   _id: string
+  authId: string
   name: string
   email: string
   bio?: string
@@ -12,6 +13,7 @@ export interface IUser extends Document {
     designation: string
     companyEmail?: string
     proofLink?: string
+    description?: string
     status: 'pending' | 'approved' | 'rejected'
     submittedAt?: string
     reviewedAt?: string
@@ -24,6 +26,11 @@ export interface IUser extends Document {
 }
 
 const UserSchema = new Schema<IUser>({
+  authId: {
+    type: String,
+    required: true,
+    unique: true
+  },
   name: {
     type: String,
     required: true,
@@ -49,6 +56,7 @@ const UserSchema = new Schema<IUser>({
     designation: String,
     companyEmail: String,
     proofLink: String,
+    description: String,
     status: {
       type: String,
       enum: ['pending', 'approved', 'rejected'],

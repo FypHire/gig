@@ -1,8 +1,10 @@
 'use client'
 
 import React, { useState } from 'react'
-import { ArrowLeft, ArrowRight, Building, Globe, User, Mail, FileText, CheckCircle, AlertCircle, Shield } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building, Globe, User, Mail, FileText, CheckCircle, AlertCircle, Shield, Briefcase, Users, Award, Building2, UserCheck, ShieldCheck } from 'lucide-react'
 import { ProfessionalDetails } from '../../types/user'
+import { useModal } from '../../contexts/ModalContext'
+import { useToast } from '../../components/Toaster'
 
 interface ProfessionalVerificationPageProps {
   onBack: () => void
@@ -20,25 +22,28 @@ export default function ProfessionalVerificationPage({ onBack, onSubmit }: Profe
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  
+  const { showSuccess, showError } = useModal()
+  const { addToast } = useToast()
 
   const steps = [
     {
       number: 1,
-      title: 'Company Information',
-      description: 'Tell us about your company',
-      icon: Building
+      title: 'Organization Information',
+      description: 'Tell us about your organization',
+      icon: Building2
     },
     {
       number: 2,
       title: 'Your Role',
       description: 'Your position and contact details',
-      icon: User
+      icon: UserCheck
     },
     {
       number: 3,
       title: 'Verification',
       description: 'Provide business proof',
-      icon: Shield
+      icon: ShieldCheck
     }
   ]
 
@@ -47,7 +52,7 @@ export default function ProfessionalVerificationPage({ onBack, onSubmit }: Profe
     
     if (step === 1) {
       if (!formData.companyName.trim()) {
-        newErrors.companyName = 'Company name is required'
+        newErrors.companyName = 'Organization name is required'
       }
       if (formData.companyWebsite && !isValidUrl(formData.companyWebsite)) {
         newErrors.companyWebsite = 'Please enter a valid website URL'
@@ -129,10 +134,10 @@ export default function ProfessionalVerificationPage({ onBack, onSubmit }: Profe
         return (
           <div className="space-y-6">
             <div>
-              <label className="flex items-center gap-2 text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
-                <Building size={16} />
-                Company Name *
-              </label>
+            <label className="flex items-center gap-2 text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+              <Building2 size={16} className="text-primary" />
+              Organization Name *
+            </label>
               <input
                 type="text"
                 value={formData.companyName}
@@ -153,10 +158,10 @@ export default function ProfessionalVerificationPage({ onBack, onSubmit }: Profe
             </div>
 
             <div>
-              <label className="flex items-center gap-2 text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
-                <Globe size={16} />
-                Company Website
-              </label>
+            <label className="flex items-center gap-2 text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+              <Globe size={16} className="text-primary" />
+              Organization Website
+            </label>
               <input
                 type="url"
                 value={formData.companyWebsite}
@@ -183,7 +188,7 @@ export default function ProfessionalVerificationPage({ onBack, onSubmit }: Profe
           <div className="space-y-6">
             <div>
               <label className="flex items-center gap-2 text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
-                <User size={16} />
+                <UserCheck size={16} className="text-primary" />
                 Your Role/Designation *
               </label>
               <input
@@ -207,8 +212,8 @@ export default function ProfessionalVerificationPage({ onBack, onSubmit }: Profe
 
             <div>
               <label className="flex items-center gap-2 text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
-                <Mail size={16} />
-                Company Email
+                <Mail size={16} className="text-primary" />
+                Organization Email
               </label>
               <input
                 type="email"
@@ -226,7 +231,7 @@ export default function ProfessionalVerificationPage({ onBack, onSubmit }: Profe
           <div className="space-y-6">
             <div>
               <label className="flex items-center gap-2 text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
-                <FileText size={16} />
+                <ShieldCheck size={16} className="text-primary" />
                 Business Proof *
               </label>
               <input
@@ -256,7 +261,7 @@ export default function ProfessionalVerificationPage({ onBack, onSubmit }: Profe
               <h4 className="font-medium text-text_primary-light dark:text-text_primary-dark mb-3">Verification Summary</h4>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-text_secondary-light dark:text-text_secondary-dark">Company:</span>
+                  <span className="text-text_secondary-light dark:text-text_secondary-dark">Organization:</span>
                   <span className="text-text_primary-light dark:text-text_primary-dark">{formData.companyName}</span>
                 </div>
                 <div className="flex justify-between">
@@ -410,21 +415,6 @@ export default function ProfessionalVerificationPage({ onBack, onSubmit }: Profe
           </div>
         </div>
 
-        {/* Info Box */}
-        <div className="mt-6 p-4 bg-primary/5 dark:bg-primary/10 rounded-lg border border-primary/20">
-          <div className="flex items-start gap-3">
-            <CheckCircle className="text-primary flex-shrink-0 mt-0.5" size={16} />
-            <div className="text-sm text-text_primary-light dark:text-text_primary-dark">
-              <p className="font-medium mb-1">What happens next?</p>
-              <ul className="space-y-1 text-text_secondary-light dark:text-text_secondary-dark">
-                <li>• Your application will be reviewed by our admin team</li>
-                <li>• You'll receive an email notification once approved</li>
-                <li>• Once verified, you can post jobs and manage applicants</li>
-                <li>• You can switch back to a regular account anytime</li>
-              </ul>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   )

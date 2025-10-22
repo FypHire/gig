@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moon, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings } from 'lucide-react'
+import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moon, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings, Newspaper, Search, Users, BarChart3 } from 'lucide-react'
 import { useUser } from '../../contexts/UserContext'
 
 // Define the colors/sizes outside if possible, but keeping it inline for this example
@@ -26,12 +26,13 @@ interface NavigationProps {
 // Icon mapping utility
 const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
   const IconComponent = {
-    'feed': Briefcase,
+    'feed': Search,
+    'news-jobs': Newspaper,
     'chats': MessageSquare,
     'profile': User,
-    'company': Building,
+    'company': Users,
     'post-job': PlusSquare,
-    'professional': Shield,
+    'professional': BarChart3,
     'admin': Settings,
   }[tab] || Briefcase
 
@@ -56,14 +57,19 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
     }
   }, [onOpenVerification])
 
-  const tabs = [
+  const tabs = isProfessional ? [
+    { id: 'professional', label: 'Dashboard', icon: 'professional' },
     { id: 'feed', label: 'Job Feed', icon: 'feed' },
-    { id: 'news-jobs', label: 'News & Jobs', icon: 'feed' },
+    { id: 'post-job', label: 'Post Job', icon: 'post-job' },
+    { id: 'news-jobs', label: 'News & Jobs', icon: 'news-jobs' },
+    { id: 'chats', label: 'Chats', icon: 'chats' },
+    { id: 'company', label: 'Organization', icon: 'company' },
+    ...(isAdmin ? [{ id: 'admin', label: 'Admin Panel', icon: 'admin' }] : []),
+  ] : [
+    { id: 'feed', label: 'Job Feed', icon: 'feed' },
+    { id: 'news-jobs', label: 'News & Jobs', icon: 'news-jobs' },
     { id: 'chats', label: 'Chats', icon: 'chats' },
     { id: 'profile', label: 'My Profile', icon: 'profile' },
-    ...(isProfessional ? [{ id: 'company', label: 'Company', icon: 'company' }] : []),
-    ...(isProfessional ? [{ id: 'post-job', label: 'Post Job', icon: 'post-job' }] : []),
-    ...(isProfessional ? [{ id: 'professional', label: 'Dashboard', icon: 'professional' }] : []),
     ...(isAdmin ? [{ id: 'admin', label: 'Admin Panel', icon: 'admin' }] : []),
   ]
 
@@ -157,11 +163,11 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
 
       {/* User Profile & Controls - Conditional visibility for a cleaner collapse */}
       <div
-        className={`border-t border-border-light dark:border-border-dark pt-4 mt-4 transition-all duration-300 overflow-hidden ${isSidebarCollapsed ? 'h-0 opacity-0 p-0' : 'h-auto opacity-100'
+        className={`border-t border-border-light dark:border-border-dark pt-3 mt-3 transition-all duration-300 overflow-hidden ${isSidebarCollapsed ? 'h-0 opacity-0 p-0' : 'h-auto opacity-100'
           }`}
       >
         <div className="flex items-center gap-3 p-2 min-w-0">
-          <UserCircle className="text-accent-light dark:text-accent-dark bg-accent-light/10 dark:bg-transparent p-1 rounded-full flex-shrink-0" size={24} />
+          <UserCircle className="text-accent-light dark:text-accent-dark bg-accent-light/10 dark:bg-transparent p-1 rounded-full flex-shrink-0" size={20} />
           <div className="flex flex-col min-w-0">
             <span className="text-sm font-semibold text-text_primary-light dark:text-text_primary-dark truncate">{displayName}</span>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark truncate">{userEmail}</span>
@@ -183,13 +189,13 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
 
         {/* Role Switch Button */}
         {!isSidebarCollapsed && (
-          <div className="mt-3 p-2">
+          <div className="mt-2 px-2">
             {isProfessional ? (
               <button
                 onClick={switchToUser}
                 className="w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-accent-light/10 dark:bg-accent-dark/10 text-accent-light dark:text-accent-dark hover:bg-accent-light/20 dark:hover:bg-accent-dark/20 transition-colors"
               >
-                <ArrowRightLeft size={18} />
+                <ArrowRightLeft size={16} />
                 <span>Switch to User Account</span>
               </button>
             ) : (
@@ -210,11 +216,11 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
                     : 'bg-primary text-black hover:bg-primary/90'
                 }`}
               >
-                <Shield size={18} />
+                <ArrowRightLeft size={16} />
                 <span>
                   {user?.professionalDetails?.status === 'approved' 
-                    ? 'Switch to Professional (Verified)' 
-                    : 'Switch to Professional'
+                    ? 'Switch to Professional' 
+                    : 'Verify Professional Account'
                   }
                 </span>
               </button>
@@ -223,12 +229,12 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
         )}
 
         {/* Dark/Light Mode Toggle & Logout (Expanded) */}
-        <div className="flex items-center justify-between mt-3 p-2">
+        <div className="flex items-center justify-between mt-2 px-2">
           <button
             onClick={() => setIsDarkMode(!isDarkMode)}
             className="flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
           >
-            {isDarkMode ? <Sun size={18} className="text-black" /> : <Moon size={18} className="text-black" />}
+            {isDarkMode ? <Sun size={16} className="text-black" /> : <Moon size={16} className="text-black" />}
             <span className="text-black">{isDarkMode ? 'Light' : 'Dark'}</span>
           </button>
 
@@ -236,7 +242,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
             onClick={onLogout}
             className="flex items-center gap-2 p-2 rounded-lg text-sm font-medium text-danger hover:bg-danger/10 transition-colors"
           >
-            <LogOut size={18} />
+            <LogOut size={16} />
             <span>Logout</span>
           </button>
         </div>

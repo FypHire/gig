@@ -4,9 +4,13 @@ import React, { useState } from 'react'
 import { Briefcase, FileText, Users, Hash, AlertCircle, CheckCircle } from 'lucide-react'
 import { useUser } from '../../contexts/UserContext'
 import { JobPost } from '../../types/user'
+import { useModal } from '../../contexts/ModalContext'
+import { useToast } from '../../components/Toaster'
 
 export default function JobPosting() {
   const { user, isProfessional, professionalDetails } = useUser()
+  const { showSuccess, showError, showInfo } = useModal()
+  const { addToast } = useToast()
   const [job, setJob] = useState({
     title: '',
     company: '',
@@ -96,7 +100,12 @@ export default function JobPosting() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user) {
-      alert('Please log in to post jobs')
+      showInfo('Please log in to post jobs')
+      addToast({
+        type: 'info',
+        title: 'Login Required',
+        message: 'You need to be logged in to post jobs.'
+      })
       return
     }
     
@@ -137,7 +146,12 @@ export default function JobPosting() {
       const refreshEvent = new CustomEvent('jobPosted')
       window.dispatchEvent(refreshEvent)
       
-      alert('Job posted successfully! It will appear in the feed shortly.')
+      showSuccess('Job posted successfully! It will appear in the feed shortly.')
+      addToast({
+        type: 'success',
+        title: 'Job Posted',
+        message: 'Your job posting has been created successfully and will appear in the feed shortly.'
+      })
       setIsSubmitting(false)
       
       // Reset form
@@ -154,7 +168,12 @@ export default function JobPosting() {
       })
     } catch (error) {
       console.error('Error posting job:', error)
-      alert('Failed to post job. Please try again.')
+      showError('Failed to post job. Please try again.')
+      addToast({
+        type: 'error',
+        title: 'Posting Failed',
+        message: 'There was an error posting your job. Please try again.'
+      })
       setIsSubmitting(false)
     }
   }

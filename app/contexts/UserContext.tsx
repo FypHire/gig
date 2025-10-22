@@ -82,6 +82,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
               // Fallback to basic user data
               setUser({
                 _id: memoizedAuthInfo.user.userId,
+                authId: memoizedAuthInfo.user.userId,
                 name: memoizedAuthInfo.user.email.split('@')[0],
                 email: memoizedAuthInfo.user.email,
                 bio: 'Welcome to the platform!',
@@ -98,6 +99,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
           // Fallback to basic user data
           setUser({
             _id: memoizedAuthInfo.user.userId,
+            authId: memoizedAuthInfo.user.userId,
             name: memoizedAuthInfo.user.email.split('@')[0],
             email: memoizedAuthInfo.user.email,
             bio: 'Welcome to the platform!',

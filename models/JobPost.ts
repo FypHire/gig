@@ -2,7 +2,7 @@ import mongoose, { Schema, Document } from 'mongoose'
 
 export interface IJobPost extends Document {
   _id: string
-  postedBy: mongoose.Types.ObjectId
+  postedBy: string
   title: string
   shortDescription: string
   detailedDescription: string
@@ -12,18 +12,28 @@ export interface IJobPost extends Document {
   location?: string
   skillsRequired?: string[]
   createdAt: string
-  applicants?: mongoose.Types.ObjectId[]
+  applicants?: Array<{
+    userId: string
+    name: string
+    email: string
+    appliedAt: string
+    status: 'pending' | 'reviewed' | 'accepted' | 'rejected'
+    resume?: string
+    coverLetter?: string
+    phone?: string
+    experience?: string
+  }>
   isActive: boolean
   company?: string
   hashtags?: string[]
   matchPercentage?: number
   commentsEnabled?: boolean
+  applicationCount?: number
 }
 
 const JobPostSchema = new Schema<IJobPost>({
   postedBy: {
-    type: Schema.Types.ObjectId,
-    ref: 'User',
+    type: String,
     required: true
   },
   title: {
@@ -57,8 +67,31 @@ const JobPostSchema = new Schema<IJobPost>({
     trim: true
   }],
   applicants: [{
-    type: Schema.Types.ObjectId,
-    ref: 'User'
+    userId: {
+      type: String,
+      required: true
+    },
+    name: {
+      type: String,
+      required: true
+    },
+    email: {
+      type: String,
+      required: true
+    },
+    appliedAt: {
+      type: String,
+      required: true
+    },
+    status: {
+      type: String,
+      enum: ['pending', 'reviewed', 'accepted', 'rejected'],
+      default: 'pending'
+    },
+    resume: String,
+    coverLetter: String,
+    phone: String,
+    experience: String
   }],
   isActive: {
     type: Boolean,
@@ -73,6 +106,10 @@ const JobPostSchema = new Schema<IJobPost>({
   commentsEnabled: {
     type: Boolean,
     default: true
+  },
+  applicationCount: {
+    type: Number,
+    default: 0
   }
 }, {
   timestamps: true

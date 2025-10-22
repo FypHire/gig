@@ -3,11 +3,15 @@
 import React, { useState, useEffect } from 'react'
 import { Plus, Users, Eye, Edit, Trash2, Filter, Search, Calendar, MapPin, DollarSign, Briefcase, Loader2 } from 'lucide-react'
 import { JobPost } from '../../types/user'
-import { jobApi, userApi, ApiError } from '../../utils/api'
+import { jobApi, userApi, professionalApi, ApiError } from '../../utils/api'
 import { useUser } from '../../contexts/UserContext'
 import EditJobModal from './EditJobModal'
 
-export default function ProfessionalDashboard() {
+interface ProfessionalDashboardProps {
+  onPostNewJob?: () => void
+}
+
+export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDashboardProps) {
   const { user } = useUser()
   const [activeTab, setActiveTab] = useState<'jobs' | 'applicants'>('jobs')
   const [selectedJob, setSelectedJob] = useState<JobPost | null>(null)
@@ -18,6 +22,26 @@ export default function ProfessionalDashboard() {
   const [applicants, setApplicants] = useState<any[]>([])
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [editingJob, setEditingJob] = useState<JobPost | null>(null)
+  const [stats, setStats] = useState({
+    totalJobs: 0,
+    activeJobs: 0,
+    totalApplications: 0,
+    recentJobs: []
+  })
+
+  // Load statistics
+  const loadStats = async () => {
+    if (!user) return
+    
+    try {
+      const response = await professionalApi.getStats(user._id)
+      if (response.success) {
+        setStats(response.stats)
+      }
+    } catch (error) {
+      console.error('Error loading stats:', error)
+    }
+  }
 
   // Load job posts on component mount
   useEffect(() => {
@@ -28,6 +52,7 @@ export default function ProfessionalDashboard() {
         setLoading(true)
         const response = await jobApi.getJobs({ postedBy: user._id })
         setJobPosts(response.jobs)
+        await loadStats() // Load stats after jobs
         
         // Load applicants for all jobs
         const allApplicants: any[] = []
@@ -56,8 +81,20 @@ export default function ProfessionalDashboard() {
         setLoading(false)
       }
     }
-
+    
     loadJobPosts()
+
+    // Listen for job posted events
+    const handleJobPosted = () => {
+      console.log('Job posted event received, refreshing data...')
+      loadJobPosts()
+    }
+
+    window.addEventListener('jobPosted', handleJobPosted)
+    
+    return () => {
+      window.removeEventListener('jobPosted', handleJobPosted)
+    }
   }, [user])
 
   const filteredJobs = jobPosts.filter(job => {
@@ -147,7 +184,7 @@ export default function ProfessionalDashboard() {
             Manage your job postings and review applicants
           </p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium">
+        <button onClick={onPostNewJob} className="flex items-center gap-2 px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium">
           <Plus size={20} />
           Post New Job
         </button>
@@ -162,10 +199,10 @@ export default function ProfessionalDashboard() {
             </div>
             <div>
               <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                {jobPosts.length}
+                {stats.totalJobs}
               </p>
               <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                Active Jobs
+                Total Jobs Posted
               </p>
             </div>
           </div>
@@ -178,10 +215,10 @@ export default function ProfessionalDashboard() {
             </div>
             <div>
               <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                {applicants.length}
+                {stats.totalApplications}
               </p>
               <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                Total Applicants
+                Total Applications
               </p>
             </div>
           </div>
@@ -194,10 +231,10 @@ export default function ProfessionalDashboard() {
             </div>
             <div>
               <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                1,234
+                {stats.activeJobs}
               </p>
               <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                Job Views
+                Active Jobs
               </p>
             </div>
           </div>

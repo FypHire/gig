@@ -5,6 +5,7 @@ import { ArrowLeft, MapPin, Briefcase, DollarSign, Clock, MessageSquare, Heart, 
 import { JobPost } from '../../types/user'
 import { jobApi, postsApi, ApiError } from '../../utils/api'
 import { useUser } from '../../contexts/UserContext'
+import JobApplicationModal from './JobApplicationModal'
 
 interface JobDetailsPageProps {
   job: JobPost
@@ -42,6 +43,7 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
   const [replyText, setReplyText] = useState('')
   const [isSubmittingReply, setIsSubmittingReply] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [isApplicationModalOpen, setIsApplicationModalOpen] = useState(false)
 
   // Load comments when component mounts
   useEffect(() => {
@@ -397,7 +399,10 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
 
           {/* Action Buttons */}
           <div className="flex gap-4 pt-8 mt-8">
-            <button className="flex-1 bg-gradient-to-r from-primary to-primary/90 text-black px-8 py-4 rounded-xl hover:from-primary/90 hover:to-primary hover:bg-primary transition-all duration-200 font-semibold flex items-center justify-center gap-3 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+            <button 
+              onClick={() => setIsApplicationModalOpen(true)}
+              className="flex-1 bg-gradient-to-r from-primary to-primary/90 text-black px-8 py-4 rounded-xl hover:from-primary/90 hover:to-primary hover:bg-primary transition-all duration-200 font-semibold flex items-center justify-center gap-3 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+            >
               <Send size={20} />
               Apply Now
             </button>
@@ -662,6 +667,15 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
           )}
         </div>
       </div>
+
+      {/* Application Modal */}
+      <JobApplicationModal
+        isOpen={isApplicationModalOpen}
+        onClose={() => setIsApplicationModalOpen(false)}
+        jobId={job._id}
+        jobTitle={job.title}
+        companyName={job.company || 'Unknown Company'}
+      />
     </div>
   )
 }

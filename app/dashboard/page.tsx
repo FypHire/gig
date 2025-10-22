@@ -3,11 +3,13 @@
 import React, { useState, useEffect } from 'react'
 import { Star, MessageSquare, User, Building, PlusSquare, LogOut, Loader2, Shield, Settings } from 'lucide-react'
 import { useAuthInfo, useLogoutFunction } from '@propelauth/react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { ToastProvider } from '../components/ToastProvider'
 import { UserProvider, useUser } from '../contexts/UserContext'
 import { professionalApi } from '../utils/api'
 import { AdminStatus } from '../utils/admin'
+import { useModal } from '../contexts/ModalContext'
+import { useToast } from '../components/Toaster'
 import Navigation from './components/Navigation'
 import JobFeed from './components/JobFeed'
 import UserProfile from './components/UserProfile'
@@ -24,7 +26,10 @@ function DashboardContent() {
   const authInfo = useAuthInfo()
   const logout = useLogoutFunction()
   const router = useRouter()
-  const { user, isProfessional, updateUser } = useUser()
+  const searchParams = useSearchParams()
+  const { user, isProfessional, updateUser, refreshUser, loading: userLoading } = useUser()
+  const { showSuccess, showError } = useModal()
+  const { addToast } = useToast()
   
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminStatus, setAdminStatus] = useState<AdminStatus>({ isAdmin: false })
@@ -34,6 +39,46 @@ function DashboardContent() {
   const [showVerificationPage, setShowVerificationPage] = useState(false)
   const [selectedJob, setSelectedJob] = useState<any>(null)
   
+  // Initialize active tab from URL parameters or localStorage
+  useEffect(() => {
+    // Wait for user loading to complete before setting tab
+    if (userLoading) return
+    
+    const tabFromUrl = searchParams.get('tab')
+    if (tabFromUrl) {
+      setActiveTab(tabFromUrl)
+    } else {
+      // Check localStorage for last visited tab
+      const lastTab = localStorage.getItem('lastActiveTab')
+      if (lastTab) {
+        setActiveTab(lastTab)
+        // Update URL to reflect the tab from localStorage
+        const url = new URL(window.location.href)
+        url.searchParams.set('tab', lastTab)
+        window.history.replaceState({}, '', url.toString())
+      } else {
+        // Default fallback - set a default tab and save it
+        const defaultTab = 'feed' // This will be overridden by the redirect logic if needed
+        setActiveTab(defaultTab)
+        localStorage.setItem('lastActiveTab', defaultTab)
+        const url = new URL(window.location.href)
+        url.searchParams.set('tab', defaultTab)
+        window.history.replaceState({}, '', url.toString())
+      }
+    }
+  }, [searchParams, userLoading])
+
+  // Update URL when active tab changes
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab)
+    // Save to localStorage for persistence
+    localStorage.setItem('lastActiveTab', tab)
+    // Update URL
+    const url = new URL(window.location.href)
+    url.searchParams.set('tab', tab)
+    window.history.replaceState({}, '', url.toString())
+  }
+
   // Toggle dark mode class on body
   useEffect(() => {
     if (isDarkMode) {
@@ -46,26 +91,26 @@ function DashboardContent() {
   // Redirect non-professional users away from professional-only tabs
   useEffect(() => {
     if (!isProfessional && (activeTab === 'company' || activeTab === 'professional')) {
-      setActiveTab('feed')
+      handleTabChange('feed')
     }
     if (!isAdmin && activeTab === 'admin') {
-      setActiveTab('feed')
+      handleTabChange('feed')
     }
   }, [isProfessional, isAdmin, activeTab])
 
   useEffect(() => {
-    if (authInfo.loading) return
+    if (authInfo.loading || userLoading) return
     if (!('isLoggedIn' in authInfo) || !authInfo.isLoggedIn) {
       router.push('/')
     }
-  }, [authInfo.loading, 'isLoggedIn' in authInfo ? authInfo.isLoggedIn : false, router])
+  }, [authInfo.loading, userLoading, 'isLoggedIn' in authInfo ? authInfo.isLoggedIn : false, router])
 
   // Check admin status when user is logged in
   useEffect(() => {
     let isMounted = true
     
     const checkAdmin = async () => {
-      if (!authInfo.loading && authInfo.isLoggedIn && 'user' in authInfo && authInfo.user?.email) {
+      if (!authInfo.loading && !userLoading && authInfo.isLoggedIn && 'user' in authInfo && authInfo.user?.email) {
         try {
           // Use a simple approach - check if the email is in a known admin list
           // This avoids the internal API call issue
@@ -98,7 +143,7 @@ function DashboardContent() {
     return () => {
       isMounted = false
     }
-  }, [authInfo.loading, 'isLoggedIn' in authInfo ? authInfo.isLoggedIn : false, 'user' in authInfo ? authInfo.user?.email : null])
+  }, [authInfo.loading, userLoading, 'isLoggedIn' in authInfo ? authInfo.isLoggedIn : false, 'user' in authInfo ? authInfo.user?.email : null])
 
   const displayName = (() => {
     if ('user' in authInfo && authInfo.user && typeof authInfo.user.email === 'string') {
@@ -123,16 +168,30 @@ function DashboardContent() {
       await professionalApi.submitVerification(user._id, details)
       
       // Update user context with professional details
-      updateUser({
+      await updateUser({
         isProfessional: false, // Still false until approved
         professionalDetails: details
       })
+      // Pull fresh user object from backend to ensure consistency
+      await refreshUser()
       
-      alert('Verification submitted successfully! You will be notified once approved.')
+      showSuccess('Verification submitted successfully! You will be notified once approved.')
+      addToast({
+        type: 'success',
+        title: 'Verification Submitted',
+        message: 'Your professional verification has been submitted successfully.'
+      })
       setShowVerificationPage(false)
+      // Take the user to Organization page to view saved details
+      handleTabChange('company')
     } catch (error) {
       console.error('Error submitting verification:', error)
-      alert('Failed to submit verification. Please try again.')
+      showError('Failed to submit verification. Please try again.')
+      addToast({
+        type: 'error',
+        title: 'Verification Failed',
+        message: 'There was an error submitting your verification. Please try again.'
+      })
     }
   }
 
@@ -156,25 +215,25 @@ function DashboardContent() {
     }
 
     switch (activeTab) {
-      case 'feed': return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+      case 'feed': return <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} />
       case 'news-jobs': return <NewsJobs />
       case 'chats': return <Chats />
       case 'profile': return <UserProfile />
       case 'company': 
         if (!isProfessional) {
           // Redirect non-professional users to feed
-          setActiveTab('feed')
-          return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+          handleTabChange('feed')
+          return <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} />
         }
-        return <CompanyProfile />
+        return <CompanyProfile onPostNewJob={() => handleTabChange('post-job')} />
       case 'post-job': return <JobPosting />
       case 'professional': 
         if (!isProfessional) {
           // Redirect non-professional users to feed
-          setActiveTab('feed')
-          return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+          handleTabChange('feed')
+          return <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} />
         }
-        return <ProfessionalDashboard />
+        return <ProfessionalDashboard onPostNewJob={() => handleTabChange('post-job')} />
       case 'admin':
         if (!isAdmin) {
           // Redirect non-admin users to feed
@@ -186,7 +245,7 @@ function DashboardContent() {
     }
   }
 
-  if (authInfo.loading) {
+  if (authInfo.loading || userLoading) {
     return (
       <div className="min-h-screen bg-background-light dark:bg-background-dark flex items-center justify-center">
         <Loader2 size={64} className="animate-spin text-primary" />
@@ -210,7 +269,7 @@ function DashboardContent() {
       {!showVerificationPage && (
         <Navigation
           activeTab={activeTab}
-          setActiveTab={setActiveTab}
+          setActiveTab={handleTabChange}
           userEmail={authInfo.user?.email}
           onLogout={handleLogout}
           isDarkMode={isDarkMode}

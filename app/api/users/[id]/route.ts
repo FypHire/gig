@@ -10,9 +10,18 @@ export async function GET(
   try {
     await connectDB()
     
-    const user = await User.findById(params.id)
+    // Try to find user by authId first, then by _id as fallback
+    let user = await User.findOne({ authId: params.id })
       .select('-__v')
       .lean()
+    
+    // If user not found by authId, try by _id (for existing users)
+    if (!user) {
+      console.log('User not found with authId, trying _id:', params.id)
+      user = await User.findOne({ _id: params.id })
+        .select('-__v')
+        .lean()
+    }
     
     if (!user) {
       return NextResponse.json(
@@ -42,8 +51,9 @@ export async function PUT(
     const body = await request.json()
     const { name, bio, isProfessional, professionalDetails } = body
     
-    const user = await User.findByIdAndUpdate(
-      params.id,
+    // Try to find user by authId first, then by _id as fallback
+    let user = await User.findOneAndUpdate(
+      { authId: params.id },
       {
         ...(name && { name }),
         ...(bio !== undefined && { bio }),
@@ -52,6 +62,21 @@ export async function PUT(
       },
       { new: true, runValidators: true }
     ).select('-__v')
+    
+    // If user not found by authId, try by _id (for existing users)
+    if (!user) {
+      console.log('User not found with authId, trying _id:', params.id)
+      user = await User.findOneAndUpdate(
+        { _id: params.id },
+        {
+          ...(name && { name }),
+          ...(bio !== undefined && { bio }),
+          ...(isProfessional !== undefined && { isProfessional }),
+          ...(professionalDetails && { professionalDetails })
+        },
+        { new: true, runValidators: true }
+      ).select('-__v')
+    }
     
     if (!user) {
       return NextResponse.json(
@@ -81,7 +106,14 @@ export async function DELETE(
   try {
     await connectDB()
     
-    const user = await User.findByIdAndDelete(params.id)
+    // Try to find user by authId first, then by _id as fallback
+    let user = await User.findOneAndDelete({ authId: params.id })
+    
+    // If user not found by authId, try by _id (for existing users)
+    if (!user) {
+      console.log('User not found with authId, trying _id:', params.id)
+      user = await User.findOneAndDelete({ _id: params.id })
+    }
     
     if (!user) {
       return NextResponse.json(

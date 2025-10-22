@@ -8,7 +8,7 @@ import EditProfileModal from './EditProfileModal'
 import PostModal from './PostModal'
 import SavedPosts from './SavedPosts'
 import { useUser } from '../../contexts/UserContext'
-import { postsApi, jobApi } from '../../utils/api'
+import { postsApi, jobApi, applicationApi } from '../../utils/api'
 
 // Utility function to format time ago
 const timeAgo = (date: Date | string) => {
@@ -76,9 +76,13 @@ export default function UserProfile() {
         }))
         setUserPosts(transformedPosts)
 
-        // Load user applications (this would need a separate API endpoint)
-        // For now, we'll use empty array since applications aren't implemented yet
-        setUserApplications([])
+        // Load user applications
+        const applicationsResponse = await applicationApi.getUserApplications(user._id)
+        if (applicationsResponse.success) {
+          setUserApplications(applicationsResponse.applications)
+        } else {
+          setUserApplications([])
+        }
 
       } catch (error) {
         console.error('Error loading user data:', error)
@@ -197,7 +201,7 @@ export default function UserProfile() {
           <div className="space-y-6">
             {userApplications.map((application, index) => (
               <div
-                key={application.id}
+                key={application.jobId}
                 className="border border-border-light/50 dark:border-border-dark/50 rounded-xl p-6 bg-background-light/50 dark:bg-background-dark/50 hover:shadow-lg transition-all duration-300 hover:scale-[1.01] group"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
@@ -208,86 +212,133 @@ export default function UserProfile() {
                       {application.jobTitle}
                     </h3>
                     <p className="text-text_secondary-light dark:text-text_secondary-dark">
-                      {application.company} • {application.location} • {application.type}
+                      {application.company} • {application.location} • {application.jobType}
                     </p>
                     <p className="text-sm text-accent font-medium">{application.salary}</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className={`px-3 py-1 rounded-full text-xs font-bold ${application.status === 'accepted' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
-                      application.status === 'rejected' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' :
-                        application.status === 'interview_scheduled' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' :
+                    <div className={`px-3 py-1 rounded-full text-xs font-bold ${application.application.status === 'accepted' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
+                      application.application.status === 'rejected' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' :
+                        application.application.status === 'interview_scheduled' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' :
                           'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
                       }`}>
-                      {application.status === 'accepted' ? '✅ Accepted' :
-                        application.status === 'rejected' ? '❌ Rejected' :
-                          application.status === 'interview_scheduled' ? '📅 Interview Scheduled' :
+                      {application.application.status === 'accepted' ? '✅ Accepted' :
+                        application.application.status === 'rejected' ? '❌ Rejected' :
+                          application.application.status === 'interview_scheduled' ? '📅 Interview Scheduled' :
                             '⏳ Under Review'}
                     </div>
                     <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                      Applied {timeAgo(application.appliedDate)}
+                      Applied {timeAgo(application.application.appliedAt)}
                     </span>
                   </div>
                 </div>
 
-                {/* Progress Steps */}
+                {/* Application Status Progress */}
                 <div className="mb-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">
-                      Progress
-                    </span>
-                    <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                      Step {application.currentStep} of {application.totalSteps}
-                    </span>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div className="w-full bg-border-light dark:bg-border-dark rounded-full h-2 mb-3">
-                    <div
-                      className={`h-2 rounded-full transition-all duration-300 ${application.status === 'accepted' ? 'bg-green-500' :
-                        application.status === 'rejected' ? 'bg-red-500' :
-                          'bg-primary'
-                        }`}
-                      style={{ width: `${(application.currentStep / application.totalSteps) * 100}%` }}
-                    ></div>
-                  </div>
-
-                  {/* Steps Timeline */}
-                  <div className="space-y-2">
-                    {application.steps.map((step: any, index: number) => (
-                      <div key={index} className="flex items-center gap-3">
-                        <div className={`w-4 h-4 rounded-full flex items-center justify-center text-xs ${step.completed ?
-                          (step as any).rejected ? 'bg-red-500 text-white' : 'bg-green-500 text-white' :
-                          (step as any).inProgress ? 'bg-yellow-500 text-white animate-pulse' :
-                            (step as any).scheduled ? 'bg-blue-500 text-white' :
-                              'bg-border-light dark:bg-border-dark'
-                          }`}>
-                          {step.completed ? ((step as any).rejected ? '✕' : '✓') :
-                            (step as any).inProgress ? '⋯' :
-                              (step as any).scheduled ? '📅' : index + 1}
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between">
-                            <span className={`text-sm ${step.completed || (step as any).inProgress || (step as any).scheduled ?
-                              'text-text_primary-light dark:text-text_primary-dark font-medium' :
-                              'text-text_secondary-light dark:text-text_secondary-dark'
-                              }`}>
-                              {step.name}
-                            </span>
-                            {step.date && (
-                              <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                                {(step as any).scheduled ? `Scheduled: ${new Date(step.date).toLocaleDateString()}` :
-                                  new Date(step.date).toLocaleDateString()}
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                  <div className="space-y-3">
+                    {/* Step 1: Applied */}
+                    <div className="flex items-center gap-3">
+                      <div className="w-6 h-6 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">
+                        ✓
                       </div>
-                    ))}
+                      <div className="flex-1">
+                        <span className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">
+                          Applied
+                        </span>
+                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                          Application submitted on {new Date(application.application.appliedAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Step 2: Under Review */}
+                    <div className="flex items-center gap-3">
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                        application.application.status === 'pending' || 
+                        application.application.status === 'reviewed' || 
+                        application.application.status === 'accepted' || 
+                        application.application.status === 'rejected'
+                          ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                      }`}>
+                        {application.application.status === 'pending' || 
+                         application.application.status === 'reviewed' || 
+                         application.application.status === 'accepted' || 
+                         application.application.status === 'rejected' ? '✓' : '2'}
+                      </div>
+                      <div className="flex-1">
+                        <span className={`text-sm font-medium ${
+                          application.application.status === 'pending' || 
+                          application.application.status === 'reviewed' || 
+                          application.application.status === 'accepted' || 
+                          application.application.status === 'rejected'
+                            ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
+                        }`}>
+                          Under Review
+                        </span>
+                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                          Your application is being reviewed by the hiring team
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Step 3: In Progress */}
+                    <div className="flex items-center gap-3">
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                        application.application.status === 'accepted' || 
+                        application.application.status === 'rejected'
+                          ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                      }`}>
+                        {application.application.status === 'accepted' || 
+                         application.application.status === 'rejected' ? '✓' : '3'}
+                      </div>
+                      <div className="flex-1">
+                        <span className={`text-sm font-medium ${
+                          application.application.status === 'accepted' || 
+                          application.application.status === 'rejected'
+                            ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
+                        }`}>
+                          In Progress
+                        </span>
+                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                          Application is being processed
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Step 4: Final Decision */}
+                    <div className="flex items-center gap-3">
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                        application.application.status === 'accepted' || 
+                        application.application.status === 'rejected'
+                          ? application.application.status === 'accepted' 
+                            ? 'bg-green-500 text-white' 
+                            : 'bg-red-500 text-white'
+                          : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                      }`}>
+                        {application.application.status === 'accepted' ? '✓' : 
+                         application.application.status === 'rejected' ? '✕' : '4'}
+                      </div>
+                      <div className="flex-1">
+                        <span className={`text-sm font-medium ${
+                          application.application.status === 'accepted' || 
+                          application.application.status === 'rejected'
+                            ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
+                        }`}>
+                          {application.application.status === 'accepted' ? 'Congratulations!' : 
+                           application.application.status === 'rejected' ? 'Not Selected' : 'Decision Pending'}
+                        </span>
+                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                          {application.application.status === 'accepted' ? 'You have been selected for this position!' : 
+                           application.application.status === 'rejected' ? 'Thank you for your interest. Keep applying!' : 
+                           'Final decision will be communicated soon'}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
                 {/* Next Action */}
-                {application.status === 'interview_scheduled' && (
+                {application.application.status === 'interview_scheduled' && (
                   <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
                     <div className="flex items-center gap-2">
                       <span className="text-blue-600 dark:text-blue-400">📅</span>
@@ -301,7 +352,7 @@ export default function UserProfile() {
                   </div>
                 )}
 
-                {application.status === 'accepted' && (
+                {application.application.status === 'accepted' && (
                   <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-3">
                     <div className="flex items-center gap-2">
                       <span className="text-green-600 dark:text-green-400">🎉</span>
@@ -312,7 +363,7 @@ export default function UserProfile() {
                   </div>
                 )}
 
-                {application.status === 'rejected' && (
+                {application.application.status === 'rejected' && (
                   <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
                     <div className="flex items-center gap-2">
                       <span className="text-red-600 dark:text-red-400">💔</span>

@@ -9,14 +9,11 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    console.log('Job application request for job ID:', params.id)
     await connectDB()
     
     const { userId, userDetails } = await request.json()
-    console.log('Request body:', { userId, userDetails })
     
     if (!userId || !userDetails) {
-      console.log('Missing required fields')
       return NextResponse.json(
         { error: 'User ID and details are required' },
         { status: 400 }
@@ -33,9 +30,6 @@ export async function POST(
       )
     }
     
-    console.log('Job found:', job._id)
-    console.log('Current applicants field:', job.applicants)
-    console.log('Applicants type:', typeof job.applicants, Array.isArray(job.applicants))
     
     // Check if user already applied
     const existingApplication = job.applicants.find(
@@ -63,7 +57,6 @@ export async function POST(
     }
     
     // Use Mongoose with raw query to bypass schema validation
-    console.log('Attempting to update job with application:', application)
     
     try {
       // Use Mongoose's bulkWrite method to bypass schema validation
@@ -80,7 +73,6 @@ export async function POST(
       ])
       
       if (updateResult.matchedCount === 0) {
-        console.log('Update failed - job not found')
         return NextResponse.json(
           { error: 'Job not found' },
           { status: 404 }
@@ -88,16 +80,13 @@ export async function POST(
       }
       
       if (updateResult.modifiedCount === 0) {
-        console.log('Update failed - no changes made')
         return NextResponse.json(
           { error: 'Failed to update job with application' },
           { status: 500 }
         )
       }
       
-      console.log('Job updated successfully:', params.id)
     } catch (updateError) {
-      console.error('Error updating job:', updateError)
       const errorMessage = updateError instanceof Error ? updateError.message : 'Unknown error'
       return NextResponse.json(
         { error: 'Database update failed', details: errorMessage },
@@ -111,16 +100,10 @@ export async function POST(
       application
     })
   } catch (error) {
-    console.error('Error submitting application:', error)
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     const errorName = error instanceof Error ? error.name : 'UnknownError'
     const errorStack = error instanceof Error ? error.stack : undefined
     
-    console.error('Error details:', {
-      message: errorMessage,
-      stack: errorStack,
-      name: errorName
-    })
     return NextResponse.json(
       { 
         error: 'Failed to submit application',
@@ -155,7 +138,6 @@ export async function GET(
       applicants: job.applicants
     })
   } catch (error) {
-    console.error('Error fetching applications:', error)
     return NextResponse.json(
       { error: 'Failed to fetch applications' },
       { status: 500 }

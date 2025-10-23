@@ -26,6 +26,7 @@ export default function JobPosting() {
   const [newSkill, setNewSkill] = useState('')
   const [newHashtag, setNewHashtag] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errors, setErrors] = useState<{[key: string]: string}>({})
 
   // If user is not professional, show upgrade prompt
   if (!isProfessional) {
@@ -97,6 +98,37 @@ export default function JobPosting() {
     })
   }
 
+  const validateForm = () => {
+    const newErrors: {[key: string]: string} = {}
+    
+    if (!job.title.trim()) {
+      newErrors.title = 'Job title is required'
+    }
+    
+    if (!job.company.trim()) {
+      newErrors.company = 'Company name is required'
+    }
+    
+    if (!job.location.trim()) {
+      newErrors.location = 'Location is required'
+    }
+    
+    if (!job.shortDescription.trim()) {
+      newErrors.shortDescription = 'Short description is required'
+    } else if (job.shortDescription.length > 200) {
+      newErrors.shortDescription = `Short description must be 200 characters or less (currently ${job.shortDescription.length})`
+    }
+    
+    if (!job.description.trim()) {
+      newErrors.description = 'Full description is required'
+    } else if (job.description.length > 2000) {
+      newErrors.description = `Full description must be 2000 characters or less (currently ${job.description.length})`
+    }
+    
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user) {
@@ -105,6 +137,17 @@ export default function JobPosting() {
         type: 'info',
         title: 'Login Required',
         message: 'You need to be logged in to post jobs.'
+      })
+      return
+    }
+    
+    // Validate form before submission
+    if (!validateForm()) {
+      showError('Please fix the errors below before submitting')
+      addToast({
+        type: 'error',
+        title: 'Validation Error',
+        message: 'Please check the form for errors and try again.'
       })
       return
     }
@@ -168,11 +211,25 @@ export default function JobPosting() {
       })
     } catch (error) {
       console.error('Error posting job:', error)
-      showError('Failed to post job. Please try again.')
+      
+      // Enhanced error handling with specific error messages
+      let errorMessage = 'Failed to post job. Please try again.'
+      
+      if (error instanceof Error) {
+        if (error.message.includes('shortDescription')) {
+          errorMessage = 'Short description is too long. Please keep it under 200 characters.'
+        } else if (error.message.includes('detailedDescription')) {
+          errorMessage = 'Full description is too long. Please keep it under 2000 characters.'
+        } else if (error.message.includes('validation')) {
+          errorMessage = 'Please check all required fields and try again.'
+        }
+      }
+      
+      showError(errorMessage)
       addToast({
         type: 'error',
         title: 'Posting Failed',
-        message: 'There was an error posting your job. Please try again.'
+        message: errorMessage
       })
       setIsSubmitting(false)
     }
@@ -224,10 +281,15 @@ export default function JobPosting() {
                 type="text"
                 value={job.title}
                 onChange={(e) => setJob({ ...job, title: e.target.value })}
-                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark"
+                className={`w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark ${
+                  errors.title ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-border-light dark:border-border-dark'
+                }`}
                 placeholder="e.g., Senior React Developer"
                 required
               />
+              {errors.title && (
+                <p className="text-red-500 text-xs mt-1">{errors.title}</p>
+              )}
             </div>
             <div>
               <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
@@ -237,10 +299,15 @@ export default function JobPosting() {
                 type="text"
                 value={job.company}
                 onChange={(e) => setJob({ ...job, company: e.target.value })}
-                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark"
+                className={`w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark ${
+                  errors.company ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-border-light dark:border-border-dark'
+                }`}
                 placeholder="e.g., TechCorp Inc"
                 required
               />
+              {errors.company && (
+                <p className="text-red-500 text-xs mt-1">{errors.company}</p>
+              )}
             </div>
             <div>
               <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
@@ -265,10 +332,15 @@ export default function JobPosting() {
                 type="text"
                 value={job.location}
                 onChange={(e) => setJob({ ...job, location: e.target.value })}
-                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark"
+                className={`w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark ${
+                  errors.location ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-border-light dark:border-border-dark'
+                }`}
                 placeholder="e.g., Remote, San Francisco"
                 required
               />
+              {errors.location && (
+                <p className="text-red-500 text-xs mt-1">{errors.location}</p>
+              )}
             </div>
             <div>
               <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
@@ -289,28 +361,44 @@ export default function JobPosting() {
             <div>
               <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
                 Short Description (for feed) *
+                <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark ml-2">
+                  ({job.shortDescription.length}/200 characters)
+                </span>
               </label>
               <textarea
                 value={job.shortDescription}
                 onChange={(e) => setJob({ ...job, shortDescription: e.target.value })}
-                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark resize-none scrollbar-hide"
+                className={`w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark resize-none scrollbar-hide ${
+                  errors.shortDescription ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-border-light dark:border-border-dark'
+                }`}
                 rows={3}
                 placeholder="Brief, engaging description for the feed..."
                 required
               />
+              {errors.shortDescription && (
+                <p className="text-red-500 text-xs mt-1">{errors.shortDescription}</p>
+              )}
             </div>
             <div>
               <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
                 Full Description *
+                <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark ml-2">
+                  ({job.description.length}/2000 characters)
+                </span>
               </label>
               <textarea
                 value={job.description}
                 onChange={(e) => setJob({ ...job, description: e.target.value })}
-                className="w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark resize-none scrollbar-hide"
+                className={`w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark resize-none scrollbar-hide ${
+                  errors.description ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-border-light dark:border-border-dark'
+                }`}
                 rows={6}
                 placeholder="Detailed job description, requirements, responsibilities..."
                 required
               />
+              {errors.description && (
+                <p className="text-red-500 text-xs mt-1">{errors.description}</p>
+              )}
             </div>
           </div>
         </div>

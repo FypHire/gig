@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../lib/mongodb'
 import JobPost from '../../../models/JobPost'
+import errorLogger from '../../utils/errorLogger'
 
 // GET /api/jobs - Get all job posts with filtering and search
 export async function GET(request: NextRequest) {
@@ -67,6 +68,7 @@ export async function GET(request: NextRequest) {
     })
   } catch (error) {
     console.error('Error fetching jobs:', error)
+    errorLogger.logError('Failed to fetch jobs', error, undefined, '/api/jobs')
     return NextResponse.json(
       { error: 'Failed to fetch jobs' },
       { status: 500 }
@@ -76,10 +78,11 @@ export async function GET(request: NextRequest) {
 
 // POST /api/jobs - Create a new job post
 export async function POST(request: NextRequest) {
+  let body: any = {}
+  
   try {
     await connectDB()
-    
-    const body = await request.json()
+    body = await request.json()
     const {
       postedBy,
       title,
@@ -123,9 +126,54 @@ export async function POST(request: NextRequest) {
     }, { status: 201 })
   } catch (error) {
     console.error('Error creating job post:', error)
+    
+    // Enhanced error handling with specific error messages
+    let errorMessage = 'Failed to create job post'
+    let statusCode = 500
+    
+    if (error instanceof Error) {
+      if (error.message.includes('shortDescription') && error.message.includes('maxlength')) {
+        errorMessage = 'Short description is too long. Please keep it under 200 characters.'
+        statusCode = 400
+        errorLogger.logWarning('Job post validation failed: shortDescription too long', {
+          error: error.message,
+          shortDescriptionLength: body.shortDescription?.length
+        }, body.postedBy, '/api/jobs')
+      } else if (error.message.includes('detailedDescription') && error.message.includes('maxlength')) {
+        errorMessage = 'Full description is too long. Please keep it under 2000 characters.'
+        statusCode = 400
+        errorLogger.logWarning('Job post validation failed: detailedDescription too long', {
+          error: error.message,
+          detailedDescriptionLength: body.detailedDescription?.length
+        }, body.postedBy, '/api/jobs')
+      } else if (error.message.includes('validation')) {
+        errorMessage = 'Please check all required fields and try again.'
+        statusCode = 400
+        errorLogger.logWarning('Job post validation failed: missing required fields', {
+          error: error.message,
+          body: body
+        }, body.postedBy, '/api/jobs')
+      } else if (error.message.includes('duplicate')) {
+        errorMessage = 'A job post with similar details already exists.'
+        statusCode = 409
+        errorLogger.logWarning('Duplicate job post attempt', {
+          error: error.message,
+          title: body.title,
+          company: body.company
+        }, body.postedBy, '/api/jobs')
+      } else {
+        errorLogger.logError('Unexpected error creating job post', error, body.postedBy, '/api/jobs')
+      }
+    } else {
+      errorLogger.logError('Unknown error creating job post', error, body.postedBy, '/api/jobs')
+    }
+    
     return NextResponse.json(
-      { error: 'Failed to create job post' },
-      { status: 500 }
+      { 
+        error: errorMessage,
+        details: process.env.NODE_ENV === 'development' ? error : undefined
+      },
+      { status: statusCode }
     )
   }
 }

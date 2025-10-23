@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     await connectDB()
     
     const body = await request.json()
-    const { name, email, bio, isProfessional, professionalDetails } = body
+    const { authId, name, email, bio, isProfessional, professionalDetails } = body
     
     // Check if user already exists
     const existingUser = await User.findOne({ email })
@@ -73,6 +73,7 @@ export async function POST(request: NextRequest) {
     }
     
     const user = new User({
+      authId: authId || email, // Use provided authId or fallback to email
       name,
       email,
       bio,

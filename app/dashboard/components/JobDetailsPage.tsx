@@ -44,24 +44,38 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
   const [isSubmittingReply, setIsSubmittingReply] = useState(false)
   const [loading, setLoading] = useState(true)
   const [isApplicationModalOpen, setIsApplicationModalOpen] = useState(false)
+  const [hasApplied, setHasApplied] = useState(false)
+  const [applicationStatus, setApplicationStatus] = useState<string | null>(null)
 
-  // Load comments when component mounts
+  // Load comments and check application status when component mounts
   useEffect(() => {
-    const loadComments = async () => {
+    const loadData = async () => {
       try {
         setLoading(true)
+        
         // For now, we'll use an empty array since comments aren't implemented in the backend yet
         // In the future, this would be: const response = await jobApi.getJobComments(job._id)
         setComments([])
+        
+        // Check if user has already applied to this job (only if they're not the job poster)
+        if (user && user._id !== job.postedBy) {
+          try {
+            const response = await jobApi.checkApplicationStatus(job._id, user._id)
+            setHasApplied(response.hasApplied)
+            setApplicationStatus(response.applicationStatus || null)
+          } catch (error) {
+            console.error('Error checking application status:', error)
+          }
+        }
       } catch (error) {
-        console.error('Error loading comments:', error)
+        console.error('Error loading data:', error)
       } finally {
         setLoading(false)
       }
     }
 
-    loadComments()
-  }, [job._id])
+    loadData()
+  }, [job._id, user])
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -399,6 +413,23 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
 
           {/* Action Buttons */}
           <div className="flex gap-4 pt-8 mt-8">
+            {user && user._id === job.postedBy ? (
+              <button 
+                disabled
+                className="flex-1 bg-gradient-to-r from-gray-400 to-gray-500 text-white px-8 py-4 rounded-xl cursor-not-allowed font-semibold flex items-center justify-center gap-3 shadow-lg"
+              >
+                <Send size={20} />
+                Your Job Post
+              </button>
+            ) : hasApplied ? (
+              <button 
+                disabled
+                className="flex-1 bg-gradient-to-r from-gray-400 to-gray-500 text-white px-8 py-4 rounded-xl cursor-not-allowed font-semibold flex items-center justify-center gap-3 shadow-lg"
+              >
+                <Send size={20} />
+                Already Applied
+              </button>
+            ) : (
             <button 
               onClick={() => setIsApplicationModalOpen(true)}
               className="flex-1 bg-gradient-to-r from-primary to-primary/90 text-black px-8 py-4 rounded-xl hover:from-primary/90 hover:to-primary hover:bg-primary transition-all duration-200 font-semibold flex items-center justify-center gap-3 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
@@ -406,6 +437,7 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
               <Send size={20} />
               Apply Now
             </button>
+            )}
             <button className="px-6 py-4 border-2 border-border-light dark:border-border-dark text-text_primary-light dark:text-text_primary-dark rounded-xl hover:bg-surface-light dark:hover:bg-surface-dark hover:border-primary/30 transition-all duration-200 flex items-center gap-2 font-medium">
               <Bookmark size={18} />
               Save

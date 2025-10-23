@@ -18,7 +18,8 @@ export default function ProfessionalVerificationPage({ onBack, onSubmit }: Profe
     companyWebsite: '',
     designation: '',
     companyEmail: '',
-    proofLink: ''
+    proofLink: '',
+    description: ''
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -108,6 +109,7 @@ export default function ProfessionalVerificationPage({ onBack, onSubmit }: Profe
         designation: formData.designation,
         companyEmail: formData.companyEmail || undefined,
         proofLink: formData.proofLink,
+        description: '', 
         status: 'pending',
         submittedAt: new Date().toISOString()
       }

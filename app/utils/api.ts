@@ -45,6 +45,7 @@ export const userApi = {
   },
 
   async createUser(userData: {
+    authId?: string
     name: string
     email: string
     bio?: string
@@ -130,6 +131,16 @@ export const jobApi = {
       body: JSON.stringify({ userId })
     })
     return handleResponse<{ message: string; applicantsCount: number }>(response)
+  },
+
+  async getJobApplications(jobId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/jobs/${jobId}/applicants`)
+    return handleResponse<{ success: boolean; applicants: any[]; jobTitle: string; company: string; totalApplicants: number }>(response)
+  },
+
+  async checkApplicationStatus(jobId: string, userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/jobs/${jobId}/check-application?userId=${userId}`)
+    return handleResponse<{ hasApplied: boolean; applicationStatus?: string }>(response)
   }
 }
 

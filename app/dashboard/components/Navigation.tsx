@@ -1,8 +1,9 @@
 'use client'
 
 import React, { useState } from 'react'
-import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moon, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings, Newspaper, Search, Users, BarChart3 } from 'lucide-react'
+import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moon, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings, Newspaper, Search, Users, BarChart3, LogIn } from 'lucide-react'
 import { useUser } from '../../contexts/UserContext'
+import { useRedirectFunctions } from '@propelauth/react'
 
 // Define the colors/sizes outside if possible, but keeping it inline for this example
 // Assume:
@@ -44,6 +45,10 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
 
 export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, onOpenVerification, isAdmin = false }: NavigationProps) {
   const { user, isProfessional, switchToProfessional, switchToUser } = useUser()
+  const { redirectToLoginPage } = useRedirectFunctions()
+  
+  // Check if user is logged in
+  const isLoggedIn = !!user
 
   // Listen for custom event to open verification form
   React.useEffect(() => {
@@ -238,13 +243,23 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
             <span className="text-black">{isDarkMode ? 'Light' : 'Dark'}</span>
           </button>
 
-          <button
-            onClick={onLogout}
-            className="flex items-center gap-2 p-2 rounded-lg text-sm font-medium text-danger hover:bg-danger/10 transition-colors"
-          >
-            <LogOut size={16} />
-            <span>Logout</span>
-          </button>
+          {isLoggedIn ? (
+            <button
+              onClick={onLogout}
+              className="flex items-center gap-2 p-2 rounded-lg text-sm font-medium text-danger hover:bg-danger/10 transition-colors"
+            >
+              <LogOut size={16} />
+              <span>Logout</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => redirectToLoginPage({ postLoginRedirectUrl: '/dashboard' })}
+              className="flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-primary text-black hover:bg-primary/90 transition-colors"
+            >
+              <LogIn size={16} />
+              <span>Login</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -263,13 +278,23 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
               {isDarkMode ? <Sun size={18} className="text-black" /> : <Moon size={18} className="text-black" />}
             </button>
 
-            <button
-              onClick={onLogout}
-              className="w-full flex items-center justify-center p-2 rounded-lg text-sm font-medium text-danger hover:bg-danger/10 transition-colors"
-              title="Logout"
-            >
-              <LogOut size={18} />
-            </button>
+            {isLoggedIn ? (
+              <button
+                onClick={onLogout}
+                className="w-full flex items-center justify-center p-2 rounded-lg text-sm font-medium text-danger hover:bg-danger/10 transition-colors"
+                title="Logout"
+              >
+                <LogOut size={18} />
+              </button>
+            ) : (
+              <button
+                onClick={() => redirectToLoginPage({ postLoginRedirectUrl: '/dashboard' })}
+                className="w-full flex items-center justify-center p-2 rounded-lg text-sm font-medium bg-primary text-black hover:bg-primary/90 transition-colors"
+                title="Login"
+              >
+                <LogIn size={18} />
+              </button>
+            )}
           </div>
         )}
       </div>

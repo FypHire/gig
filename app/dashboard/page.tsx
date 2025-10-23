@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Star, MessageSquare, User, Building, PlusSquare, LogOut, Loader2, Shield, Settings } from 'lucide-react'
+import { Star, MessageSquare, User, Building, PlusSquare, LogOut, Loader2, Shield, Settings, LogIn as LoginIcon } from 'lucide-react'
 import { useAuthInfo, useLogoutFunction } from '@propelauth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ToastProvider } from '../components/ToastProvider'
@@ -98,12 +98,13 @@ function DashboardContent() {
     }
   }, [isProfessional, isAdmin, activeTab])
 
-  useEffect(() => {
-    if (authInfo.loading || userLoading) return
-    if (!('isLoggedIn' in authInfo) || !authInfo.isLoggedIn) {
-      router.push('/')
-    }
-  }, [authInfo.loading, userLoading, 'isLoggedIn' in authInfo ? authInfo.isLoggedIn : false, router])
+  // Don't redirect to home page - let the user see the login state
+  // useEffect(() => {
+  //   if (authInfo.loading || userLoading) return
+  //   if (!('isLoggedIn' in authInfo) || !authInfo.isLoggedIn) {
+  //     router.push('/')
+  //   }
+  // }, [authInfo.loading, userLoading, 'isLoggedIn' in authInfo ? authInfo.isLoggedIn : false, router])
 
   // Check admin status when user is logged in
   useEffect(() => {
@@ -163,6 +164,12 @@ function DashboardContent() {
       return
     }
     
+    console.log('=== PROFESSIONAL VERIFICATION FRONTEND ===')
+    console.log('User object:', user)
+    console.log('User _id:', user._id)
+    console.log('User authId:', user.authId)
+    console.log('Details:', details)
+    
     try {
       // Submit verification to API
       await professionalApi.submitVerification(user._id, details)
@@ -196,6 +203,33 @@ function DashboardContent() {
   }
 
   const renderContent = () => {
+    // Check if user is logged in
+    const isLoggedIn = 'isLoggedIn' in authInfo && authInfo.isLoggedIn
+    
+    if (!isLoggedIn) {
+      return (
+        <div className="max-w-4xl mx-auto p-6">
+          <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8 text-center">
+            <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+              <User size={40} className="text-primary" />
+            </div>
+            <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-4">
+              Please Log In
+            </h2>
+            <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6">
+              You need to be logged in to access your profile and dashboard features.
+            </p>
+            <button
+              onClick={() => window.location.href = '/'}
+              className="px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+            >
+              Go to Login Page
+            </button>
+          </div>
+        </div>
+      )
+    }
+
     if (showVerificationPage) {
       return (
         <ProfessionalVerificationPage
@@ -305,12 +339,21 @@ function DashboardContent() {
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  onClick={handleLogout}
-                  className="p-2 rounded-full text-danger hover:bg-danger/10 transition-colors"
-                >
-                  <LogOut size={20} />
-                </button>
+                {('isLoggedIn' in authInfo && authInfo.isLoggedIn) ? (
+                  <button
+                    onClick={handleLogout}
+                    className="p-2 rounded-full text-danger hover:bg-danger/10 transition-colors"
+                  >
+                    <LogOut size={20} />
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => window.location.href = '/'}
+                    className="p-2 rounded-full bg-primary text-black hover:bg-primary/90 transition-colors"
+                  >
+                    <LoginIcon size={20} />
+                  </button>
+                )}
               </div>
             </div>
             {/* Mobile Tab Bar */}

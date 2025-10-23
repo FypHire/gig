@@ -25,7 +25,6 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 })
     }
 
-    console.log('Fetching stats for user:', user._id, 'authId:', user.authId)
     
     // Try to find jobs by both _id and authId
     let totalJobs = await JobPost.countDocuments({ postedBy: user._id })
@@ -40,7 +39,6 @@ export async function GET(request: NextRequest) {
 
     // If no jobs found by _id, try by authId
     if (totalJobs === 0 && user.authId) {
-      console.log('No jobs found by _id, trying authId:', user.authId)
       totalJobs = await JobPost.countDocuments({ postedBy: user.authId })
       activeJobs = await JobPost.countDocuments({ postedBy: user.authId, isActive: true })
       jobsWithApplications = await JobPost.find({ postedBy: user.authId })
@@ -56,7 +54,6 @@ export async function GET(request: NextRequest) {
       return total + (job.applicationCount || job.applicants?.length || 0)
     }, 0)
 
-    console.log('Stats found:', { totalJobs, activeJobs, totalApplications, recentJobsCount: recentJobs.length })
 
     return NextResponse.json({
       success: true,
@@ -75,7 +72,6 @@ export async function GET(request: NextRequest) {
       }
     })
   } catch (error) {
-    console.error('Error fetching professional stats:', error)
     return NextResponse.json({ success: false, error: 'Failed to fetch statistics' }, { status: 500 })
   }
 }

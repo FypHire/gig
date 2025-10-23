@@ -1,8 +1,10 @@
 'use client'
 
-import React from 'react'
-import { X, Building, Map, Clock } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { X, Building, Map, Clock, Send } from 'lucide-react'
 import { useToast } from '../../components/ToastProvider'
+import { useUser } from '../../contexts/UserContext'
+import { jobApi } from '../../utils/api'
 
 interface Job {
   id: string
@@ -16,6 +18,7 @@ interface Job {
   hashtags: string[]
   createdAt: Date
   matchPercentage: number
+  postedBy: string
 }
 
 interface JobModalProps {
@@ -25,12 +28,42 @@ interface JobModalProps {
 
 export default function JobModal({ job, onClose }: JobModalProps) {
   const toast = useToast()
+  const { user } = useUser()
+  const [hasApplied, setHasApplied] = useState(false)
+  const [checkingStatus, setCheckingStatus] = useState(true)
   
   if (!job) return null
 
+  useEffect(() => {
+    const checkApplicationStatus = async () => {
+      if (user && user._id !== job.postedBy) {
+        try {
+          const response = await jobApi.checkApplicationStatus(job.id, user._id)
+          setHasApplied(response.hasApplied)
+        } catch (error) {
+          console.error('Error checking application status:', error)
+        } finally {
+          setCheckingStatus(false)
+        }
+      } else {
+        setCheckingStatus(false)
+      }
+    }
+
+    checkApplicationStatus()
+  }, [job.id, user, job.postedBy])
+
   const handleApply = () => {
+    if (user && user._id === job.postedBy) {
+      toast?.('You cannot apply to your own job!', 'info')
+      return
+    }
+    if (hasApplied) {
+      toast?.('You have already applied to this job!', 'info')
+      return
+    }
     toast?.('Application submitted successfully! Good luck!', 'success')
-      onClose()
+    onClose()
   }
 
   return (
@@ -77,9 +110,34 @@ export default function JobModal({ job, onClose }: JobModalProps) {
             </button>
               <button
                 onClick={handleApply}
-              className="px-6 py-2 text-sm font-semibold rounded-lg bg-primary text-black hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 order-1 sm:order-2"
+                disabled={hasApplied || checkingStatus || (user?._id === job.postedBy)}
+              className={`px-6 py-2 text-sm font-semibold rounded-lg transition-colors shadow-md shadow-primary/20 order-1 sm:order-2 flex items-center gap-2 ${
+                hasApplied || (user?._id === job.postedBy)
+                  ? 'bg-gray-400 text-white cursor-not-allowed' 
+                  : 'bg-primary text-black hover:bg-primary/90'
+              }`}
             >
-                    Apply Now
+              {checkingStatus ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
+                  Checking...
+                </>
+              ) : user?._id === job.postedBy ? (
+                <>
+                  <Send size={16} />
+                  Your Job
+                </>
+              ) : hasApplied ? (
+                <>
+                  <Send size={16} />
+                  Already Applied
+                </>
+              ) : (
+                <>
+                  <Send size={16} />
+                  Apply Now
+                </>
+              )}
               </button>
             </div>
         </div>

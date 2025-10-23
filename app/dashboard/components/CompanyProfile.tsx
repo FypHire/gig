@@ -1,11 +1,12 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Building, Globe, FileText, Briefcase, Users, TrendingUp, Edit3, Save, X, Mail, User, CheckCircle, Loader2 } from 'lucide-react'
+import { Building, Globe, FileText, Edit3, Save, X, Mail, User, CheckCircle, Loader2 } from 'lucide-react'
 import { useUser } from '../../contexts/UserContext'
-import { professionalApi, jobApi } from '../../utils/api'
+import { professionalApi } from '../../utils/api'
 import { useModal } from '../../contexts/ModalContext'
 import { useToast } from '../../components/Toaster'
+import TeamManagement from './TeamManagement'
 
 interface CompanyProfileProps {
   onPostNewJob?: () => void
@@ -26,33 +27,9 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [jobs, setJobs] = useState<any[]>([])
-  const [stats, setStats] = useState({
-    totalJobs: 0,
-    activeJobs: 0,
-    totalApplications: 0
-  })
   const { showSuccess, showError } = useModal()
   const { addToast } = useToast()
 
-  // Fetch jobs and stats
-  const fetchJobsAndStats = async () => {
-    if (!user?._id) return
-    
-    try {
-      // Fetch jobs
-      const jobsResponse = await jobApi.getJobs({ postedBy: user._id })
-      setJobs(jobsResponse.jobs || [])
-      
-      // Fetch stats
-      const statsResponse = await professionalApi.getStats(user._id)
-      if (statsResponse.success) {
-        setStats(statsResponse.stats)
-      }
-    } catch (error) {
-      console.error('Error fetching jobs and stats:', error)
-    }
-  }
 
   // Fetch professional details from database
   useEffect(() => {
@@ -108,7 +85,6 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
     }
 
     fetchProfessionalDetails()
-    fetchJobsAndStats() // Also fetch jobs and stats
   }, [user?._id, professionalDetails])
 
   const handleSave = async () => {
@@ -405,125 +381,8 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
               </div>
             </div>
 
-            {/* Statistics Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20 rounded-xl shadow-lg border border-primary/20 p-6 hover:shadow-xl transition-all duration-300">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 bg-primary/20 rounded-xl">
-                    <Briefcase size={24} className="text-primary" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark">Jobs Posted</h3>
-                </div>
-                <div className="text-4xl font-bold text-primary mb-2">{stats.totalJobs}</div>
-                <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">Total job postings</p>
-                <div className="mt-3 text-xs text-primary font-medium">
-                  Start posting to attract talent
-                </div>
-              </div>
-              
-              <div className="bg-gradient-to-br from-accent/5 to-accent/10 dark:from-accent/10 dark:to-accent/20 rounded-xl shadow-lg border border-accent/20 p-6 hover:shadow-xl transition-all duration-300">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 bg-accent/20 rounded-xl">
-                    <Users size={24} className="text-accent" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark">Applications</h3>
-                </div>
-                <div className="text-4xl font-bold text-accent mb-2">{stats.totalApplications}</div>
-                <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">Total applications received</p>
-                <div className="mt-3 text-xs text-accent font-medium">
-                  Applications will appear here
-                </div>
-              </div>
-              
-              <div className="bg-gradient-to-br from-green-500/5 to-green-500/10 dark:from-green-500/10 dark:to-green-500/20 rounded-xl shadow-lg border border-green-500/20 p-6 hover:shadow-xl transition-all duration-300">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 bg-green-500/20 rounded-xl">
-                    <TrendingUp size={24} className="text-green-500" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark">Active Jobs</h3>
-                </div>
-                <div className="text-4xl font-bold text-green-500 mb-2">{stats.activeJobs}</div>
-                <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">Currently active postings</p>
-                <div className="mt-3 text-xs text-green-500 font-medium">
-                  Keep jobs active for visibility
-                </div>
-              </div>
-            </div>
-
-            {/* Recent Jobs Section */}
-            <div className="bg-gradient-to-br from-surface-light to-surface-light/50 dark:from-surface-dark dark:to-surface-dark/50 rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 bg-primary/10 rounded-lg">
-                    <Briefcase size={20} className="text-primary" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark">Recent Jobs</h3>
-                </div>
-                <button onClick={onPostNewJob} className="btn-primary text-sm px-4 py-2">
-                  + Post New Job
-                </button>
-              </div>
-              
-              {jobs.length === 0 ? (
-                <div className="text-center py-16">
-                  <div className="w-20 h-20 bg-gradient-to-br from-primary/10 to-primary/20 rounded-3xl flex items-center justify-center mx-auto mb-6">
-                    <Briefcase size={40} className="text-primary" />
-                  </div>
-                  <h4 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-3">Ready to hire?</h4>
-                  <p className="text-text_secondary-light dark:text-text_secondary-dark mb-8 max-w-md mx-auto">
-                    Post your first job and start connecting with talented professionals. 
-                    Your organization profile is all set up and ready to go!
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                    <button onClick={onPostNewJob} className="btn-primary px-6 py-3 text-base font-medium">
-                      Post Your First Job
-                    </button>
-                    <button className="btn-secondary px-6 py-3 text-base font-medium">
-                      Learn More
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {jobs.map((job) => (
-                    <div key={job._id} className="bg-background-light dark:bg-background-dark rounded-lg p-4 border border-border-light dark:border-border-dark">
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <h4 className="font-semibold text-text_primary-light dark:text-text_primary-dark mb-1">
-                            {job.title}
-                          </h4>
-                          <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mb-2">
-                            {job.shortDescription}
-                          </p>
-                          <div className="flex items-center gap-4 text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                            <span className="flex items-center gap-1">
-                              <Briefcase size={12} />
-                              {job.jobType}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Users size={12} />
-                              {job.applicationCount || 0} applicants
-                            </span>
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              job.isActive 
-                                ? 'bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400' 
-                                : 'bg-gray-100 text-gray-700 dark:bg-gray-900/20 dark:text-gray-400'
-                            }`}>
-                              {job.isActive ? 'Active' : 'Inactive'}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                            {new Date(job.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* Team Management Section */}
+            <TeamManagement />
           </div>
         )}
     </div>

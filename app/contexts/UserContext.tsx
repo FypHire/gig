@@ -70,6 +70,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             // User doesn't exist, create new user
             if (error instanceof ApiError && error.status === 404) {
               const newUser = await userApi.createUser({
+                authId: memoizedAuthInfo.user.userId,
                 name: memoizedAuthInfo.user.email.split('@')[0],
                 email: memoizedAuthInfo.user.email,
                 bio: 'Welcome to the platform!',

@@ -55,6 +55,36 @@ export async function PUT(
       )
     }
     
+    // If approved, create PropelAuth organization
+    if (status === 'approved' && user.professionalDetails?.companyName) {
+      try {
+        console.log('Creating organization for approved professional:', user.professionalDetails.companyName)
+        
+        const orgResponse = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/organizations/create`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            userId: params.id,
+            organizationName: user.professionalDetails.companyName,
+            userEmail: user.email
+          })
+        })
+        
+        if (orgResponse.ok) {
+          const orgData = await orgResponse.json()
+          console.log('Organization created successfully:', orgData)
+        } else {
+          const errorText = await orgResponse.text()
+          console.error('Failed to create organization:', errorText)
+        }
+      } catch (orgError) {
+        console.error('Error creating organization:', orgError)
+        // Don't fail the verification if organization creation fails
+      }
+    }
+    
     return NextResponse.json({
       message: `Professional verification ${status} successfully`,
       user

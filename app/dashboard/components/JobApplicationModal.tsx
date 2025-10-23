@@ -1,10 +1,10 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { X, Send, FileText, User, Mail, Phone, Briefcase } from 'lucide-react'
 import { useModal } from '../../contexts/ModalContext'
 import { useToast } from '../../components/Toaster'
-import { applicationApi } from '../../utils/api'
+import { applicationApi, jobApi } from '../../utils/api'
 import { useUser } from '../../contexts/UserContext'
 
 interface JobApplicationModalProps {
@@ -27,6 +27,7 @@ export default function JobApplicationModal({
   const { addToast } = useToast()
   
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [hasApplied, setHasApplied] = useState(false)
   const [applicationData, setApplicationData] = useState({
     coverLetter: '',
     resume: '',
@@ -34,11 +35,32 @@ export default function JobApplicationModal({
     experience: ''
   })
 
+  // Check if user has already applied when modal opens (only if they're not the job poster)
+  useEffect(() => {
+    const checkApplicationStatus = async () => {
+      if (isOpen && user) {
+        try {
+          const response = await jobApi.checkApplicationStatus(jobId, user._id)
+          setHasApplied(response.hasApplied)
+        } catch (error) {
+          console.error('Error checking application status:', error)
+        }
+      }
+    }
+
+    checkApplicationStatus()
+  }, [isOpen, jobId, user])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
     if (!user) {
       showError('Please log in to apply for jobs')
+      return
+    }
+
+    if (hasApplied) {
+      showError('You have already applied to this job!')
       return
     }
 
@@ -95,7 +117,7 @@ export default function JobApplicationModal({
       />
       
       {/* Modal */}
-      <div className="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+      <div className="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto scrollbar-hide">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-3">
@@ -224,13 +246,22 @@ export default function JobApplicationModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="flex items-center gap-2 px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+              disabled={isSubmitting || hasApplied}
+              className={`flex items-center gap-2 px-6 py-2 rounded-lg transition-colors font-medium ${
+                hasApplied 
+                  ? 'bg-gray-400 text-white cursor-not-allowed' 
+                  : 'bg-primary text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed'
+              }`}
             >
               {isSubmitting ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
                   Submitting...
+                </>
+              ) : hasApplied ? (
+                <>
+                  <Send className="w-4 h-4" />
+                  Already Applied
                 </>
               ) : (
                 <>

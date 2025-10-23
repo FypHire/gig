@@ -6,6 +6,7 @@ import { JobPost } from '../../types/user'
 import { jobApi, userApi, professionalApi, ApiError } from '../../utils/api'
 import { useUser } from '../../contexts/UserContext'
 import EditJobModal from './EditJobModal'
+import JobApplicantsPage from './JobApplicantsPage'
 
 interface ProfessionalDashboardProps {
   onPostNewJob?: () => void
@@ -22,26 +23,7 @@ export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDash
   const [applicants, setApplicants] = useState<any[]>([])
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [editingJob, setEditingJob] = useState<JobPost | null>(null)
-  const [stats, setStats] = useState({
-    totalJobs: 0,
-    activeJobs: 0,
-    totalApplications: 0,
-    recentJobs: []
-  })
-
-  // Load statistics
-  const loadStats = async () => {
-    if (!user) return
-    
-    try {
-      const response = await professionalApi.getStats(user._id)
-      if (response.success) {
-        setStats(response.stats)
-      }
-    } catch (error) {
-      console.error('Error loading stats:', error)
-    }
-  }
+  const [viewingApplicants, setViewingApplicants] = useState<JobPost | null>(null)
 
   // Load job posts on component mount
   useEffect(() => {
@@ -52,7 +34,6 @@ export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDash
         setLoading(true)
         const response = await jobApi.getJobs({ postedBy: user._id })
         setJobPosts(response.jobs)
-        await loadStats() // Load stats after jobs
         
         // Load applicants for all jobs
         const allApplicants: any[] = []
@@ -161,6 +142,14 @@ export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDash
     setEditingJob(null)
   }
 
+  const handleViewApplicants = (job: JobPost) => {
+    setViewingApplicants(job)
+  }
+
+  const handleBackFromApplicants = () => {
+    setViewingApplicants(null)
+  }
+
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto p-6">
@@ -169,6 +158,18 @@ export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDash
           <span className="ml-2 text-text_secondary-light dark:text-text_secondary-dark">Loading dashboard...</span>
         </div>
       </div>
+    )
+  }
+
+  // Show applicants page if viewing applicants
+  if (viewingApplicants) {
+    return (
+      <JobApplicantsPage
+        jobId={viewingApplicants._id}
+        jobTitle={viewingApplicants.title}
+        company={viewingApplicants.company || 'Unknown Company'}
+        onBack={handleBackFromApplicants}
+      />
     )
   }
 
@@ -190,80 +191,7 @@ export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDash
         </button>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl p-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <Briefcase className="text-primary" size={24} />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                {stats.totalJobs}
-              </p>
-              <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                Total Jobs Posted
-              </p>
-            </div>
-          </div>
-        </div>
 
-        <div className="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl p-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-accent/10 rounded-lg">
-              <Users className="text-accent" size={24} />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                {stats.totalApplications}
-              </p>
-              <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                Total Applications
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl p-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-success/10 rounded-lg">
-              <Eye className="text-success" size={24} />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                {stats.activeJobs}
-              </p>
-              <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                Active Jobs
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-1 mb-6 bg-surface-light dark:bg-surface-dark p-1 rounded-lg w-fit">
-        <button
-          onClick={() => setActiveTab('jobs')}
-          className={`px-4 py-2 rounded-md font-medium transition-colors ${
-            activeTab === 'jobs'
-              ? 'bg-primary text-black'
-              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
-          }`}
-        >
-          My Jobs
-        </button>
-        <button
-          onClick={() => setActiveTab('applicants')}
-          className={`px-4 py-2 rounded-md font-medium transition-colors ${
-            activeTab === 'applicants'
-              ? 'bg-primary text-black'
-              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
-          }`}
-        >
-          Applicants
-        </button>
-      </div>
 
       {/* Jobs Tab */}
       {activeTab === 'jobs' && (
@@ -363,9 +291,9 @@ export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDash
                     </div>
                     <div className="flex gap-2">
                       <button 
-                        onClick={() => setSelectedJob(job)}
+                        onClick={() => handleViewApplicants(job)}
                         className="p-2.5 hover:bg-primary/10 rounded-xl transition-all duration-200 hover:scale-105 group"
-                        title="View Details"
+                        title="View Applicants"
                       >
                         <Eye size={18} className="text-text_secondary-light dark:text-text_secondary-dark group-hover:text-primary transition-colors" />
                       </button>

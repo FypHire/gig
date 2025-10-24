@@ -18,6 +18,9 @@ export interface IUser extends Document {
     submittedAt?: string
     reviewedAt?: string
     reviewedBy?: string
+    organizationId?: string
+    organizationName?: string
+    organizationStatus?: string
   }
   createdAt: string
   profilePicture?: string
@@ -64,7 +67,10 @@ const UserSchema = new Schema<IUser>({
     },
     submittedAt: String,
     reviewedAt: String,
-    reviewedBy: String
+    reviewedBy: String,
+    organizationId: String,
+    organizationName: String,
+    organizationStatus: String
   },
   profilePicture: String,
   followers: [{
@@ -84,4 +90,10 @@ UserSchema.index({ email: 1 })
 UserSchema.index({ isProfessional: 1 })
 UserSchema.index({ 'professionalDetails.status': 1 })
 
-export default mongoose.models.User || mongoose.model<IUser>('User', UserSchema)
+// DELETE the old model from cache if it exists
+if (mongoose.models.User) {
+  delete mongoose.models.User;
+}
+
+// Then define and export the model
+export default mongoose.model<IUser>('User', UserSchema)

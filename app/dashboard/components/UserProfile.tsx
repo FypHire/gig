@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Edit3, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Plus, Bookmark } from 'lucide-react'
+import { Edit3, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Plus, Bookmark, User } from 'lucide-react'
 import SocialPost from './SocialPost'
 import JobCard from './JobCard'
 import EditProfileModal from './EditProfileModal'
@@ -44,6 +44,31 @@ export default function UserProfile() {
   const [userPosts, setUserPosts] = useState<any[]>([])
   const [userApplications, setUserApplications] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+
+  // Show login prompt if user is not logged in
+  if (!user) {
+    return (
+      <div className="w-full max-w-6xl mx-auto">
+        <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8 text-center">
+          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+            <User size={40} className="text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-4">
+            Please Login
+          </h2>
+          <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6">
+            You need to be logged in to view your profile and access your personal information.
+          </p>
+          <button
+            onClick={() => window.location.href = '/'}
+            className="px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+          >
+            Go to Login Page
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   // Load user data on component mount
   useEffect(() => {

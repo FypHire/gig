@@ -3,12 +3,13 @@ import connectDB from '../../../../lib/mongodb'
 import JobPost from '../../../../models/JobPost'
 import User from '../../../../models/User'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: NextRequest) {
   try {
     await connectDB()
     
-    const { searchParams } = new URL(request.url)
-    const userId = searchParams.get('userId')
+    const userId = request.nextUrl.searchParams.get('userId')
 
     if (!userId) {
       return NextResponse.json({ success: false, error: 'User ID is required' }, { status: 400 })

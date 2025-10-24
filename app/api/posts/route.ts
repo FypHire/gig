@@ -2,18 +2,19 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../lib/mongodb'
 import SocialPost from '../../../models/SocialPost'
 
+export const dynamic = 'force-dynamic'
+
 // GET /api/posts - Get all social posts with filtering
 export async function GET(request: NextRequest) {
   try {
     await connectDB()
     
-    const { searchParams } = new URL(request.url)
-    const search = searchParams.get('search')
-    const type = searchParams.get('type')
-    const postType = searchParams.get('postType')
-    const postedBy = searchParams.get('postedBy')
-    const limit = parseInt(searchParams.get('limit') || '10')
-    const page = parseInt(searchParams.get('page') || '1')
+    const search = request.nextUrl.searchParams.get('search')
+    const type = request.nextUrl.searchParams.get('type')
+    const postType = request.nextUrl.searchParams.get('postType')
+    const postedBy = request.nextUrl.searchParams.get('postedBy')
+    const limit = parseInt(request.nextUrl.searchParams.get('limit') || '10')
+    const page = parseInt(request.nextUrl.searchParams.get('page') || '1')
     
     let query: any = {}
     

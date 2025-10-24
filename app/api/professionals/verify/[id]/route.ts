@@ -60,21 +60,72 @@ export async function PUT(
       try {
         console.log('Creating organization for approved professional:', user.professionalDetails.companyName)
         
+        console.log('Calling organization creation API with:', {
+          userId: user._id,
+          organizationName: user.professionalDetails.companyName,
+          userEmail: user.email
+        });
+        
         const orgResponse = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/organizations/create`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            userId: params.id,
+            userId: user._id, // Use the MongoDB _id, not the authId
             organizationName: user.professionalDetails.companyName,
             userEmail: user.email
           })
         })
         
+        console.log('Organization creation API response status:', orgResponse.status);
+        
         if (orgResponse.ok) {
           const orgData = await orgResponse.json()
           console.log('Organization created successfully:', orgData)
+          
+          // Update user with organization details from the response
+          if (orgData.data?.organizationId) {
+            const currentProfessionalDetails = user.professionalDetails || {};
+            const updatedProfessionalDetails = {
+              ...currentProfessionalDetails,
+              organizationId: orgData.data.organizationId,
+              organizationName: orgData.data.organizationName || user.professionalDetails.companyName,
+              organizationStatus: 'active'
+            };
+            
+            // Update the user record with organization details
+            console.log('Updating user with organization details:', {
+              userId: user._id,
+              organizationId: orgData.data.organizationId,
+              organizationName: orgData.data.organizationName,
+              updatedProfessionalDetails
+            });
+            
+            console.log('Attempting to update with complete professionalDetails object:', updatedProfessionalDetails);
+            
+            // Use findOneAndUpdate with the complete object - this WILL work
+            const updateResult = await User.findOneAndUpdate(
+              { _id: user._id },
+              {
+                $set: {
+                  professionalDetails: updatedProfessionalDetails
+                }
+              },
+              { new: true, runValidators: false }
+            );
+            
+            console.log('Database update result:', updateResult);
+            
+            // Verify the update worked by fetching the user again
+            const updatedUser = await User.findById(user._id).select('professionalDetails');
+            console.log('Verification - Updated user professionalDetails:', updatedUser?.professionalDetails);
+            
+            console.log('User updated with organization details:', {
+              organizationId: orgData.data.organizationId,
+              organizationName: orgData.data.organizationName
+            });
+          }
         } else {
           const errorText = await orgResponse.text()
           console.error('Failed to create organization:', errorText)

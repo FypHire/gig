@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../../lib/mongodb'
 import User from '../../../../models/User'
 
+export const dynamic = 'force-dynamic'
+
 // GET /api/professionals/details - Get professional details for organization profile
 export async function GET(request: NextRequest) {
   try {
     await connectDB()
     
-    const { searchParams } = new URL(request.url)
-    const userId = searchParams.get('userId')
+    const userId = request.nextUrl.searchParams.get('userId')
     
     if (!userId) {
       return NextResponse.json(
@@ -22,12 +23,15 @@ export async function GET(request: NextRequest) {
       .select('name email professionalDetails isProfessional createdAt')
       .lean() as any
     
+    console.log('Professional details API - User lookup by authId:', user ? 'FOUND' : 'NOT FOUND', 'for authId:', userId)
+    
     // If user not found by authId, try by _id (for existing users)
     if (!user) {
       console.log('User not found with authId, trying _id:', userId)
       user = await User.findOne({ _id: userId })
         .select('name email professionalDetails isProfessional createdAt')
         .lean() as any
+      console.log('Professional details API - User lookup by _id:', user ? 'FOUND' : 'NOT FOUND', 'for _id:', userId)
     }
     
     if (!user) {
@@ -37,8 +41,22 @@ export async function GET(request: NextRequest) {
       )
     }
     
+    // Debug: Check if user has organization details
+    console.log('Professional details API - User found:', {
+      _id: user._id,
+      authId: user.authId,
+      email: user.email,
+      hasProfessionalDetails: !!user.professionalDetails,
+      organizationId: user.professionalDetails?.organizationId,
+      organizationStatus: user.professionalDetails?.organizationStatus
+    })
+    
     // Return professional details if they exist
     if (user.professionalDetails) {
+      console.log('Professional details API - user.professionalDetails:', user.professionalDetails);
+      console.log('Professional details API - organizationId:', user.professionalDetails.organizationId);
+      console.log('Professional details API - organizationStatus:', user.professionalDetails.organizationStatus);
+      
       return NextResponse.json({
         success: true,
         professionalDetails: {
@@ -50,7 +68,11 @@ export async function GET(request: NextRequest) {
           status: user.professionalDetails.status,
           submittedAt: user.professionalDetails.submittedAt,
           reviewedAt: user.professionalDetails.reviewedAt,
-          reviewedBy: user.professionalDetails.reviewedBy
+          reviewedBy: user.professionalDetails.reviewedBy,
+          // Include organization details
+          organizationId: user.professionalDetails.organizationId,
+          organizationName: user.professionalDetails.organizationName,
+          organizationStatus: user.professionalDetails.organizationStatus
         },
         isProfessional: user.isProfessional,
         user: {

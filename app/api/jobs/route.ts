@@ -3,19 +3,20 @@ import connectDB from '../../../lib/mongodb'
 import JobPost from '../../../models/JobPost'
 import errorLogger from '../../utils/errorLogger'
 
+export const dynamic = 'force-dynamic'
+
 // GET /api/jobs - Get all job posts with filtering and search
 export async function GET(request: NextRequest) {
   try {
     await connectDB()
     
-    const { searchParams } = new URL(request.url)
-    const search = searchParams.get('search')
-    const jobType = searchParams.get('jobType')
-    const location = searchParams.get('location')
-    const isActive = searchParams.get('isActive')
-    const postedBy = searchParams.get('postedBy')
-    const limit = parseInt(searchParams.get('limit') || '10')
-    const page = parseInt(searchParams.get('page') || '1')
+    const search = request.nextUrl.searchParams.get('search')
+    const jobType = request.nextUrl.searchParams.get('jobType')
+    const location = request.nextUrl.searchParams.get('location')
+    const isActive = request.nextUrl.searchParams.get('isActive')
+    const postedBy = request.nextUrl.searchParams.get('postedBy')
+    const limit = parseInt(request.nextUrl.searchParams.get('limit') || '10')
+    const page = parseInt(request.nextUrl.searchParams.get('page') || '1')
     
     let query: any = {}
     

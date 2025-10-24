@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+export const dynamic = 'force-dynamic'
+
 const DEV_TO_BASE_URL = 'https://dev.to/api/articles'
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url)
-    const page = searchParams.get('page') || '1'
+    const page = request.nextUrl.searchParams.get('page') || '1'
     
     // Use the exact query parameters you provided
     const apiUrl = `${DEV_TO_BASE_URL}?tags=technology,career&page=${page}`

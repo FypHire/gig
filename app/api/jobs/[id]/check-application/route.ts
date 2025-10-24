@@ -3,6 +3,8 @@ import connectDB from '../../../../../lib/mongodb'
 import JobPost from '../../../../../models/JobPost'
 import errorLogger from '../../../../utils/errorLogger'
 
+export const dynamic = 'force-dynamic'
+
 // GET /api/jobs/[id]/check-application - Check if user has already applied to a job
 export async function GET(
   request: NextRequest,
@@ -12,8 +14,7 @@ export async function GET(
     await connectDB()
     
     const jobId = params.id
-    const { searchParams } = new URL(request.url)
-    const userId = searchParams.get('userId')
+    const userId = request.nextUrl.searchParams.get('userId')
     
     if (!userId) {
       return NextResponse.json(

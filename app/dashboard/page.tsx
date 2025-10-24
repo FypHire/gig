@@ -155,7 +155,8 @@ function DashboardContent() {
 
   const handleLogout = async () => {
     await logout(true)
-    router.push('/')
+    // Stay on the same dashboard page after logout
+    // The user state will be cleared and UI will update accordingly
   }
 
   const handleProfessionalVerification = async (details: any) => {
@@ -203,32 +204,7 @@ function DashboardContent() {
   }
 
   const renderContent = () => {
-    // Check if user is logged in
-    const isLoggedIn = 'isLoggedIn' in authInfo && authInfo.isLoggedIn
-    
-    if (!isLoggedIn) {
-      return (
-        <div className="max-w-4xl mx-auto p-6">
-          <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8 text-center">
-            <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
-              <User size={40} className="text-primary" />
-            </div>
-            <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-4">
-              Please Log In
-            </h2>
-            <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6">
-              You need to be logged in to access your profile and dashboard features.
-            </p>
-            <button
-              onClick={() => window.location.href = '/'}
-              className="px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
-            >
-              Go to Login Page
-            </button>
-          </div>
-        </div>
-      )
-    }
+    // Remove global login check - let individual components handle their own login requirements
 
     if (showVerificationPage) {
       return (
@@ -287,14 +263,8 @@ function DashboardContent() {
     )
   }
 
-  if (!authInfo.isLoggedIn) {
-    return (
-      <div className="min-h-screen bg-background-light dark:bg-background-dark flex flex-col items-center justify-center p-6 text-center">
-        <h1 className="text-3xl font-bold text-danger mb-4">Logged Out</h1>
-        <p className="text-text_secondary-light dark:text-text_secondary-dark">Please log in to access the dashboard.</p>
-      </div>
-    )
-  }
+  // Remove the redirect for logged-out users - let them stay on dashboard
+  // The renderContent function will handle showing appropriate content
 
   return (
     <ToastProvider>

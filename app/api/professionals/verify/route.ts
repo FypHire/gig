@@ -3,6 +3,8 @@ import connectDB from '../../../../lib/mongodb'
 import User from '../../../../models/User'
 import mongoose from 'mongoose'
 
+export const dynamic = 'force-dynamic'
+
 // POST /api/professionals/verify - Submit professional verification request
 export async function POST(request: NextRequest) {
   try {
@@ -144,10 +146,9 @@ export async function GET(request: NextRequest) {
   try {
     await connectDB()
     
-    const { searchParams } = new URL(request.url)
-    const status = searchParams.get('status') || 'pending'
-    const limit = parseInt(searchParams.get('limit') || '10')
-    const page = parseInt(searchParams.get('page') || '1')
+    const status = request.nextUrl.searchParams.get('status') || 'pending'
+    const limit = parseInt(request.nextUrl.searchParams.get('limit') || '10')
+    const page = parseInt(request.nextUrl.searchParams.get('page') || '1')
     
     const query: any = {
       'professionalDetails.status': status

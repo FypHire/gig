@@ -413,7 +413,15 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
 
           {/* Action Buttons */}
           <div className="flex gap-4 pt-8 mt-8">
-            {user && user._id === job.postedBy ? (
+            {!user ? (
+              <button 
+                onClick={() => window.location.href = '/'}
+                className="flex-1 bg-gradient-to-r from-primary to-primary/90 text-black px-8 py-4 rounded-xl hover:from-primary/90 hover:to-primary hover:bg-primary transition-all duration-200 font-semibold flex items-center justify-center gap-3 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+              >
+                <Send size={20} />
+                Login to Apply
+              </button>
+            ) : user._id === job.postedBy ? (
               <button 
                 disabled
                 className="flex-1 bg-gradient-to-r from-gray-400 to-gray-500 text-white px-8 py-4 rounded-xl cursor-not-allowed font-semibold flex items-center justify-center gap-3 shadow-lg"
@@ -456,41 +464,66 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
           </h2>
 
           {/* Comment Form */}
-          <form onSubmit={handleSubmitComment} className="mb-8">
-            <div className="flex gap-4">
-              <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg">
-                <User className="text-primary" size={22} />
-              </div>
-              <div className="flex-1">
-                <textarea
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  placeholder="Share your thoughts about this job..."
-                  className="w-full px-4 py-4 rounded-xl border-2 border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200 resize-none shadow-sm"
-                  rows={3}
-                />
-                <div className="flex justify-end mt-4">
+          {!user ? (
+            <div className="mb-8 p-6 bg-gradient-to-r from-primary/10 to-primary/5 rounded-xl border border-primary/20">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg">
+                  <User className="text-primary" size={22} />
+                </div>
+                <div className="flex-1">
+                  <p className="text-text_primary-light dark:text-text_primary-dark font-medium mb-2">
+                    Want to share your thoughts?
+                  </p>
+                  <p className="text-text_secondary-light dark:text-text_secondary-dark text-sm mb-4">
+                    Login to comment on this job and engage with the community.
+                  </p>
                   <button
-                    type="submit"
-                    disabled={!newComment.trim() || isSubmittingComment}
-                    className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-semibold flex items-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                    onClick={() => window.location.href = '/'}
+                    className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary hover:bg-primary transition-all duration-200 font-semibold flex items-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
                   >
-                    {isSubmittingComment ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
-                        Posting...
-                      </>
-                    ) : (
-                      <>
-                        <Send size={18} />
-                        Post Comment
-                      </>
-                    )}
+                    <Send size={18} />
+                    Login to Comment
                   </button>
                 </div>
               </div>
             </div>
-          </form>
+          ) : (
+            <form onSubmit={handleSubmitComment} className="mb-8">
+              <div className="flex gap-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg">
+                  <User className="text-primary" size={22} />
+                </div>
+                <div className="flex-1">
+                  <textarea
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    placeholder="Share your thoughts about this job..."
+                    className="w-full px-4 py-4 rounded-xl border-2 border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200 resize-none shadow-sm"
+                    rows={3}
+                  />
+                  <div className="flex justify-end mt-4">
+                    <button
+                      type="submit"
+                      disabled={!newComment.trim() || isSubmittingComment}
+                      className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary hover:bg-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-semibold flex items-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                    >
+                      {isSubmittingComment ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
+                          Posting...
+                        </>
+                      ) : (
+                        <>
+                          <Send size={18} />
+                          Post Comment
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </form>
+          )}
 
           {/* Comments List */}
           <div className="space-y-6">

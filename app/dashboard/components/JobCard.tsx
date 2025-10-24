@@ -44,7 +44,11 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
   // Response: { likes: string[], likeCount: number }
   const handleLike = async (e: React.MouseEvent) => {
     e.stopPropagation()
-    if (!user) return
+    if (!user) {
+      // Show login prompt or redirect
+      window.location.href = '/'
+      return
+    }
     
     try {
       // const response = await fetch(`/api/jobs/${job.id}/like`, {
@@ -69,7 +73,11 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
   // Response: { saved: boolean }
   const handleSave = async (e: React.MouseEvent) => {
     e.stopPropagation()
-    if (!user) return
+    if (!user) {
+      // Show login prompt or redirect
+      window.location.href = '/'
+      return
+    }
     
     try {
       // const response = await fetch(`/api/users/${user._id}/saved`, {
@@ -275,33 +283,57 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
         {showComments && (
             <div className="mt-4 border-t border-border-light dark:border-border-dark pt-4">
               {/* Comment Input */}
-              <form onSubmit={handleSubmitComment} className="mb-4">
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 dark:from-primary/20 dark:to-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
-                    <span className="text-white dark:text-primary font-medium text-xs">
-                      {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                    </span>
-                  </div>
-                  <div className="flex-1">
-                    <textarea
-                      value={newComment}
-                      onChange={(e) => setNewComment(e.target.value)}
-                      placeholder="Ask about this job..."
-                      className="w-full px-3 py-2 rounded-lg border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-sm"
-                      rows={2}
-                    />
-                    <div className="flex justify-end mt-2">
+              {!user ? (
+                <div className="mb-4 p-4 bg-gradient-to-r from-primary/10 to-primary/5 rounded-lg border border-primary/20">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 dark:from-primary/20 dark:to-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
+                      <span className="text-white dark:text-primary font-medium text-xs">U</span>
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-text_primary-light dark:text-text_primary-dark font-medium text-sm mb-1">
+                        Want to ask about this job?
+                      </p>
+                      <p className="text-text_secondary-light dark:text-text_secondary-dark text-xs mb-3">
+                        Login to comment and engage with the community.
+                      </p>
                       <button
-                        type="submit"
-                        disabled={!newComment.trim() || submitting}
-                        className="px-3 py-1.5 bg-primary text-black rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
+                        onClick={() => window.location.href = '/'}
+                        className="px-3 py-1.5 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium text-sm"
                       >
-                        {submitting ? 'Posting...' : 'Post'}
+                        Login to Comment
                       </button>
                     </div>
                   </div>
                 </div>
-              </form>
+              ) : (
+                <form onSubmit={handleSubmitComment} className="mb-4">
+                  <div className="flex gap-3">
+                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 dark:from-primary/20 dark:to-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
+                      <span className="text-white dark:text-primary font-medium text-xs">
+                        {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                      </span>
+                    </div>
+                    <div className="flex-1">
+                      <textarea
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                        placeholder="Ask about this job..."
+                        className="w-full px-3 py-2 rounded-lg border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-sm"
+                        rows={2}
+                      />
+                      <div className="flex justify-end mt-2">
+                        <button
+                          type="submit"
+                          disabled={!newComment.trim() || submitting}
+                          className="px-3 py-1.5 bg-primary text-black rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
+                        >
+                          {submitting ? 'Posting...' : 'Post'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+              )}
 
               {/* Comments List */}
               <div className="space-y-3">

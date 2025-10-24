@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { useAuthInfo, useRedirectFunctions } from '@propelauth/react'
+import { useUser } from '../../contexts/UserContext'
 import { Users, Crown, Mail, UserPlus, MoreVertical, CheckCircle, Clock, X } from 'lucide-react'
 import { useModal } from '../../contexts/ModalContext'
 import { useToast } from '../../components/Toaster'
@@ -125,6 +126,7 @@ function InviteMemberModal({ isOpen, onClose, onInvite }: InviteMemberModalProps
 
 export default function TeamManagement() {
   const authInfo = useAuthInfo()
+  const { user } = useUser()
   const { redirectToOrgPage } = useRedirectFunctions()
   const { showSuccess, showError } = useModal()
   const { addToast } = useToast()
@@ -132,34 +134,83 @@ export default function TeamManagement() {
   const [members, setMembers] = useState<TeamMember[]>([])
   const [loading, setLoading] = useState(true)
   const [showInviteModal, setShowInviteModal] = useState(false)
-
-  // Get organization data from PropelAuth
-  const orgHelper = (authInfo as any).orgHelper
-  const currentOrg = orgHelper?.getOrgs()?.[0] // Get first organization
+  const [currentOrg, setCurrentOrg] = useState<any>(null)
+  const [organizationDetails, setOrganizationDetails] = useState<any>(null)
 
   useEffect(() => {
     const loadMembers = async () => {
       try {
         setLoading(true)
         
-        if (currentOrg) {
-          // Get members from PropelAuth organization
-          const orgMembers = currentOrg.members || []
+        // Get user ID from UserContext
+        if (user?._id) {
+          console.log('Loading members for user:', user._id)
           
-          const formattedMembers: TeamMember[] = orgMembers.map((member: any) => ({
-            userId: member.userId,
-            email: member.email,
-            firstName: member.firstName || '',
-            lastName: member.lastName || '',
-            userAssignedRole: member.userAssignedRole || 'Member',
-            status: member.status === 'active' ? 'active' : 'pending',
-            joinedAt: member.joinedAt
-          }))
-
-          setMembers(formattedMembers)
+          const response = await fetch(`/api/professionals/details?userId=${user._id}`)
+          const data = await response.json()
+          
+          console.log('Professional details response:', data);
+          
+          if (data.success && data.professionalDetails?.organizationId) {
+            const orgId = data.professionalDetails.organizationId
+            const orgName = data.professionalDetails.organizationName
+            console.log('Loading members for organization:', orgId, orgName)
+            setCurrentOrg({ id: orgId, name: orgName })
+            setOrganizationDetails({
+              id: orgId,
+              name: orgName,
+              status: data.professionalDetails.organizationStatus || 'active'
+            })
+            
+            // Fetch members from our API
+            const membersResponse = await fetch(`/api/organizations/members?orgId=${orgId}`)
+            const membersData = await membersResponse.json()
+            
+            // ADD THIS DEBUG LOG
+            console.log('Full API response:', membersData);
+            console.log('Members array:', membersData.members);
+            console.log('Members count:', membersData.members?.length);
+            
+            if (membersData.success && membersData.members && membersData.members.length > 0) {
+              const formattedMembers: TeamMember[] = membersData.members.map((member: any) => {
+                // If this is the current user and they created the organization, show them as Owner
+                const isCurrentUser = member.userId === user.authId || member.email === user.email;
+                const role = isCurrentUser ? 'Owner' : (member.roleInOrg || 'Member');
+                
+                return {
+                  userId: member.userId,
+                  email: member.email,
+                  firstName: member.firstName || '',
+                  lastName: member.lastName || '',
+                  userAssignedRole: role,
+                  status: 'active', // PropelAuth users are active by default
+                  joinedAt: member.createdAt || new Date().toISOString()
+                };
+              })
+              
+              setMembers(formattedMembers)
+            } else {
+              // If no members found, show the current user as owner
+              setMembers([{
+                userId: user._id,
+                email: user.email || '',
+                firstName: user.name?.split(' ')[0] || '',
+                lastName: user.name?.split(' ').slice(1).join(' ') || '',
+                userAssignedRole: 'Owner',
+                status: 'active' as const,
+                joinedAt: new Date().toISOString()
+              }])
+            }
+          } else {
+            // No organization found
+            setMembers([])
+            setCurrentOrg(null)
+            setOrganizationDetails(null)
+          }
         } else {
-          // No organization found - user needs to create one
+          // User not logged in
           setMembers([])
+          setCurrentOrg(null)
         }
       } catch (error) {
         console.error('Error loading team members:', error)
@@ -169,8 +220,10 @@ export default function TeamManagement() {
       }
     }
 
-    loadMembers()
-  }, [currentOrg, showError])
+    if (user?._id) {
+      loadMembers()
+    }
+  }, [user?._id, showError])
 
           const handleInviteMember = async (email: string, role: string) => {
             try {
@@ -251,6 +304,31 @@ export default function TeamManagement() {
 
   return (
     <div className="space-y-6">
+      {/* Organization Info */}
+      {organizationDetails && (
+        <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center border-2 border-primary/20">
+              <span className="text-primary font-bold text-lg">
+                {organizationDetails.name?.charAt(0) || 'O'}
+              </span>
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark">
+                {organizationDetails.name}
+              </h3>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                <span className="text-sm text-green-500 font-medium">Active Organization</span>
+              </div>
+            </div>
+          </div>
+          <p className="text-text_secondary-light dark:text-text_secondary-dark">
+            You are the owner of this organization and can manage team members.
+          </p>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -258,7 +336,10 @@ export default function TeamManagement() {
             Team Members
           </h2>
           <p className="text-text_secondary-light dark:text-text_secondary-dark mt-1">
-            Manage developer access to the Super Admin panel
+            {organizationDetails ? 
+              `Manage team members for ${organizationDetails.name}` : 
+              'Manage developer access to the Super Admin panel'
+            }
           </p>
         </div>
         <button
@@ -307,11 +388,11 @@ export default function TeamManagement() {
                       <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark">
                         {currentOrg ? 'No team members yet' : 'No organization found'}
                       </h3>
-                              <p className="text-text_secondary-light dark:text-text_secondary-dark">
-                                {currentOrg 
-                                  ? 'Invite your first team member to get started'
-                                  : 'Your organization will be created automatically once your professional verification is approved by an admin.'
-                                }
+                      <p className="text-text_secondary-light dark:text-text_secondary-dark">
+                        {currentOrg 
+                          ? `Invite your first team member to get started with ${organizationDetails?.name || 'your organization'}`
+                          : 'Your organization will be created automatically once your professional verification is approved by an admin.'
+                        }
                       </p>
                     </div>
                   </td>

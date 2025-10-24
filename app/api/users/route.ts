@@ -2,16 +2,17 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../lib/mongodb'
 import User from '../../../models/User'
 
+export const dynamic = 'force-dynamic'
+
 // GET /api/users - Get all users or search users
 export async function GET(request: NextRequest) {
   try {
     await connectDB()
     
-    const { searchParams } = new URL(request.url)
-    const search = searchParams.get('search')
-    const isProfessional = searchParams.get('isProfessional')
-    const limit = parseInt(searchParams.get('limit') || '10')
-    const page = parseInt(searchParams.get('page') || '1')
+    const search = request.nextUrl.searchParams.get('search')
+    const isProfessional = request.nextUrl.searchParams.get('isProfessional')
+    const limit = parseInt(request.nextUrl.searchParams.get('limit') || '10')
+    const page = parseInt(request.nextUrl.searchParams.get('page') || '1')
     
     let query: any = {}
     

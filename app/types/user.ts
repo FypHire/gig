@@ -60,6 +60,9 @@ export interface ProfessionalDetails {
   submittedAt?: string
   reviewedAt?: string
   reviewedBy?: string
+  organizationId?: string
+  organizationName?: string
+  organizationStatus?: string
 }
 
 export interface JobPost {

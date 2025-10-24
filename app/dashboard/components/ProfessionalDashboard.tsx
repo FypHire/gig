@@ -25,6 +25,31 @@ export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDash
   const [editingJob, setEditingJob] = useState<JobPost | null>(null)
   const [viewingApplicants, setViewingApplicants] = useState<JobPost | null>(null)
 
+  // Show login prompt if user is not logged in
+  if (!user) {
+    return (
+      <div className="w-full max-w-6xl mx-auto">
+        <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8 text-center">
+          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Briefcase size={40} className="text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-4">
+            Please Login
+          </h2>
+          <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6">
+            You need to be logged in to access your professional dashboard and manage job postings.
+          </p>
+          <button
+            onClick={() => window.location.href = '/'}
+            className="px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+          >
+            Go to Login Page
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   // Load job posts on component mount
   useEffect(() => {
     const loadJobPosts = async () => {

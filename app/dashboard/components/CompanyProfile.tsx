@@ -6,7 +6,7 @@ import { useUser } from '../../contexts/UserContext'
 import { professionalApi } from '../../utils/api'
 import { useModal } from '../../contexts/ModalContext'
 import { useToast } from '../../components/Toaster'
-import TeamManagement from './TeamManagement'
+import TeamTab from './team/TeamTab'
 
 interface CompanyProfileProps {
   onPostNewJob?: () => void
@@ -24,11 +24,39 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
     companyEmail: ''
   })
 
+  // Store fresh professional details from API
+  const [freshProfessionalDetails, setFreshProfessionalDetails] = useState<any>(null)
+
   const [isEditing, setIsEditing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const { showSuccess, showError } = useModal()
   const { addToast } = useToast()
+
+  // Show login prompt if user is not logged in
+  if (!user) {
+    return (
+      <div className="w-full max-w-6xl mx-auto">
+        <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8 text-center">
+          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Building size={40} className="text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-4">
+            Please Login
+          </h2>
+          <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6">
+            You need to be logged in to access your company profile and organization settings.
+          </p>
+          <button
+            onClick={() => window.location.href = '/'}
+            className="px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+          >
+            Go to Login Page
+          </button>
+        </div>
+      </div>
+    )
+  }
 
 
   // Fetch professional details from database
@@ -45,6 +73,16 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
         
         if (response.success && response.professionalDetails) {
           const details = response.professionalDetails
+          
+          // Debug: Log the full response to see what's being returned
+          console.log('CompanyProfile - Full API response:', response)
+          console.log('CompanyProfile - Professional details:', details)
+          console.log('CompanyProfile - Organization ID:', details.organizationId)
+          console.log('CompanyProfile - Organization Status:', details.organizationStatus)
+          
+          // Store fresh professional details including organizationId
+          setFreshProfessionalDetails(details)
+          
           setCompany({
             companyName: details.companyName || '',
             website: details.companyWebsite || '',
@@ -53,9 +91,15 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
             designation: details.designation || '',
             companyEmail: details.companyEmail || ''
           })
+          
+          // If user has an organization, show success message
+          if (details.organizationId && details.organizationStatus === 'active') {
+            console.log('User has active organization:', details.organizationId)
+          }
         } else {
           // Fallback to context data if API fails
           if (professionalDetails) {
+            setFreshProfessionalDetails(professionalDetails)
             setCompany({
               companyName: professionalDetails.companyName || '',
               website: professionalDetails.companyWebsite || '',
@@ -70,6 +114,7 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
         console.error('Error fetching professional details:', error)
         // Fallback to context data
         if (professionalDetails) {
+          setFreshProfessionalDetails(professionalDetails)
           setCompany({
             companyName: professionalDetails.companyName || '',
             website: professionalDetails.companyWebsite || '',
@@ -382,7 +427,17 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
             </div>
 
             {/* Team Management Section */}
-            <TeamManagement />
+            <TeamTab 
+              workspace={{
+                orgId: (freshProfessionalDetails as any)?.organizationId || (professionalDetails as any)?.organizationId,
+                currentUserId: user?._id
+              }}
+              onOrganizationCreated={() => {
+                // Refresh the page to get updated professional details
+                window.location.reload();
+              }}
+            />
+            
           </div>
         )}
     </div>

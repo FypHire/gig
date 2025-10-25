@@ -71,6 +71,8 @@ function DashboardContent() {
   // Update URL when active tab changes
   const handleTabChange = (tab: string) => {
     setActiveTab(tab)
+    // Clear any open job details when switching tabs
+    setSelectedJob(null)
     // Save to localStorage for persistence
     localStorage.setItem('lastActiveTab', tab)
     // Update URL
@@ -97,6 +99,11 @@ function DashboardContent() {
       handleTabChange('feed')
     }
   }, [isProfessional, isAdmin, activeTab])
+
+  // Clear selected job when tab changes (additional safety)
+  useEffect(() => {
+    setSelectedJob(null)
+  }, [activeTab])
 
   // Don't redirect to home page - let the user see the login state
   // useEffect(() => {

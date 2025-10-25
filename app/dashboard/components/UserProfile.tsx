@@ -278,26 +278,24 @@ export default function UserProfile() {
 
                     {/* Step 2: Under Review */}
                     <div className="flex items-center gap-3">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                        application.application.status === 'pending' || 
-                        application.application.status === 'reviewed' || 
-                        application.application.status === 'accepted' || 
-                        application.application.status === 'rejected'
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'pending' ||
+                          application.application.status === 'reviewed' ||
+                          application.application.status === 'accepted' ||
+                          application.application.status === 'rejected'
                           ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
-                      }`}>
-                        {application.application.status === 'pending' || 
-                         application.application.status === 'reviewed' || 
-                         application.application.status === 'accepted' || 
-                         application.application.status === 'rejected' ? '✓' : '2'}
+                        }`}>
+                        {application.application.status === 'pending' ||
+                          application.application.status === 'reviewed' ||
+                          application.application.status === 'accepted' ||
+                          application.application.status === 'rejected' ? '✓' : '2'}
                       </div>
                       <div className="flex-1">
-                        <span className={`text-sm font-medium ${
-                          application.application.status === 'pending' || 
-                          application.application.status === 'reviewed' || 
-                          application.application.status === 'accepted' || 
-                          application.application.status === 'rejected'
+                        <span className={`text-sm font-medium ${application.application.status === 'pending' ||
+                            application.application.status === 'reviewed' ||
+                            application.application.status === 'accepted' ||
+                            application.application.status === 'rejected'
                             ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
-                        }`}>
+                          }`}>
                           Under Review
                         </span>
                         <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
@@ -308,20 +306,18 @@ export default function UserProfile() {
 
                     {/* Step 3: In Progress */}
                     <div className="flex items-center gap-3">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                        application.application.status === 'accepted' || 
-                        application.application.status === 'rejected'
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'accepted' ||
+                          application.application.status === 'rejected'
                           ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
-                      }`}>
-                        {application.application.status === 'accepted' || 
-                         application.application.status === 'rejected' ? '✓' : '3'}
+                        }`}>
+                        {application.application.status === 'accepted' ||
+                          application.application.status === 'rejected' ? '✓' : '3'}
                       </div>
                       <div className="flex-1">
-                        <span className={`text-sm font-medium ${
-                          application.application.status === 'accepted' || 
-                          application.application.status === 'rejected'
+                        <span className={`text-sm font-medium ${application.application.status === 'accepted' ||
+                            application.application.status === 'rejected'
                             ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
-                        }`}>
+                          }`}>
                           In Progress
                         </span>
                         <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
@@ -332,30 +328,28 @@ export default function UserProfile() {
 
                     {/* Step 4: Final Decision */}
                     <div className="flex items-center gap-3">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                        application.application.status === 'accepted' || 
-                        application.application.status === 'rejected'
-                          ? application.application.status === 'accepted' 
-                            ? 'bg-green-500 text-white' 
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'accepted' ||
+                          application.application.status === 'rejected'
+                          ? application.application.status === 'accepted'
+                            ? 'bg-green-500 text-white'
                             : 'bg-red-500 text-white'
                           : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
-                      }`}>
-                        {application.application.status === 'accepted' ? '✓' : 
-                         application.application.status === 'rejected' ? '✕' : '4'}
+                        }`}>
+                        {application.application.status === 'accepted' ? '✓' :
+                          application.application.status === 'rejected' ? '✕' : '4'}
                       </div>
                       <div className="flex-1">
-                        <span className={`text-sm font-medium ${
-                          application.application.status === 'accepted' || 
-                          application.application.status === 'rejected'
+                        <span className={`text-sm font-medium ${application.application.status === 'accepted' ||
+                            application.application.status === 'rejected'
                             ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
-                        }`}>
-                          {application.application.status === 'accepted' ? 'Congratulations!' : 
-                           application.application.status === 'rejected' ? 'Not Selected' : 'Decision Pending'}
+                          }`}>
+                          {application.application.status === 'accepted' ? 'Congratulations!' :
+                            application.application.status === 'rejected' ? 'Not Selected' : 'Decision Pending'}
                         </span>
                         <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                          {application.application.status === 'accepted' ? 'You have been selected for this position!' : 
-                           application.application.status === 'rejected' ? 'Thank you for your interest. Keep applying!' : 
-                           'Final decision will be communicated soon'}
+                          {application.application.status === 'accepted' ? 'You have been selected for this position!' :
+                            application.application.status === 'rejected' ? 'Thank you for your interest. Keep applying!' :
+                              'Final decision will be communicated soon'}
                         </p>
                       </div>
                     </div>

@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moon, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings, Newspaper, Search, Users, BarChart3, LogIn } from 'lucide-react'
 import { useUser } from '../../contexts/UserContext'
 import { useRedirectFunctions } from '@propelauth/react'
+import OrganizationSwitchDropdown from './OrganizationSwitchDropdown'
 
 // Define the colors/sizes outside if possible, but keeping it inline for this example
 // Assume:
@@ -192,44 +193,41 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
           </div>
         </div>
 
-        {/* Role Switch Button */}
+        {/* Organization Switch Dropdown */}
         {!isSidebarCollapsed && (
           <div className="mt-2 px-2">
-            {isProfessional ? (
-              <button
-                onClick={switchToUser}
-                className="w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-accent-light/10 dark:bg-accent-dark/10 text-accent-light dark:text-accent-dark hover:bg-accent-light/20 dark:hover:bg-accent-dark/20 transition-colors"
-              >
-                <ArrowRightLeft size={16} />
-                <span>Switch to User Account</span>
-              </button>
-            ) : (
-              <button
-                onClick={() => {
-                  // Check if user already has approved professional details
-                  if (user?.professionalDetails?.status === 'approved') {
-                    // Directly switch to professional account
-                    switchToProfessional()
-                  } else {
-                    // Show verification form
-                    onOpenVerification()
-                  }
-                }}
-                className={`w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium transition-colors shadow-sm ${
-                  user?.professionalDetails?.status === 'approved'
-                    ? 'bg-green-500 text-white hover:bg-green-600'
-                    : 'bg-primary text-black hover:bg-primary/90'
-                }`}
-              >
-                <ArrowRightLeft size={16} />
-                <span>
-                  {user?.professionalDetails?.status === 'approved' 
-                    ? 'Switch to Professional' 
-                    : 'Verify Professional Account'
-                  }
-                </span>
-              </button>
-            )}
+            <OrganizationSwitchDropdown isSidebarCollapsed={isSidebarCollapsed} />
+          </div>
+        )}
+
+        {/* Professional Verification Button (for non-professionals) */}
+        {!isSidebarCollapsed && !isProfessional && (
+          <div className="mt-2 px-2">
+            <button
+              onClick={() => {
+                // Check if user already has approved professional details
+                if (user?.professionalDetails?.status === 'approved') {
+                  // Directly switch to professional account
+                  switchToProfessional()
+                } else {
+                  // Show verification form
+                  onOpenVerification()
+                }
+              }}
+              className={`w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium transition-colors shadow-sm ${
+                user?.professionalDetails?.status === 'approved'
+                  ? 'bg-green-500 text-white hover:bg-green-600'
+                  : 'bg-primary text-black hover:bg-primary/90'
+              }`}
+            >
+              <ArrowRightLeft size={16} />
+              <span>
+                {user?.professionalDetails?.status === 'approved' 
+                  ? 'Switch to Professional' 
+                  : 'Verify Professional Account'
+                }
+              </span>
+            </button>
           </div>
         )}
 

@@ -13,7 +13,7 @@ interface CompanyProfileProps {
 }
 
 export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
-  const { user, professionalDetails, updateUser } = useUser()
+  const { user, professionalDetails, updateUser, currentOrganization, organizations } = useUser()
   
   const [company, setCompany] = useState({
     companyName: '',
@@ -369,12 +369,19 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
                     <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                      {company.companyName || 'Your Organization Name'}
+                      {currentOrganization?.name || company.companyName || 'Your Organization Name'}
                     </h2>
                     {professionalDetails?.status === 'approved' && (
                       <div className="flex items-center gap-1 px-2 py-1 bg-green-500/10 rounded-full">
                         <CheckCircle size={14} className="text-green-500" />
                         <span className="text-xs font-medium text-green-500">Verified</span>
+                      </div>
+                    )}
+                    {currentOrganization && (
+                      <div className="flex items-center gap-1 px-2 py-1 bg-blue-500/10 rounded-full">
+                        <span className="text-xs font-medium text-blue-500">
+                          {currentOrganization.role}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -429,7 +436,7 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
             {/* Team Management Section */}
             <TeamTab 
               workspace={{
-                orgId: (freshProfessionalDetails as any)?.organizationId || (professionalDetails as any)?.organizationId,
+                orgId: currentOrganization?.orgId || (freshProfessionalDetails as any)?.organizationId || (professionalDetails as any)?.organizationId,
                 currentUserId: user?._id
               }}
               onOrganizationCreated={() => {

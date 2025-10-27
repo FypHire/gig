@@ -65,6 +65,16 @@ export interface ProfessionalDetails {
   organizationStatus?: string
 }
 
+export interface Organization {
+  orgId: string
+  name: string
+  role: string
+  status: string
+  createdAt: string
+  isOwner: boolean
+  isAdmin: boolean
+}
+
 export interface JobPost {
   _id: string
   postedBy: string

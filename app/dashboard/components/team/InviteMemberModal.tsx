@@ -66,21 +66,21 @@ export default function InviteMemberModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/50 backdrop-fade-in" onClick={handleClose}></div>
-      <div className="relative bg-surface-light dark:bg-surface-dark rounded-xl shadow-2xl border border-border-light dark:border-border-dark p-6 w-full max-w-md mx-4 modal-fade-in" onClick={e => e.stopPropagation()}>
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={handleClose}></div>
+      <div className="relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-6 w-full max-w-md mx-4 transform transition-all duration-300 scale-100" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 bg-primary/10 rounded-lg flex items-center justify-center">
               <UserPlus className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h3 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark">Invite Team Member</h3>
-              <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">Send an invitation to join your organization</p>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Invite Team Member</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-300">Send an invitation to join your organization</p>
             </div>
           </div>
           <button
             onClick={handleClose}
-            className="text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark transition-colors"
+            className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
           >
             <X className="h-6 w-6" />
           </button>
@@ -88,21 +88,21 @@ export default function InviteMemberModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Email Address *
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Mail className="h-4 w-4 text-text_secondary-light dark:text-text_secondary-dark" />
+                <Mail className="h-4 w-4 text-gray-400 dark:text-gray-500" />
               </div>
               <input
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className={`w-full pl-10 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark ${
+                className={`w-full pl-10 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 ${
                   errors.email 
                     ? 'border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20' 
-                    : 'border-border-light dark:border-border-dark hover:border-primary/50'
+                    : 'border-gray-300 dark:border-gray-600 hover:border-primary/50'
                 }`}
                 placeholder="colleague@company.com"
                 disabled={loading}
@@ -114,16 +114,16 @@ export default function InviteMemberModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Role *
             </label>
             <select
               value={formData.role}
               onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark ${
+              className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors bg-white dark:bg-gray-700 text-gray-900 dark:text-white ${
                 errors.role 
                   ? 'border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20' 
-                  : 'border-border-light dark:border-border-dark hover:border-primary/50'
+                  : 'border-gray-300 dark:border-gray-600 hover:border-primary/50'
               }`}
               disabled={loading}
             >
@@ -133,7 +133,7 @@ export default function InviteMemberModal({
             {errors.role && (
               <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.role}</p>
             )}
-            <p className="mt-1 text-xs text-text_secondary-light dark:text-text_secondary-dark">
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
               Members can view and apply to jobs. Admins can manage team members and post jobs.
             </p>
           </div>
@@ -143,7 +143,7 @@ export default function InviteMemberModal({
               type="button"
               onClick={handleClose}
               disabled={loading}
-              className="flex-1 px-4 py-2 border border-border-light dark:border-border-dark rounded-lg text-text_primary-light dark:text-text_primary-dark hover:bg-background-light dark:hover:bg-background-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Cancel
             </button>

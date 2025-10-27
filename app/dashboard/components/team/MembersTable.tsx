@@ -214,13 +214,13 @@ export default function MembersTable({
       {/* Actions Modal */}
       {showActionsModal && actionMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/80 backdrop-fade-in" onClick={() => setShowActionsModal(false)}></div>
-          <div className="relative bg-surface-light dark:bg-surface-dark rounded-xl shadow-2xl border border-border-light dark:border-border-dark p-6 w-full max-w-md mx-4 modal-fade-in" onClick={e => e.stopPropagation()}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowActionsModal(false)}></div>
+          <div className="relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-6 w-full max-w-md mx-4 transform transition-all duration-300 scale-100" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark">Member Actions</h3>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Member Actions</h3>
               <button
                 onClick={() => setShowActionsModal(false)}
-                className="text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark transition-colors"
+                className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
               >
                 <X className="h-6 w-6" />
               </button>
@@ -235,18 +235,18 @@ export default function MembersTable({
                     className="h-12 w-12 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="h-12 w-12 rounded-full bg-gray-100 flex items-center justify-center">
-                    <span className="text-sm font-medium text-gray-600">
+                  <div className="h-12 w-12 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
+                    <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
                       {getMemberInitials(actionMember.firstName, actionMember.lastName)}
                     </span>
                   </div>
                 )}
                 <div>
-                  <div className="font-medium text-gray-900">
+                  <div className="font-medium text-gray-900 dark:text-white">
                     {actionMember.firstName} {actionMember.lastName}
                   </div>
-                  <div className="text-sm text-gray-500">{actionMember.email}</div>
-                  <div className="text-sm text-gray-600">Role: {actionMember.roleInOrg}</div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">{actionMember.email}</div>
+                  <div className="text-sm text-gray-600 dark:text-gray-300">Role: {actionMember.roleInOrg}</div>
                 </div>
               </div>
             </div>
@@ -258,31 +258,31 @@ export default function MembersTable({
                   setShowActionsModal(false);
                 }}
                 disabled={loadingRoleChange}
-                className="w-full flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                className="w-full flex items-center justify-between p-4 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
               >
                 <div className="flex items-center">
-                  <UserCheck className="h-5 w-5 text-gray-600 mr-3" />
+                  <UserCheck className="h-5 w-5 text-gray-600 dark:text-gray-400 mr-3" />
                   <div className="text-left">
-                    <div className="font-medium text-gray-900">Change Role</div>
-                    <div className="text-sm text-gray-500">Modify user permissions</div>
+                    <div className="font-medium text-gray-900 dark:text-white">Change Role</div>
+                    <div className="text-sm text-gray-500 dark:text-gray-400">Modify user permissions</div>
                   </div>
                 </div>
-                {loadingRoleChange && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>}
+                {loadingRoleChange && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900 dark:border-white"></div>}
               </button>
               
               <button
                 onClick={() => handleRemoveUser(actionMember)}
                 disabled={loadingRemove}
-                className="w-full flex items-center justify-between p-4 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                className="w-full flex items-center justify-between p-4 border border-red-200 dark:border-red-600 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 disabled:cursor-not-allowed transition"
               >
                 <div className="flex items-center">
-                  <Trash2 className="h-5 w-5 text-red-600 mr-3" />
+                  <Trash2 className="h-5 w-5 text-red-600 dark:text-red-400 mr-3" />
                   <div className="text-left">
-                    <div className="font-medium text-red-900">Remove User</div>
-                    <div className="text-sm text-red-600">Remove from organization</div>
+                    <div className="font-medium text-red-900 dark:text-red-300">Remove User</div>
+                    <div className="text-sm text-red-600 dark:text-red-400">Remove from organization</div>
                   </div>
                 </div>
-                {loadingRemove && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-900"></div>}
+                {loadingRemove && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>}
               </button>
             </div>
           </div>
@@ -292,13 +292,13 @@ export default function MembersTable({
       {/* Change Role Modal */}
       {selectedMember && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/80 bg-opacity-50" onClick={() => setSelectedMember(null)}></div>
-          <div className="relative bg-white rounded-xl shadow-2xl p-6 w-full max-w-lg mx-4" onClick={e => e.stopPropagation()}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setSelectedMember(null)}></div>
+          <div className="relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-6 w-full max-w-lg mx-4 transform transition-all duration-300 scale-100" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-semibold text-gray-900">Change User Role</h3>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Change User Role</h3>
               <button
                 onClick={() => setSelectedMember(null)}
-                className="text-gray-400 hover:text-gray-600 transition-colors"
+                className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
               >
                 <X className="h-6 w-6" />
               </button>
@@ -313,27 +313,27 @@ export default function MembersTable({
                     className="h-10 w-10 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center">
-                    <span className="text-sm font-medium text-gray-600">
+                  <div className="h-10 w-10 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
+                    <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
                       {getMemberInitials(selectedMember.firstName, selectedMember.lastName)}
                     </span>
                   </div>
                 )}
                 <div>
-                  <div className="font-medium text-gray-900">
+                  <div className="font-medium text-gray-900 dark:text-white">
                     {selectedMember.firstName} {selectedMember.lastName}
                   </div>
-                  <div className="text-sm text-gray-500">{selectedMember.email}</div>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">{selectedMember.email}</div>
                 </div>
               </div>
-              <div className="text-sm text-gray-600">
+              <div className="text-sm text-gray-600 dark:text-gray-300">
                 Current role: <span className="font-medium">{selectedMember.roleInOrg}</span>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Select New Role
                 </label>
                 <div className="space-y-2">
@@ -342,10 +342,10 @@ export default function MembersTable({
                       key={role}
                       onClick={() => handleChangeRole(selectedMember.userId, role, `${selectedMember.firstName} ${selectedMember.lastName}`)}
                       disabled={loadingRoleChange}
-                      className="w-full flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full flex items-center justify-between p-3 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed text-gray-900 dark:text-white"
                     >
                       <span className="font-medium">{role}</span>
-                      {loadingRoleChange && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>}
+                      {loadingRoleChange && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900 dark:border-white"></div>}
                     </button>
                   ))}
                 </div>

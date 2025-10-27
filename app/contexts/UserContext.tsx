@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react'
 import { useAuthInfo } from '@propelauth/react'
-import { User, ProfessionalDetails, UserRole } from '../types/user'
+import { User, ProfessionalDetails, UserRole, Organization } from '../types/user'
 import { userApi, ApiError } from '../utils/api'
 
 interface UserContextType {
@@ -12,10 +12,14 @@ interface UserContextType {
   isAdmin: boolean
   professionalDetails: ProfessionalDetails | null
   loading: boolean
+  organizations: Organization[]
+  currentOrganization: Organization | null
   switchToProfessional: (professionalDetails?: ProfessionalDetails) => Promise<void>
   switchToUser: () => void
+  switchToOrganization: (orgId: string) => Promise<void>
   updateUser: (updates: Partial<User>) => Promise<void>
   refreshUser: () => Promise<void>
+  refreshOrganizations: () => Promise<void>
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined)
@@ -26,6 +30,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [hasManuallySwitched, setHasManuallySwitched] = useState(false)
   const [currentAccountType, setCurrentAccountType] = useState<'user' | 'professional' | null>(null)
+  const [organizations, setOrganizations] = useState<Organization[]>([])
+  const [currentOrganization, setCurrentOrganization] = useState<Organization | null>(null)
 
   // Memoize auth info to prevent infinite loops
   const memoizedAuthInfo = useMemo(() => {
@@ -66,6 +72,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
             
             setUser(userWithCurrentType)
             setCurrentAccountType(shouldBeProfessional ? 'professional' : 'user')
+            
+            // Load organizations after user is set
+            setTimeout(() => {
+              refreshOrganizations()
+            }, 100)
           } catch (error) {
             // User doesn't exist, create new user
             if (error instanceof ApiError && error.status === 404) {
@@ -78,6 +89,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
               })
               setUser(newUser.user)
               setCurrentAccountType('user')
+              
+              // Load organizations for new user
+              setTimeout(() => {
+                refreshOrganizations()
+              }, 100)
             } else {
               console.error('Error loading user:', error)
               // Fallback to basic user data
@@ -205,6 +221,49 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const refreshOrganizations = async () => {
+    if (user) {
+      try {
+        console.log('Refreshing organizations for user:', user._id, user.email)
+        const response = await fetch(`/api/organizations/user-orgs?userId=${user._id}`)
+        if (response.ok) {
+          const data = await response.json()
+          console.log('Organizations API response:', data)
+          setOrganizations(data.organizations || [])
+          
+          // Set current organization if not already set
+          if (!currentOrganization && data.organizations?.length > 0) {
+            // Try to find the user's owned organization first
+            const ownedOrg = data.organizations.find((org: Organization) => org.isOwner)
+            if (ownedOrg) {
+              console.log('Setting current organization to owned org:', ownedOrg)
+              setCurrentOrganization(ownedOrg)
+            } else {
+              // Otherwise, use the first organization
+              console.log('Setting current organization to first org:', data.organizations[0])
+              setCurrentOrganization(data.organizations[0])
+            }
+          }
+        } else {
+          console.error('Failed to fetch organizations:', response.status, response.statusText)
+        }
+      } catch (error) {
+        console.error('Error refreshing organizations:', error)
+      }
+    }
+  }
+
+  const switchToOrganization = async (orgId: string) => {
+    const org = organizations.find(o => o.orgId === orgId)
+    if (org) {
+      setCurrentOrganization(org)
+      // Save the current organization preference to localStorage
+      if (user) {
+        localStorage.setItem(`currentOrg_${user.email}`, orgId)
+      }
+    }
+  }
+
   const value: UserContextType = {
     user,
     userRole,
@@ -212,10 +271,14 @@ export function UserProvider({ children }: { children: ReactNode }) {
     isAdmin,
     professionalDetails,
     loading,
+    organizations,
+    currentOrganization,
     switchToProfessional,
     switchToUser,
+    switchToOrganization,
     updateUser,
-    refreshUser
+    refreshUser,
+    refreshOrganizations
   }
 
   return (

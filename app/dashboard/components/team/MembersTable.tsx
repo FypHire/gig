@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Users, Check, Clock, MoreVertical, UserCheck, Trash2, Crown, X } from 'lucide-react';
 import { OrgMember, PendingInvite } from './types';
-import { getRoleIcon, getStatusBadge, formatDate, isExpired, getMemberInitials } from './teamUtils';
+import { getRoleIcon, getStatusBadge, formatDate, isExpired, getDaysUntilExpiration, getMemberInitials } from './teamUtils';
 
 interface MembersTableProps {
   members: OrgMember[];
@@ -191,13 +191,20 @@ export default function MembersTable({
                     </div>
                   </td>
                   <td className="py-3 px-4">
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                      isExpired(invite.expiresAt) 
-                        ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300' 
-                        : 'bg-accent/10 text-accent'
-                    }`}>
-                      {isExpired(invite.expiresAt) ? 'Expired' : 'Pending'}
-                    </span>
+                    {isExpired(invite.expiresAt) ? (
+                      <span className="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300">
+                        Expired
+                      </span>
+                    ) : (
+                      <span className="px-3 py-1 rounded-full text-xs font-semibold bg-accent/10 text-accent">
+                        {(() => {
+                          const daysLeft = getDaysUntilExpiration(invite.expiresAt);
+                          return daysLeft === 0 ? 'Expires today' : 
+                                 daysLeft === 1 ? '1 day left' : 
+                                 `${daysLeft} days left`;
+                        })()}
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 px-4">
                     <div className="text-xs text-text_secondary-light dark:text-text_secondary-dark">

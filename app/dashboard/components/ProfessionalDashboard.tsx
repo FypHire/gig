@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Plus, Users, Eye, Edit, Trash2, Filter, Search, Calendar, MapPin, DollarSign, Briefcase, Loader2 } from 'lucide-react'
+import { Plus, Users, Eye, Edit, Trash2, Filter, Search, Calendar, MapPin, DollarSign, Briefcase, Loader2, FileText, CheckCircle } from 'lucide-react'
 import { JobPost } from '../../types/user'
 import { jobApi, userApi, professionalApi, ApiError } from '../../utils/api'
 import { useUser } from '../../contexts/UserContext'
@@ -246,7 +246,97 @@ export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDash
 
           {/* Jobs List */}
           <div className="space-y-4">
-            {filteredJobs.map((job) => (
+            {filteredJobs.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 px-6">
+                <div className="w-24 h-24 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center mb-6">
+                  <Briefcase size={48} className="text-primary" />
+                </div>
+                <h3 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-3">
+                  {searchTerm || filterStatus !== 'all' ? 'No jobs found' : 'No job postings yet'}
+                </h3>
+                <p className="text-text_secondary-light dark:text-text_secondary-dark text-center mb-8 max-w-md">
+                  {searchTerm || filterStatus !== 'all' 
+                    ? 'Try adjusting your search terms or filters to find what you\'re looking for.'
+                    : 'Start building your team by posting your first job opportunity. Reach qualified candidates and grow your organization.'
+                  }
+                </p>
+                {!searchTerm && filterStatus === 'all' && (
+                  <div className="flex flex-col sm:flex-row gap-4">
+                    <button 
+                      onClick={onPostNewJob}
+                      className="flex items-center gap-2 px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-all duration-200 font-medium shadow-lg hover:shadow-xl transform hover:scale-105"
+                    >
+                      <Plus size={20} />
+                      Post Your First Job
+                    </button>
+                    <button 
+                      onClick={() => setSearchTerm('')}
+                      className="flex items-center gap-2 px-6 py-3 border border-border-light dark:border-border-dark text-text_primary-light dark:text-text_primary-dark rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-all duration-200 font-medium"
+                    >
+                      <Search size={20} />
+                      Browse Jobs
+                    </button>
+                  </div>
+                )}
+                {(searchTerm || filterStatus !== 'all') && (
+                  <button 
+                    onClick={() => {
+                      setSearchTerm('')
+                      setFilterStatus('all')
+                    }}
+                    className="flex items-center gap-2 px-6 py-3 border border-border-light dark:border-border-dark text-text_primary-light dark:text-text_primary-dark rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-all duration-200 font-medium"
+                  >
+                    <Filter size={20} />
+                    Clear Filters
+                  </button>
+                )}
+                
+                {/* Tips Section */}
+                {!searchTerm && filterStatus === 'all' && (
+                  <div className="mt-12 w-full max-w-2xl">
+                    <h4 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-6 text-center">
+                      Get Started with Job Posting
+                    </h4>
+                    <div className="grid md:grid-cols-3 gap-6">
+                      <div className="text-center p-4 rounded-xl bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20">
+                        <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                          <FileText size={24} className="text-primary" />
+                        </div>
+                        <h5 className="font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                          Write Clear Descriptions
+                        </h5>
+                        <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                          Be specific about role requirements and company culture
+                        </p>
+                      </div>
+                      <div className="text-center p-4 rounded-xl bg-gradient-to-br from-accent/5 to-accent/10 border border-accent/20">
+                        <div className="w-12 h-12 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                          <Users size={24} className="text-accent" />
+                        </div>
+                        <h5 className="font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                          Attract Quality Candidates
+                        </h5>
+                        <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                          Use relevant skills and hashtags to reach the right people
+                        </p>
+                      </div>
+                      <div className="text-center p-4 rounded-xl bg-gradient-to-br from-success/5 to-success/10 border border-success/20">
+                        <div className="w-12 h-12 bg-success/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                          <CheckCircle size={24} className="text-success" />
+                        </div>
+                        <h5 className="font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                          Review Applications
+                        </h5>
+                        <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                          Manage and respond to applicants from your dashboard
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              filteredJobs.map((job) => (
               <div
                 key={job._id}
                 className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 border border-border-light/50 dark:border-border-dark/50 rounded-2xl p-6 hover:shadow-xl hover:border-primary/20 transition-all duration-300 hover:scale-[1.02] group"
@@ -340,7 +430,8 @@ export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDash
                   </div>
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </div>
       )}
@@ -353,52 +444,73 @@ export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDash
               Recent Applicants
             </h3>
             <div className="space-y-4">
-              {applicants.map((applicant) => (
-                <div
-                  key={applicant.id}
-                  className="flex items-center justify-between p-4 border border-border-light dark:border-border-dark rounded-lg"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
-                      <Users className="text-primary" size={24} />
-                    </div>
-                    <div>
-                      <h4 className="font-medium text-text_primary-light dark:text-text_primary-dark">
-                        {applicant.name}
-                      </h4>
-                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                        {applicant.email}
-                      </p>
-                      <div className="flex items-center gap-4 mt-1 text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                        <span>{applicant.experience} experience</span>
-                        <span>Applied {formatDate(applicant.appliedAt)}</span>
+              {applicants.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 px-6">
+                  <div className="w-16 h-16 bg-gradient-to-br from-accent/20 to-accent/10 rounded-full flex items-center justify-center mb-4">
+                    <Users size={32} className="text-accent" />
+                  </div>
+                  <h4 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                    No applicants yet
+                  </h4>
+                  <p className="text-text_secondary-light dark:text-text_secondary-dark text-center mb-6 max-w-sm">
+                    When you post jobs, applicants will appear here. You can review their profiles and manage applications.
+                  </p>
+                  <button 
+                    onClick={() => setActiveTab('jobs')}
+                    className="flex items-center gap-2 px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-all duration-200 font-medium"
+                  >
+                    <Briefcase size={16} />
+                    View Job Postings
+                  </button>
+                </div>
+              ) : (
+                applicants.map((applicant) => (
+                  <div
+                    key={applicant.id}
+                    className="flex items-center justify-between p-4 border border-border-light dark:border-border-dark rounded-lg"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                        <Users className="text-primary" size={24} />
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-text_primary-light dark:text-text_primary-dark">
+                          {applicant.name}
+                        </h4>
+                        <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                          {applicant.email}
+                        </p>
+                        <div className="flex items-center gap-4 mt-1 text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                          <span>{applicant.experience} experience</span>
+                          <span>Applied {formatDate(applicant.appliedAt)}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="flex gap-1">
-                      {applicant.skills.slice(0, 3).map((skill: string, index: number) => (
-                        <span
-                          key={index}
-                          className="px-2 py-1 bg-accent/10 text-accent text-xs rounded-md"
-                        >
-                          {skill}
-                        </span>
-                      ))}
+                    <div className="flex items-center gap-3">
+                      <div className="flex gap-1">
+                        {applicant.skills.slice(0, 3).map((skill: string, index: number) => (
+                          <span
+                            key={index}
+                            className="px-2 py-1 bg-accent/10 text-accent text-xs rounded-md"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                      <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                        applicant.status === 'pending'
+                          ? 'bg-warning/10 text-warning'
+                          : 'bg-success/10 text-success'
+                      }`}>
+                        {applicant.status}
+                      </span>
+                      <button className="px-3 py-1 bg-primary text-black text-sm rounded-lg hover:bg-primary/90 transition-colors">
+                        View Profile
+                      </button>
                     </div>
-                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                      applicant.status === 'pending'
-                        ? 'bg-warning/10 text-warning'
-                        : 'bg-success/10 text-success'
-                    }`}>
-                      {applicant.status}
-                    </span>
-                    <button className="px-3 py-1 bg-primary text-black text-sm rounded-lg hover:bg-primary/90 transition-colors">
-                      View Profile
-                    </button>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>

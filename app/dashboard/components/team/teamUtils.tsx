@@ -28,16 +28,117 @@ export const getStatusBadge = (member: OrgMember) => {
   );
 };
 
-export const formatDate = (timestamp: number) => {
-  return new Date(timestamp).toLocaleDateString('en-US', {
+export const formatDate = (timestamp: number | string | null | undefined) => {
+  // Handle invalid timestamps
+  if (!timestamp || timestamp === 0 || timestamp === '0') {
+    return 'Unknown date';
+  }
+  
+  let date: Date;
+  
+  // Handle different timestamp formats
+  if (typeof timestamp === 'string') {
+    // If it's a string, try to parse it as ISO date or convert to number
+    if (timestamp.includes('T') || timestamp.includes('-')) {
+      // ISO date string
+      date = new Date(timestamp);
+    } else {
+      // Try to parse as number
+      const numTimestamp = parseInt(timestamp, 10);
+      if (isNaN(numTimestamp)) {
+        return 'Invalid date format';
+      }
+      // Check if it's in seconds (Unix timestamp) or milliseconds
+      date = new Date(numTimestamp > 1000000000000 ? numTimestamp : numTimestamp * 1000);
+    }
+  } else {
+    // It's a number
+    // Check if it's in seconds (Unix timestamp) or milliseconds
+    date = new Date(timestamp > 1000000000000 ? timestamp : timestamp * 1000);
+  }
+  
+  // Check if the date is valid
+  if (isNaN(date.getTime())) {
+    return 'Invalid date';
+  }
+  
+  return date.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric'
   });
 };
 
-export const isExpired = (expiresAt: number) => {
-  return Date.now() > expiresAt;
+export const isExpired = (expiresAt: number | string | null | undefined) => {
+  // Handle invalid timestamps
+  if (!expiresAt || expiresAt === 0 || expiresAt === '0') {
+    return true; // Consider invalid timestamps as expired
+  }
+  
+  let timestamp: number;
+  
+  if (typeof expiresAt === 'string') {
+    if (expiresAt.includes('T') || expiresAt.includes('-')) {
+      // ISO date string
+      timestamp = new Date(expiresAt).getTime();
+    } else {
+      // Try to parse as number
+      const numTimestamp = parseInt(expiresAt, 10);
+      if (isNaN(numTimestamp)) {
+        return true; // Consider invalid timestamps as expired
+      }
+      // Check if it's in seconds (Unix timestamp) or milliseconds
+      timestamp = numTimestamp > 1000000000000 ? numTimestamp : numTimestamp * 1000;
+    }
+  } else {
+    // It's a number
+    // Check if it's in seconds (Unix timestamp) or milliseconds
+    timestamp = expiresAt > 1000000000000 ? expiresAt : expiresAt * 1000;
+  }
+  
+  if (isNaN(timestamp)) {
+    return true; // Consider invalid timestamps as expired
+  }
+  
+  return Date.now() > timestamp;
+};
+
+export const getDaysUntilExpiration = (expiresAt: number | string | null | undefined) => {
+  // Handle invalid timestamps
+  if (!expiresAt || expiresAt === 0 || expiresAt === '0') {
+    return 0;
+  }
+  
+  let timestamp: number;
+  
+  if (typeof expiresAt === 'string') {
+    if (expiresAt.includes('T') || expiresAt.includes('-')) {
+      // ISO date string
+      timestamp = new Date(expiresAt).getTime();
+    } else {
+      // Try to parse as number
+      const numTimestamp = parseInt(expiresAt, 10);
+      if (isNaN(numTimestamp)) {
+        return 0;
+      }
+      // Check if it's in seconds (Unix timestamp) or milliseconds
+      timestamp = numTimestamp > 1000000000000 ? numTimestamp : numTimestamp * 1000;
+    }
+  } else {
+    // It's a number
+    // Check if it's in seconds (Unix timestamp) or milliseconds
+    timestamp = expiresAt > 1000000000000 ? expiresAt : expiresAt * 1000;
+  }
+  
+  if (isNaN(timestamp)) {
+    return 0;
+  }
+  
+  const now = Date.now();
+  const diffInMs = timestamp - now;
+  const diffInDays = Math.ceil(diffInMs / (1000 * 60 * 60 * 24));
+  
+  return Math.max(0, diffInDays);
 };
 
 export const getMemberInitials = (firstName: string, lastName: string) => {

@@ -21,6 +21,7 @@ import ProfessionalVerificationPage from './components/ProfessionalVerificationP
 import AdminPanel from './components/AdminPanel'
 import JobDetailsPage from './components/JobDetailsPage'
 import NewsJobs from './components/NewsJobs'
+import ProfilePopup from './components/ProfilePopup'
 
 function DashboardContent() {
   const authInfo = useAuthInfo()
@@ -38,6 +39,8 @@ function DashboardContent() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [showVerificationPage, setShowVerificationPage] = useState(false)
   const [selectedJob, setSelectedJob] = useState<any>(null)
+  const [viewingUserId, setViewingUserId] = useState<string | undefined>(undefined)
+  const [profilePopupUserId, setProfilePopupUserId] = useState<string | null>(null)
   
   // Initialize active tab from URL parameters or localStorage
   useEffect(() => {
@@ -232,10 +235,10 @@ function DashboardContent() {
     }
 
     switch (activeTab) {
-      case 'feed': return <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} />
+      case 'feed': return <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} onOpenProfilePopup={setProfilePopupUserId} />
       case 'news-jobs': return <NewsJobs />
       case 'chats': return <Chats />
-      case 'profile': return <UserProfile />
+      case 'profile': return <UserProfile viewingUserId={viewingUserId} onBackToMyProfile={() => setViewingUserId(undefined)} onViewUser={setViewingUserId} onOpenProfilePopup={setProfilePopupUserId} />
       case 'company': 
         if (!isProfessional) {
           // Redirect non-professional users to feed
@@ -289,6 +292,7 @@ function DashboardContent() {
           setIsSidebarCollapsed={setIsSidebarCollapsed}
           onOpenVerification={() => setShowVerificationPage(true)}
           isAdmin={isAdmin}
+          onViewUser={setViewingUserId}
         />
       )}
 
@@ -393,6 +397,17 @@ function DashboardContent() {
           </div>
         </main>
       </div>
+
+      {/* Profile Popup */}
+      <ProfilePopup
+        isOpen={!!profilePopupUserId}
+        onClose={() => setProfilePopupUserId(null)}
+        userId={profilePopupUserId || ''}
+        onViewFullProfile={(userId) => {
+          setViewingUserId(userId)
+          setActiveTab('profile')
+        }}
+      />
     </div>
     </ToastProvider>
   )

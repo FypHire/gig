@@ -465,50 +465,50 @@ export default function ProfessionalDashboard({ onPostNewJob }: ProfessionalDash
                 </div>
               ) : (
                 applicants.map((applicant) => (
-                  <div
-                    key={applicant.id}
-                    className="flex items-center justify-between p-4 border border-border-light dark:border-border-dark rounded-lg"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
-                        <Users className="text-primary" size={24} />
-                      </div>
-                      <div>
-                        <h4 className="font-medium text-text_primary-light dark:text-text_primary-dark">
-                          {applicant.name}
-                        </h4>
-                        <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                          {applicant.email}
-                        </p>
-                        <div className="flex items-center gap-4 mt-1 text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                          <span>{applicant.experience} experience</span>
-                          <span>Applied {formatDate(applicant.appliedAt)}</span>
-                        </div>
-                      </div>
+                <div
+                  key={applicant.id}
+                  className="flex items-center justify-between p-4 border border-border-light dark:border-border-dark rounded-lg"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                      <Users className="text-primary" size={24} />
                     </div>
-                    <div className="flex items-center gap-3">
-                      <div className="flex gap-1">
-                        {applicant.skills.slice(0, 3).map((skill: string, index: number) => (
-                          <span
-                            key={index}
-                            className="px-2 py-1 bg-accent/10 text-accent text-xs rounded-md"
-                          >
-                            {skill}
-                          </span>
-                        ))}
+                    <div>
+                      <h4 className="font-medium text-text_primary-light dark:text-text_primary-dark">
+                        {applicant.name}
+                      </h4>
+                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                        {applicant.email}
+                      </p>
+                      <div className="flex items-center gap-4 mt-1 text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                        <span>{applicant.experience} experience</span>
+                        <span>Applied {formatDate(applicant.appliedAt)}</span>
                       </div>
-                      <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                        applicant.status === 'pending'
-                          ? 'bg-warning/10 text-warning'
-                          : 'bg-success/10 text-success'
-                      }`}>
-                        {applicant.status}
-                      </span>
-                      <button className="px-3 py-1 bg-primary text-black text-sm rounded-lg hover:bg-primary/90 transition-colors">
-                        View Profile
-                      </button>
                     </div>
                   </div>
+                  <div className="flex items-center gap-3">
+                    <div className="flex gap-1">
+                      {applicant.skills.slice(0, 3).map((skill: string, index: number) => (
+                        <span
+                          key={index}
+                          className="px-2 py-1 bg-accent/10 text-accent text-xs rounded-md"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                      applicant.status === 'pending'
+                        ? 'bg-warning/10 text-warning'
+                        : 'bg-success/10 text-success'
+                    }`}>
+                      {applicant.status}
+                    </span>
+                    <button className="px-3 py-1 bg-primary text-black text-sm rounded-lg hover:bg-primary/90 transition-colors">
+                      View Profile
+                    </button>
+                  </div>
+                </div>
                 ))
               )}
             </div>

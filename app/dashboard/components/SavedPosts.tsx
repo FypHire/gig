@@ -5,16 +5,20 @@ import { ArrowLeft, Bookmark, Loader2 } from 'lucide-react'
 import JobCard from './JobCard'
 import SocialPost from './SocialPost'
 import JobDetailsPage from './JobDetailsPage'
+import { useUser } from '../../contexts/UserContext'
+import { savedPostsApi } from '../../utils/api'
 
 interface SavedPostsProps {
   onBack: () => void
+  onOpenProfilePopup?: (userId: string) => void
 }
 
 // 🔄 BACKEND: This component displays user's saved posts
 // API Endpoint needed: GET /api/users/[userId]/saved
 // Response format: { jobs: JobPost[], posts: SocialPost[] }
 
-export default function SavedPosts({ onBack }: SavedPostsProps) {
+export default function SavedPosts({ onBack, onOpenProfilePopup }: SavedPostsProps) {
+  const { user } = useUser()
   const [savedJobs, setSavedJobs] = useState<any[]>([])
   const [savedPosts, setSavedPosts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -22,22 +26,24 @@ export default function SavedPosts({ onBack }: SavedPostsProps) {
   const [activeFilter, setActiveFilter] = useState<'all' | 'jobs' | 'posts'>('all')
 
   useEffect(() => {
-    loadSavedPosts()
-  }, [])
+    if (user) {
+      loadSavedPosts()
+    }
+  }, [user])
 
   const loadSavedPosts = async () => {
+    if (!user) return
+    
     try {
       setLoading(true)
       
-      // 🔄 BACKEND: Replace with actual API call
-      // const response = await fetch('/api/users/[userId]/saved')
-      // const data = await response.json()
-      // setSavedJobs(data.jobs)
-      // setSavedPosts(data.posts)
+      // Load saved posts using real API
+      const response = await savedPostsApi.getSavedPosts(user._id)
+      setSavedPosts(response.posts)
       
-      // Mock data for now
+      // For now, we only have social posts saved
+      // In the future, you could add job posts to saved posts as well
       setSavedJobs([])
-      setSavedPosts([])
     } catch (error) {
       console.error('Failed to load saved posts:', error)
     } finally {
@@ -46,18 +52,16 @@ export default function SavedPosts({ onBack }: SavedPostsProps) {
   }
 
   const handleUnsave = async (postId: string, type: 'job' | 'post') => {
+    if (!user) return
+    
     try {
-      // 🔄 BACKEND: API call to unsave
-      // await fetch(`/api/users/[userId]/saved/${postId}`, {
-      //   method: 'DELETE',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ type })
-      // })
-      
-      if (type === 'job') {
-        setSavedJobs(prev => prev.filter(job => job.id !== postId))
-      } else {
+      if (type === 'post') {
+        // Use the toggle API to unsave
+        await savedPostsApi.toggleSavedPost(user._id, postId)
         setSavedPosts(prev => prev.filter(post => post.id !== postId))
+      } else if (type === 'job') {
+        // For jobs, we'd need a similar API endpoint
+        setSavedJobs(prev => prev.filter(job => job.id !== postId))
       }
     } catch (error) {
       console.error('Failed to unsave:', error)
@@ -160,7 +164,7 @@ export default function SavedPosts({ onBack }: SavedPostsProps) {
 
             {/* Saved Posts */}
             {filteredPosts.map((post) => (
-              <SocialPost key={post.id} post={post} />
+              <SocialPost key={post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
             ))}
           </div>
         )}

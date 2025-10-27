@@ -13,9 +13,10 @@ import { jobApi, postsApi, ApiError } from '../../utils/api'
 interface JobFeedProps {
   setActiveTab: (tab: string) => void
   onJobClick: (job: any) => void
+  onOpenProfilePopup?: (userId: string) => void
 }
 
-export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
+export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }: JobFeedProps) {
   const { user, isProfessional, professionalDetails } = useUser()
   const [filter, setFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
@@ -384,20 +385,20 @@ export default function JobFeed({ setActiveTab, onJobClick }: JobFeedProps) {
                 />
                 {/* Insert social post every 3 job posts */}
                 {(index + 1) % 3 === 0 && socialPosts[Math.floor(index / 3)] && (
-                  <SocialPost post={socialPosts[Math.floor(index / 3)]} />
+                  <SocialPost post={socialPosts[Math.floor(index / 3)]} onOpenProfilePopup={onOpenProfilePopup} />
                 )}
               </React.Fragment>
             ))}
             {/* Remaining social posts */}
             {socialPosts.slice(Math.ceil(filteredJobs.length / 3)).map((post) => (
-              <SocialPost key={post._id || post.id} post={post} />
+              <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
             ))}
           </>
         ) : (
           <>
             {/* Show social posts even when no jobs match */}
             {socialPosts.map((post) => (
-              <SocialPost key={post._id || post.id} post={post} />
+              <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
             ))}
             <div className="p-12 text-center border-t border-border-light/50 dark:border-border-dark/50">
               <div className="text-6xl mb-4 text-accent">🔍</div>

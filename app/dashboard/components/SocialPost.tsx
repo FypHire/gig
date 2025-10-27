@@ -1,9 +1,10 @@
 'use client'
 
-import React, { useState } from 'react'
-import { Heart, MessageCircle, Share2, Bookmark } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { Heart, MessageCircle, Share2, Bookmark, Edit3, Trash2 } from 'lucide-react'
 import { timeAgo } from '../../utils/dateUtils'
 import { useUser } from '../../contexts/UserContext'
+import { postsApi, savedPostsApi } from '../../utils/api'
 import ShareModal from './ShareModal'
 
 interface SocialPostProps {
@@ -26,9 +27,12 @@ interface SocialPostProps {
     type?: string
     description?: string
   }
+  onUserClick?: (userId: string) => void
+  onViewUser?: (userId: string) => void
+  onOpenProfilePopup?: (userId: string) => void
 }
 
-export default function SocialPost({ post }: SocialPostProps) {
+export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup }: SocialPostProps) {
   const { user } = useUser()
   const [isLiked, setIsLiked] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
@@ -42,49 +46,66 @@ export default function SocialPost({ post }: SocialPostProps) {
   const [submitting, setSubmitting] = useState(false)
   const commentsEnabled = post.commentsEnabled !== false // Default to true
 
-  // 🔄 BACKEND: Like functionality
-  // API Endpoint: POST /api/posts/[postId]/like
-  // Request body: { userId: string }
-  // Response: { likes: string[], likeCount: number }
+  // Load like status on component mount
+  useEffect(() => {
+    const loadLikeStatus = async () => {
+      if (!user) return
+      
+      try {
+        const response = await postsApi.getLikeStatus(post.id, user._id)
+        setIsLiked(response.isLiked)
+        setLikeCount(response.likeCount)
+      } catch (error) {
+        console.error('Failed to load like status:', error)
+      }
+    }
+
+    loadLikeStatus()
+  }, [post.id, user])
+
+  // Like functionality using real API
   const handleLike = async (e: React.MouseEvent) => {
     e.stopPropagation()
-    if (!user) return
+    if (!user) {
+      window.location.href = '/'
+      return
+    }
     
     try {
-      // const response = await fetch(`/api/posts/${post.id}/like`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ userId: user._id })
-      // })
-      // const data = await response.json()
-      // setIsLiked(data.likes.includes(user._id))
-      // setLikeCount(data.likeCount)
-      
-      setIsLiked(!isLiked)
-      setLikeCount(prev => isLiked ? prev - 1 : prev + 1)
+      const response = await postsApi.toggleLike(post.id, user._id)
+      setIsLiked(response.isLiked)
+      setLikeCount(response.likeCount)
     } catch (error) {
       console.error('Failed to like post:', error)
     }
   }
 
-  // 🔄 BACKEND: Save functionality
-  // API Endpoint: POST /api/users/[userId]/saved
-  // Request body: { postId: string, postType: 'post' }
-  // Response: { saved: boolean }
+  // Load saved status on component mount
+  useEffect(() => {
+    const loadSavedStatus = async () => {
+      if (!user) return
+      
+      try {
+        // Check if this post is in user's saved posts
+        const response = await savedPostsApi.getSavedPosts(user._id, { limit: 1000 })
+        const isPostSaved = response.posts.some(savedPost => savedPost.id === post.id)
+        setIsSaved(isPostSaved)
+      } catch (error) {
+        console.error('Failed to load saved status:', error)
+      }
+    }
+
+    loadSavedStatus()
+  }, [post.id, user])
+
+  // Save functionality using real API
   const handleSave = async (e: React.MouseEvent) => {
     e.stopPropagation()
     if (!user) return
     
     try {
-      // const response = await fetch(`/api/users/${user._id}/saved`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ postId: post.id, postType: 'post' })
-      // })
-      // const data = await response.json()
-      // setIsSaved(data.saved)
-      
-      setIsSaved(!isSaved)
+      const response = await savedPostsApi.toggleSavedPost(user._id, post.id)
+      setIsSaved(response.isSaved)
     } catch (error) {
       console.error('Failed to save post:', error)
     }
@@ -105,58 +126,58 @@ export default function SocialPost({ post }: SocialPostProps) {
     }
   }
 
-  // 🔄 BACKEND: Load comments for this post
-  // API Endpoint: GET /api/posts/[postId]/comments
+  // Load comments for this post using real API
   const loadComments = async () => {
     try {
-      // const response = await fetch(`/api/posts/${post.id}/comments`)
-      // const data = await response.json()
-      // setComments(data.comments)
-      
-      // Mock data for now
-      setComments([])
+      const response = await postsApi.getPostComments(post.id)
+      setComments(response.comments)
     } catch (error) {
       console.error('Failed to load comments:', error)
     }
   }
 
-  // 🔄 BACKEND: Submit new comment
-  // API Endpoint: POST /api/posts/[postId]/comments
+  // Submit new comment using real API
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newComment.trim() || !user) return
 
     setSubmitting(true)
     try {
-      // const response = await fetch(`/api/posts/${post.id}/comments`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({
-      //     content: newComment.trim(),
-      //     authorId: user._id
-      //   })
-      // })
-      // const data = await response.json()
-      // setComments([data.comment, ...comments])
-      
-      // Mock implementation
-      const mockComment = {
-        id: `comment-${Date.now()}`,
-        author: user.name,
-        authorEmail: user.email,
-        authorId: user._id || 'mock-id',
-        content: newComment.trim(),
-        createdAt: new Date().toISOString(),
-        likes: [],
-        replies: []
-      }
-      
-      setComments([mockComment, ...comments])
+      const response = await postsApi.addComment(post.id, user._id, newComment.trim())
+      setComments([response.comment, ...comments])
       setNewComment('')
     } catch (error) {
-      console.error('Failed to post comment:', error)
+      console.error('Failed to submit comment:', error)
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  // Edit comment using real API
+  const handleEditComment = async (commentId: string, newContent: string) => {
+    if (!user) return
+
+    try {
+      const response = await postsApi.updateComment(post.id, commentId, user._id, newContent)
+      setComments(comments.map(comment => 
+        comment._id === commentId 
+          ? { ...comment, content: newContent }
+          : comment
+      ))
+    } catch (error) {
+      console.error('Failed to edit comment:', error)
+    }
+  }
+
+  // Delete comment using real API
+  const handleDeleteComment = async (commentId: string) => {
+    if (!user) return
+
+    try {
+      await postsApi.deleteComment(post.id, commentId, user._id)
+      setComments(comments.filter(comment => comment._id !== commentId))
+    } catch (error) {
+      console.error('Failed to delete comment:', error)
     }
   }
 
@@ -247,22 +268,57 @@ export default function SocialPost({ post }: SocialPostProps) {
         {/* Main Post Content */}
         <div className="flex gap-3 cursor-pointer">
           {/* Avatar */}
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-primary flex items-center justify-center flex-shrink-0">
+          <button
+            onClick={() => {
+              if (onOpenProfilePopup) {
+                onOpenProfilePopup(post.username || '')
+              } else if (onViewUser) {
+                onViewUser(post.username || '')
+              } else if (onUserClick) {
+                onUserClick(post.username || '')
+              }
+            }}
+            className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-primary flex items-center justify-center flex-shrink-0 hover:scale-105 transition-transform duration-200 cursor-pointer"
+          >
             <span className="text-base font-bold text-white">
               {post.author ? post.author[0].toUpperCase() : '?'}
             </span>
-          </div>
+          </button>
 
           {/* Content */}
           <div className="flex-1 min-w-0">
           {/* Header */}
           <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-            <span className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline">
+            <button
+              onClick={() => {
+                if (onViewUser) {
+                  onViewUser(post.username || '')
+                } else if (onUserClick) {
+                  onUserClick(post.username || '')
+                } else {
+                  // Default behavior: navigate to profile page
+                  window.location.href = `/profile/${post.username || ''}`
+                }
+              }}
+              className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline hover:text-primary transition-colors cursor-pointer"
+            >
               {post.author || 'Unknown User'}
-            </span>
-            <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+            </button>
+            <button
+              onClick={() => {
+                if (onViewUser) {
+                  onViewUser(post.username || '')
+                } else if (onUserClick) {
+                  onUserClick(post.username || '')
+                } else {
+                  // Default behavior: navigate to profile page
+                  window.location.href = `/profile/${post.username || ''}`
+                }
+              }}
+              className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors cursor-pointer"
+            >
               @{post.username || 'unknown'}
-            </span>
+            </button>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
               {timeAgo(post.createdAt)}
@@ -451,13 +507,41 @@ export default function SocialPost({ post }: SocialPostProps) {
                     </div>
                     <div className="flex-1">
                       <div className="bg-background-light dark:bg-background-dark rounded-lg px-3 py-2">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark">
-                            {comment.author}
-                          </span>
-                          <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                            {getTimeAgo(comment.createdAt)}
-                          </span>
+                        <div className="flex items-center justify-between mb-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark">
+                              {comment.postedBy?.name || comment.author}
+                            </span>
+                            <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                              {getTimeAgo(comment.createdAt)}
+                            </span>
+                          </div>
+                          {/* Edit/Delete buttons for comment author */}
+                          {user && comment.postedBy?._id === user._id && (
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => {
+                                  const newContent = prompt('Edit comment:', comment.content)
+                                  if (newContent && newContent !== comment.content) {
+                                    handleEditComment(comment._id, newContent)
+                                  }
+                                }}
+                                className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors"
+                              >
+                                <Edit3 size={12} />
+                              </button>
+                              <button
+                                onClick={() => {
+                                  if (confirm('Delete this comment?')) {
+                                    handleDeleteComment(comment._id)
+                                  }
+                                }}
+                                className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-red-600 transition-colors"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            </div>
+                          )}
                         </div>
                         <p className="text-sm text-text_primary-light dark:text-text_primary-dark">
                           {comment.content}

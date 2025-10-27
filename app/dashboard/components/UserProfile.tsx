@@ -1,14 +1,16 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Edit3, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Plus, Bookmark, User } from 'lucide-react'
+import { Edit3, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Plus, Bookmark, User, Users, UserCheck, ArrowLeft } from 'lucide-react'
 import SocialPost from './SocialPost'
 import JobCard from './JobCard'
 import EditProfileModal from './EditProfileModal'
 import PostModal from './PostModal'
 import SavedPosts from './SavedPosts'
+import FollowButton from './FollowButton'
+import FollowersModal from './FollowersModal'
 import { useUser } from '../../contexts/UserContext'
-import { postsApi, jobApi, applicationApi } from '../../utils/api'
+import { postsApi, jobApi, applicationApi, followApi, profileApi } from '../../utils/api'
 
 // Utility function to format time ago
 const timeAgo = (date: Date | string) => {
@@ -34,8 +36,17 @@ const timeAgo = (date: Date | string) => {
   return Math.floor(seconds) + " seconds ago"
 }
 
-export default function UserProfile() {
-  const { user } = useUser()
+interface UserProfileProps {
+  viewingUserId?: string // Optional prop to view another user's profile
+  onBackToMyProfile?: () => void // Callback to go back to current user's profile
+  onViewUser?: (userId: string) => void // Callback to view another user's profile
+  onOpenProfilePopup?: (userId: string) => void // Callback to open profile popup
+}
+
+export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUser, onOpenProfilePopup }: UserProfileProps) {
+  const { user: currentUser } = useUser()
+  const [viewingUser, setViewingUser] = useState<any>(null)
+  const [isViewingOtherUser, setIsViewingOtherUser] = useState(false)
   const [activeTab, setActiveTab] = useState('posts')
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
@@ -44,69 +55,101 @@ export default function UserProfile() {
   const [userPosts, setUserPosts] = useState<any[]>([])
   const [userApplications, setUserApplications] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-
-  // Show login prompt if user is not logged in
-  if (!user) {
-    return (
-      <div className="w-full max-w-6xl mx-auto">
-        <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8 text-center">
-          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            <User size={40} className="text-primary" />
-          </div>
-          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-4">
-            Please Login
-          </h2>
-          <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6">
-            You need to be logged in to view your profile and access your personal information.
-          </p>
-          <button
-            onClick={() => window.location.href = '/'}
-            className="px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
-          >
-            Go to Login Page
-          </button>
-        </div>
-      </div>
-    )
-  }
+  const [followerCount, setFollowerCount] = useState(0)
+  const [followingCount, setFollowingCount] = useState(0)
+  const [showFollowersModal, setShowFollowersModal] = useState(false)
+  const [showFollowingModal, setShowFollowingModal] = useState(false)
 
   // Load user data on component mount
   useEffect(() => {
     const loadUserData = async () => {
-      if (!user) return
+      if (!currentUser) return
 
       try {
         setLoading(true)
-
-        // Load user posts
-        const postsResponse = await postsApi.getPosts({ postedBy: user._id })
-        const transformedPosts = postsResponse.posts.map((post: any) => ({
-          id: post._id,
-          author: post.postedBy?.name || 'Unknown User',
-          username: post.postedBy?.email?.split('@')[0] || 'unknown',
-          content: post.content,
-          postType: post.postType,
-          commentsEnabled: post.commentsEnabled,
-          createdAt: new Date(post.createdAt),
-          likes: post.likes?.length || 0,
-          comments: post.comments?.length || 0,
-          image: post.images?.[0],
-          // Job-specific fields
-          title: post.title,
-          company: post.company,
-          location: post.location,
-          salary: post.salary,
-          type: post.type,
-          description: post.description
-        }))
-        setUserPosts(transformedPosts)
-
-        // Load user applications
-        const applicationsResponse = await applicationApi.getUserApplications(user._id)
-        if (applicationsResponse.success) {
-          setUserApplications(applicationsResponse.applications)
+        
+        if (viewingUserId && viewingUserId !== currentUser._id) {
+          // Loading another user's profile
+          setIsViewingOtherUser(true)
+          
+          // Load the other user's data
+          const response = await fetch(`/api/users/${viewingUserId}/public?limit=10&page=1`)
+          const data = await response.json()
+          
+          if (response.ok) {
+            setViewingUser(data.user)
+            
+            // Debug: Log the user data to see what we're getting
+            console.log('User data from API:', data.user)
+            console.log('Stats:', data.user.stats)
+            
+            // Transform posts to match expected format
+            const transformedPosts = data.posts.map((post: any) => ({
+              id: post.id,
+              author: post.postedBy?.name || 'Unknown User',
+              username: post.postedBy?.email?.split('@')[0] || 'unknown',
+              content: post.content,
+              postType: post.postType,
+              commentsEnabled: post.commentsEnabled,
+              createdAt: new Date(post.createdAt),
+              likes: post.likes?.length || 0,
+              comments: post.comments?.length || 0,
+              image: post.images?.[0],
+              // Job-specific fields
+              title: post.title,
+              company: post.company,
+              location: post.location,
+              salary: post.salary,
+              type: post.type,
+              description: post.description
+            }))
+            setUserPosts(transformedPosts)
+            setFollowerCount(data.user.stats?.followers || 0)
+            setFollowingCount(data.user.stats?.following || 0)
+            setUserApplications([]) // Other users don't see applications
+          } else {
+            console.error('Error loading user profile:', data.error)
+          }
         } else {
-          setUserApplications([])
+          // Loading current user's profile
+          setIsViewingOtherUser(false)
+          setViewingUser(null)
+
+          // Load user posts
+          const postsResponse = await postsApi.getPosts({ postedBy: currentUser._id })
+          const transformedPosts = postsResponse.posts.map((post: any) => ({
+            id: post._id,
+            author: post.postedBy?.name || 'Unknown User',
+            username: post.postedBy?.email?.split('@')[0] || 'unknown',
+            content: post.content,
+            postType: post.postType,
+            commentsEnabled: post.commentsEnabled,
+            createdAt: new Date(post.createdAt),
+            likes: post.likes?.length || 0,
+            comments: post.comments?.length || 0,
+            image: post.images?.[0],
+            // Job-specific fields
+            title: post.title,
+            company: post.company,
+            location: post.location,
+            salary: post.salary,
+            type: post.type,
+            description: post.description
+          }))
+          setUserPosts(transformedPosts)
+
+          // Load user applications
+          const applicationsResponse = await applicationApi.getUserApplications(currentUser._id)
+          if (applicationsResponse.success) {
+            setUserApplications(applicationsResponse.applications)
+          } else {
+            setUserApplications([])
+          }
+
+          // Load follow counts
+          const followStatus = await followApi.getFollowStatus(currentUser._id, currentUser._id)
+          setFollowerCount(followStatus.followerCount)
+          setFollowingCount(followStatus.followingCount)
         }
 
       } catch (error) {
@@ -117,7 +160,66 @@ export default function UserProfile() {
     }
 
     loadUserData()
-  }, [user])
+  }, [currentUser, viewingUserId])
+
+  // Determine which user to display
+  const displayUser = isViewingOtherUser ? viewingUser : currentUser
+  const user = displayUser // Keep the existing variable name for compatibility
+
+  // Show loading state while user data is being fetched
+  if (loading || !currentUser) {
+    return (
+      <div className="w-full max-w-6xl mx-auto">
+        <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8 text-center">
+          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+          </div>
+          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-4">
+            {!currentUser ? 'Please Login' : 'Loading Profile...'}
+          </h2>
+          <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6">
+            {!currentUser 
+              ? 'You need to be logged in to view your profile and access your personal information.'
+              : 'Please wait while we load the profile information.'
+            }
+          </p>
+          {!currentUser && (
+            <button
+              onClick={() => window.location.href = '/'}
+              className="px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+            >
+              Go to Login Page
+            </button>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // Show error if user is not found after loading
+  if (!user) {
+    return (
+      <div className="w-full max-w-6xl mx-auto">
+        <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8 text-center">
+          <div className="w-20 h-20 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mx-auto mb-6">
+            <User size={40} className="text-red-500" />
+          </div>
+          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-4">
+            Profile Not Found
+          </h2>
+          <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6">
+            The requested user profile could not be found or is not available.
+          </p>
+          <button
+            onClick={() => onBackToMyProfile?.()}
+            className="px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+          >
+            Back to My Profile
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   // Use real user data from context
   const profile = user ? {
@@ -136,9 +238,11 @@ export default function UserProfile() {
     experience: user.experience || [],
     education: user.education || [],
     openSourceContributions: user.openSourceContributions || [],
+    isProfessional: user.isProfessional || false,
+    professionalDetails: user.professionalDetails || null,
     stats: {
-      following: user.following?.length || 0,
-      followers: user.followers?.length || 0,
+      following: followingCount,
+      followers: followerCount,
       posts: userPosts.length,
       likes: user.likes?.length || 0
     }
@@ -171,20 +275,16 @@ export default function UserProfile() {
     if (!user) return
 
     try {
-      const response = await fetch(`/api/users/${user._id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(updatedProfile)
+      const response = await profileApi.updateProfile(user._id, {
+        profilePicture: updatedProfile.profilePicture,
+        bannerImage: updatedProfile.bannerImage,
+        name: updatedProfile.name,
+        bio: updatedProfile.bio,
+        location: updatedProfile.location,
+        website: updatedProfile.website
       })
 
-      if (!response.ok) {
-        throw new Error('Failed to update profile')
-      }
-
-      const result = await response.json()
-      console.log('Profile updated successfully:', result)
+      console.log('Profile updated successfully:', response)
       // The user context will be updated automatically
     } catch (error) {
       console.error('Error updating profile:', error)
@@ -203,7 +303,11 @@ export default function UserProfile() {
                 className="transform transition-all duration-300 hover:scale-[1.02] hover:shadow-lg"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
-                <SocialPost post={post} />
+                <SocialPost 
+                  post={post} 
+                  onViewUser={onViewUser}
+                  onOpenProfilePopup={onOpenProfilePopup}
+                />
               </div>
             ))}
             {userPosts.length === 0 && (
@@ -597,7 +701,7 @@ export default function UserProfile() {
 
   // Show Saved Posts page if active
   if (showSavedPosts) {
-    return <SavedPosts onBack={() => setShowSavedPosts(false)} />
+    return <SavedPosts onBack={() => setShowSavedPosts(false)} onOpenProfilePopup={onOpenProfilePopup} />
   }
 
   return (
@@ -651,15 +755,30 @@ export default function UserProfile() {
           </div>
         </div>
 
-        {/* Edit Button */}
+        {/* Back Button (when viewing other user) or Edit Button (when viewing own profile) */}
         <div className="absolute top-4 left-4">
-          <button
-            onClick={() => setIsEditModalOpen(true)}
-            className="px-4 py-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-full text-sm font-medium hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 flex items-center gap-2 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
-          >
-            <Edit3 size={16} />
-            Edit Profile
-          </button>
+          {isViewingOtherUser ? (
+            <button
+              onClick={() => {
+                // Reset to current user's profile
+                if (onBackToMyProfile) {
+                  onBackToMyProfile()
+                }
+              }}
+              className="px-4 py-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-full text-sm font-medium hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 flex items-center gap-2 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
+            >
+              <ArrowLeft size={16} />
+              Back to My Profile
+            </button>
+          ) : (
+            <button
+              onClick={() => setIsEditModalOpen(true)}
+              className="px-4 py-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-full text-sm font-medium hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 flex items-center gap-2 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
+            >
+              <Edit3 size={16} />
+              Edit Profile
+            </button>
+          )}
         </div>
       </div>
 
@@ -710,13 +829,19 @@ export default function UserProfile() {
 
               <div className="flex items-center justify-between mt-6">
                 <div className="flex gap-8 text-sm">
-                  <div className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group">
+                  <div 
+                    onClick={() => setShowFollowingModal(true)}
+                    className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
+                  >
                     <span className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors duration-200">
                       {profile.stats.following}
                     </span>
                     <span className="text-text_secondary-light dark:text-text_secondary-dark font-medium">Following</span>
                   </div>
-                  <div className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group">
+                  <div 
+                    onClick={() => setShowFollowersModal(true)}
+                    className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
+                  >
                     <span className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors duration-200">
                       {profile.stats.followers}
                     </span>
@@ -724,20 +849,35 @@ export default function UserProfile() {
                   </div>
                 </div>
                 <div className="flex gap-3">
-                  <button
-                    onClick={() => setShowSavedPosts(true)}
-                    className="px-4 py-2 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-xl hover:bg-blue-200 dark:hover:bg-blue-900/30 transition-all duration-200 font-medium flex items-center gap-2 border border-blue-200 dark:border-blue-800"
-                  >
-                    <Bookmark size={18} />
-                    Saved
-                  </button>
-                  <button
-                    onClick={() => setIsPostModalOpen(true)}
-                    className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
-                  >
-                    <Plus size={18} />
-                    Post
-                  </button>
+                  {isViewingOtherUser ? (
+                    // Show follow button for other users
+                    <FollowButton
+                      targetUserId={viewingUserId || ''}
+                      targetUserName={profile.name}
+                      showCounts={false}
+                      onFollowChange={(isFollowing, followerCount) => {
+                        setFollowerCount(followerCount)
+                      }}
+                    />
+                  ) : (
+                    // Show saved posts and create post buttons for current user
+                    <>
+                      <button
+                        onClick={() => setShowSavedPosts(true)}
+                        className="px-4 py-2 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-xl hover:bg-blue-200 dark:hover:bg-blue-900/30 transition-all duration-200 font-medium flex items-center gap-2 border border-blue-200 dark:border-blue-800"
+                      >
+                        <Bookmark size={18} />
+                        Saved
+                      </button>
+                      <button
+                        onClick={() => setIsPostModalOpen(true)}
+                        className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
+                      >
+                        <Plus size={18} />
+                        Post
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -749,7 +889,8 @@ export default function UserProfile() {
         <div className="flex border-b border-border-light/50 dark:border-border-dark/50 bg-background-light/50 dark:bg-background-dark/50">
           {[
             { id: 'posts', label: 'Posts', count: profile.stats.posts },
-            { id: 'applications', label: 'Applications', count: userApplications.length },
+            // Only show applications tab for current user
+            ...(isViewingOtherUser ? [] : [{ id: 'applications', label: 'Applications', count: userApplications.length }]),
             { id: 'portfolio', label: 'Portfolio', count: null },
           ].map((tab) => (
             <button
@@ -834,6 +975,24 @@ export default function UserProfile() {
             alert('Failed to create post. Please try again.')
           }
         }}
+      />
+
+      {/* Followers Modal */}
+      <FollowersModal
+        isOpen={showFollowersModal}
+        onClose={() => setShowFollowersModal(false)}
+        userId={user?._id || ''}
+        userName={user?.name || ''}
+        type="followers"
+      />
+
+      {/* Following Modal */}
+      <FollowersModal
+        isOpen={showFollowingModal}
+        onClose={() => setShowFollowingModal(false)}
+        userId={user?._id || ''}
+        userName={user?.name || ''}
+        type="following"
       />
     </div>
   )

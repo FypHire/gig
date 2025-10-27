@@ -144,37 +144,6 @@ export const jobApi = {
   }
 }
 
-// Posts API functions
-export const postsApi = {
-  async getPosts(params?: {
-    search?: string
-    type?: string
-    postType?: string
-    postedBy?: string
-    limit?: number
-    page?: number
-  }) {
-    const searchParams = new URLSearchParams()
-    if (params?.search) searchParams.set('search', params.search)
-    if (params?.type) searchParams.set('type', params.type)
-    if (params?.postType) searchParams.set('postType', params.postType)
-    if (params?.postedBy) searchParams.set('postedBy', params.postedBy)
-    if (params?.limit) searchParams.set('limit', params.limit.toString())
-    if (params?.page) searchParams.set('page', params.page.toString())
-    
-    const response = await fetch(`${API_BASE_URL}/api/posts?${searchParams}`)
-    return handleResponse<{ posts: any[]; pagination: any }>(response)
-  },
-
-  async createPost(postData: any) {
-    const response = await fetch(`${API_BASE_URL}/api/posts`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(postData)
-    })
-    return handleResponse<{ message: string; post: any }>(response)
-  }
-}
 
 // Professional verification API functions
 export const professionalApi = {
@@ -248,5 +217,186 @@ export const applicationApi = {
   async getUserApplications(userId: string) {
     const response = await fetch(`${API_BASE_URL}/api/users/${userId}/applications`)
     return handleResponse<{ success: boolean; applications: any[]; count: number }>(response)
+  }
+}
+
+// Posts API functions
+export const postsApi = {
+  async getPosts(params?: {
+    search?: string
+    type?: string
+    postType?: string
+    postedBy?: string
+    limit?: number
+    page?: number
+  }) {
+    const searchParams = new URLSearchParams()
+    if (params?.search) searchParams.set('search', params.search)
+    if (params?.type) searchParams.set('type', params.type)
+    if (params?.postType) searchParams.set('postType', params.postType)
+    if (params?.postedBy) searchParams.set('postedBy', params.postedBy)
+    if (params?.limit) searchParams.set('limit', params.limit.toString())
+    if (params?.page) searchParams.set('page', params.page.toString())
+    
+    const response = await fetch(`${API_BASE_URL}/api/posts?${searchParams}`)
+    return handleResponse<{ posts: any[]; pagination: any }>(response)
+  },
+
+  async createPost(postData: {
+    postedBy: string
+    content: string
+    images?: string[]
+    hashtags?: string[]
+    type?: 'social' | 'job'
+    postType?: 'post' | 'job' | 'gig'
+    commentsEnabled?: boolean
+  }) {
+    const response = await fetch(`${API_BASE_URL}/api/posts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(postData)
+    })
+    return handleResponse<{ message: string; post: any }>(response)
+  },
+
+  // Comments API
+  async getPostComments(postId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/posts/${postId}/comments`)
+    return handleResponse<{ success: boolean; comments: any[]; count: number }>(response)
+  },
+
+  async addComment(postId: string, userId: string, content: string) {
+    const response = await fetch(`${API_BASE_URL}/api/posts/${postId}/comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, content })
+    })
+    return handleResponse<{ success: boolean; message: string; comment: any }>(response)
+  },
+
+  async updateComment(postId: string, commentId: string, userId: string, content: string) {
+    const response = await fetch(`${API_BASE_URL}/api/posts/${postId}/comments/${commentId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, content })
+    })
+    return handleResponse<{ success: boolean; message: string; comment: any }>(response)
+  },
+
+  async deleteComment(postId: string, commentId: string, userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/posts/${postId}/comments/${commentId}?userId=${userId}`, {
+      method: 'DELETE'
+    })
+    return handleResponse<{ success: boolean; message: string }>(response)
+  },
+
+  // Likes API
+  async toggleLike(postId: string, userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/posts/${postId}/like`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId })
+    })
+    return handleResponse<{ success: boolean; message: string; isLiked: boolean; likeCount: number; likes: any[] }>(response)
+  },
+
+  async getLikeStatus(postId: string, userId?: string) {
+    const url = userId 
+      ? `${API_BASE_URL}/api/posts/${postId}/like?userId=${userId}`
+      : `${API_BASE_URL}/api/posts/${postId}/like`
+    
+    const response = await fetch(url)
+    return handleResponse<{ success: boolean; isLiked: boolean; likeCount: number; likes: any[] }>(response)
+  }
+}
+
+// Follow/Connect API functions
+export const followApi = {
+  async followUser(targetUserId: string, userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/users/${targetUserId}/follow`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId })
+    })
+    return handleResponse<{ success: boolean; message: string; isFollowing: boolean; followerCount: number; followingCount: number }>(response)
+  },
+
+  async getFollowStatus(targetUserId: string, userId?: string) {
+    const url = userId 
+      ? `${API_BASE_URL}/api/users/${targetUserId}/follow?userId=${userId}`
+      : `${API_BASE_URL}/api/users/${targetUserId}/follow`
+    
+    const response = await fetch(url)
+    return handleResponse<{ success: boolean; isFollowing: boolean; followerCount: number; followingCount: number }>(response)
+  },
+
+  async getFollowers(userId: string, params?: { limit?: number; page?: number }) {
+    const searchParams = new URLSearchParams()
+    if (params?.limit) searchParams.set('limit', params.limit.toString())
+    if (params?.page) searchParams.set('page', params.page.toString())
+    
+    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/followers?${searchParams}`)
+    return handleResponse<{ success: boolean; followers: any[]; pagination: any }>(response)
+  },
+
+  async getFollowing(userId: string, params?: { limit?: number; page?: number }) {
+    const searchParams = new URLSearchParams()
+    if (params?.limit) searchParams.set('limit', params.limit.toString())
+    if (params?.page) searchParams.set('page', params.page.toString())
+    
+    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/following?${searchParams}`)
+    return handleResponse<{ success: boolean; following: any[]; pagination: any }>(response)
+  }
+}
+
+// Public Profile API functions
+export const publicProfileApi = {
+  async getPublicProfile(userId: string, params?: { limit?: number; page?: number }) {
+    const searchParams = new URLSearchParams()
+    if (params?.limit) searchParams.set('limit', params.limit.toString())
+    if (params?.page) searchParams.set('page', params.page.toString())
+    
+    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/public?${searchParams}`)
+    return handleResponse<{ success: boolean; user: any; posts: any[]; pagination: any }>(response)
+  }
+}
+
+// Profile API functions
+export const profileApi = {
+  async updateProfile(userId: string, profileData: {
+    profilePicture?: string
+    bannerImage?: string
+    name?: string
+    bio?: string
+    location?: string
+    website?: string
+  }) {
+    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(profileData)
+    })
+    return handleResponse<{ success: boolean; message: string; user: any }>(response)
+  }
+}
+
+// Saved Posts API functions
+export const savedPostsApi = {
+  async getSavedPosts(userId: string, params?: { limit?: number; page?: number }) {
+    const searchParams = new URLSearchParams()
+    if (params?.limit) searchParams.set('limit', params.limit.toString())
+    if (params?.page) searchParams.set('page', params.page.toString())
+    
+    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/saved?${searchParams}`)
+    return handleResponse<{ success: boolean; posts: any[]; pagination: any }>(response)
+  },
+
+  async toggleSavedPost(userId: string, postId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/saved`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ postId })
+    })
+    return handleResponse<{ success: boolean; message: string; isSaved: boolean; savedCount: number }>(response)
   }
 }

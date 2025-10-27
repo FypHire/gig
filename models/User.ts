@@ -24,8 +24,12 @@ export interface IUser extends Document {
   }
   createdAt: string
   profilePicture?: string
+  bannerImage?: string
+  location?: string
+  website?: string
   followers?: string[]
   following?: string[]
+  savedPosts?: string[]
 }
 
 const UserSchema = new Schema<IUser>({
@@ -73,6 +77,9 @@ const UserSchema = new Schema<IUser>({
     organizationStatus: String
   },
   profilePicture: String,
+  bannerImage: String,
+  location: String,
+  website: String,
   followers: [{
     type: Schema.Types.ObjectId,
     ref: 'User'
@@ -80,6 +87,10 @@ const UserSchema = new Schema<IUser>({
   following: [{
     type: Schema.Types.ObjectId,
     ref: 'User'
+  }],
+  savedPosts: [{
+    type: Schema.Types.ObjectId,
+    ref: 'SocialPost'
   }]
 }, {
   timestamps: true

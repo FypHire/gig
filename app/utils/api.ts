@@ -370,6 +370,11 @@ export const profileApi = {
     bio?: string
     location?: string
     website?: string
+    skills?: string[]
+    projects?: any[]
+    experience?: any[]
+    education?: any[]
+    openSourceContributions?: any[]
   }) {
     const response = await fetch(`${API_BASE_URL}/api/users/${userId}/profile`, {
       method: 'PUT',

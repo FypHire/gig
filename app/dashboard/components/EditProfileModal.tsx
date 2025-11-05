@@ -14,16 +14,34 @@ interface EditProfileModalProps {
 export default function EditProfileModal({ profile, isOpen, onClose, onSave }: EditProfileModalProps) {
   const [formData, setFormData] = useState(profile)
   const [newSkill, setNewSkill] = useState('')
+  const [newProjectSkill, setNewProjectSkill] = useState('')
+  const [newExperienceSkill, setNewExperienceSkill] = useState('')
   const [newExperience, setNewExperience] = useState({
     title: '',
+    employmentType: '',
     company: '',
-    duration: '',
-    description: ''
+    isCurrentlyWorking: false,
+    startMonth: '',
+    startYear: '',
+    endMonth: '',
+    endYear: '',
+    location: '',
+    locationType: '',
+    description: '',
+    profileHeadline: '',
+    jobSource: '',
+    skills: [] as string[],
+    media: [] as string[]
   })
   const [newEducation, setNewEducation] = useState({
-    degree: '',
     school: '',
-    year: ''
+    degree: '',
+    fieldOfStudy: '',
+    startMonth: '',
+    startYear: '',
+    endMonth: '',
+    endYear: '',
+    grade: ''
   })
   const [newContribution, setNewContribution] = useState({
     name: '',
@@ -34,9 +52,16 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
   const [newProject, setNewProject] = useState({
     name: '',
     description: '',
-    technologies: '',
-    url: '',
-    image: ''
+    skills: [] as string[],
+    media: [] as string[],
+    isCurrentlyWorking: false,
+    startMonth: '',
+    startYear: '',
+    endMonth: '',
+    endYear: '',
+    contributors: [] as string[],
+    associatedWith: '',
+    url: ''
   })
   
   if (!isOpen) return null
@@ -64,13 +89,39 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
   }
 
   const addExperience = () => {
-    if (newExperience.title && newExperience.company) {
+    if (newExperience.title && newExperience.company && newExperience.startYear) {
       setFormData({
         ...formData,
         experience: [...formData.experience, newExperience]
       })
-      setNewExperience({ title: '', company: '', duration: '', description: '' })
+      setNewExperience({ 
+        title: '', 
+        employmentType: '', 
+        company: '', 
+        isCurrentlyWorking: false,
+        startMonth: '', 
+        startYear: '', 
+        endMonth: '', 
+        endYear: '', 
+        location: '', 
+        locationType: '', 
+        description: '', 
+        profileHeadline: '', 
+        jobSource: '', 
+        skills: [], 
+        media: [] 
+      })
     }
+  }
+  
+  const addExperienceSkill = (skill: string) => {
+    if (skill.trim() && !newExperience.skills.includes(skill.trim())) {
+      setNewExperience({ ...newExperience, skills: [...newExperience.skills, skill.trim()] })
+    }
+  }
+  
+  const removeExperienceSkill = (skill: string) => {
+    setNewExperience({ ...newExperience, skills: newExperience.skills.filter(s => s !== skill) })
   }
 
   const removeExperience = (index: number) => {
@@ -81,12 +132,21 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
   }
 
   const addEducation = () => {
-    if (newEducation.degree && newEducation.school) {
+    if (newEducation.school && newEducation.startYear) {
       setFormData({
         ...formData,
         education: [...formData.education, newEducation]
       })
-      setNewEducation({ degree: '', school: '', year: '' })
+      setNewEducation({ 
+        school: '', 
+        degree: '', 
+        fieldOfStudy: '', 
+        startMonth: '', 
+        startYear: '', 
+        endMonth: '', 
+        endYear: '', 
+        grade: '' 
+      })
     }
   }
 
@@ -120,8 +180,31 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
         ...formData,
         projects: [...(formData.projects || []), newProject]
       })
-      setNewProject({ name: '', description: '', technologies: '', url: '', image: '' })
+      setNewProject({ 
+        name: '', 
+        description: '', 
+        skills: [], 
+        media: [], 
+        isCurrentlyWorking: false,
+        startMonth: '', 
+        startYear: '', 
+        endMonth: '', 
+        endYear: '', 
+        contributors: [], 
+        associatedWith: '', 
+        url: '' 
+      })
     }
+  }
+  
+  const addProjectSkill = (skill: string) => {
+    if (skill.trim() && !newProject.skills.includes(skill.trim())) {
+      setNewProject({ ...newProject, skills: [...newProject.skills, skill.trim()] })
+    }
+  }
+  
+  const removeProjectSkill = (skill: string) => {
+    setNewProject({ ...newProject, skills: newProject.skills.filter(s => s !== skill) })
   }
 
   const removeProject = (index: number) => {
@@ -168,7 +251,7 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
               </div>
             </div>
             
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 min-h-[500px]">
               {/* Profile Picture Upload */}
               <div className="space-y-4">
                 <div className="text-center">
@@ -332,16 +415,19 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
           </div>
 
           {/* Experience */}
-          <div>
-            <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-4">Experience</h3>
-            <div className="space-y-4 mb-4">
+          <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl p-6 border border-border-light/20 dark:border-border-dark/20">
+            <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-6">Experience</h3>
+            <div className="space-y-4 mb-6">
               {formData.experience.map((exp: any, index: number) => (
                 <div key={index} className="p-4 bg-background-light dark:bg-background-dark rounded-lg border border-border-light dark:border-border-dark">
                   <div className="flex justify-between items-start">
                     <div>
                       <h4 className="font-semibold text-text_primary-light dark:text-text_primary-dark">{exp.title}</h4>
-                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">{exp.company} • {exp.duration}</p>
-                      <p className="text-sm text-text_primary-light dark:text-text_primary-dark mt-1">{exp.description}</p>
+                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">{exp.company} • {exp.employmentType}</p>
+                      <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">
+                        {exp.startMonth && exp.startYear && `${exp.startMonth} ${exp.startYear}`} - {exp.isCurrentlyWorking ? 'Present' : (exp.endMonth && exp.endYear ? `${exp.endMonth} ${exp.endYear}` : '')}
+                      </p>
+                      {exp.description && <p className="text-sm text-text_primary-light dark:text-text_primary-dark mt-1">{exp.description}</p>}
                     </div>
                     <button
                       onClick={() => removeExperience(index)}
@@ -353,54 +439,265 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Title <span className="text-red-500">*</span>
+                </label>
               <input
                 type="text"
                 value={newExperience.title}
                 onChange={(e) => setNewExperience({ ...newExperience, title: e.target.value })}
-                placeholder="Job title"
-                className="px-3 py-2 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
-              />
+                  placeholder="Ex: Retail Sales Manager"
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Employment type
+                </label>
+                <select
+                  value={newExperience.employmentType}
+                  onChange={(e) => setNewExperience({ ...newExperience, employmentType: e.target.value })}
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                >
+                  <option value="">Please select</option>
+                  <option value="Full-time">Full-time</option>
+                  <option value="Part-time">Part-time</option>
+                  <option value="Contract">Contract</option>
+                  <option value="Internship">Internship</option>
+                  <option value="Freelance">Freelance</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Company or organization <span className="text-red-500">*</span>
+                </label>
               <input
                 type="text"
                 value={newExperience.company}
                 onChange={(e) => setNewExperience({ ...newExperience, company: e.target.value })}
-                placeholder="Company"
-                className="px-3 py-2 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
-              />
+                  placeholder="Ex: Microsoft"
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="currentlyWorking"
+                  checked={newExperience.isCurrentlyWorking}
+                  onChange={(e) => setNewExperience({ ...newExperience, isCurrentlyWorking: e.target.checked, endMonth: '', endYear: '' })}
+                  className="w-4 h-4 rounded border-border-light dark:border-border-dark focus:ring-2 focus:ring-primary"
+                />
+                <label htmlFor="currentlyWorking" className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">
+                  I am currently working in this role
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                    Start date <span className="text-red-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={newExperience.startMonth}
+                      onChange={(e) => setNewExperience({ ...newExperience, startMonth: e.target.value })}
+                      className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                    >
+                      <option value="">Month</option>
+                      {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(month => (
+                        <option key={month} value={month}>{month}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={newExperience.startYear}
+                      onChange={(e) => setNewExperience({ ...newExperience, startYear: e.target.value })}
+                      className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                    >
+                      <option value="">Year</option>
+                      {Array.from({ length: 50 }, (_, i) => new Date().getFullYear() - i).map(year => (
+                        <option key={year} value={year.toString()}>{year}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                    End date <span className="text-red-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={newExperience.endMonth}
+                      onChange={(e) => setNewExperience({ ...newExperience, endMonth: e.target.value })}
+                      disabled={newExperience.isCurrentlyWorking}
+                      className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <option value="">Month</option>
+                      {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(month => (
+                        <option key={month} value={month}>{month}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={newExperience.endYear}
+                      onChange={(e) => setNewExperience({ ...newExperience, endYear: e.target.value })}
+                      disabled={newExperience.isCurrentlyWorking}
+                      className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <option value="">Year</option>
+                      {Array.from({ length: 50 }, (_, i) => new Date().getFullYear() - i).map(year => (
+                        <option key={year} value={year.toString()}>{year}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Location
+                </label>
               <input
                 type="text"
-                value={newExperience.duration}
-                onChange={(e) => setNewExperience({ ...newExperience, duration: e.target.value })}
-                placeholder="Duration (e.g., 2022 - Present)"
-                className="px-3 py-2 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
-              />
-              <button
-                onClick={addExperience}
-                className="px-4 py-2 bg-accent text-black rounded-lg hover:bg-accent/90 transition-colors font-medium"
-              >
-                Add Experience
-              </button>
+                  value={newExperience.location}
+                  onChange={(e) => setNewExperience({ ...newExperience, location: e.target.value })}
+                  placeholder="Ex: London, United Kingdom"
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Location type
+                </label>
+                <select
+                  value={newExperience.locationType}
+                  onChange={(e) => setNewExperience({ ...newExperience, locationType: e.target.value })}
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                >
+                  <option value="">Please select</option>
+                  <option value="Remote">Remote</option>
+                  <option value="Hybrid">Hybrid</option>
+                  <option value="On-site">On-site</option>
+                </select>
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">Pick a location type (ex: remote)</p>
             </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Description
+                </label>
             <textarea
               value={newExperience.description}
               onChange={(e) => setNewExperience({ ...newExperience, description: e.target.value })}
-              placeholder="Description"
-              rows={2}
-              className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark resize-none"
-            />
+                  placeholder="List your major duties and successes, highlighting specific projects"
+                  rows={6}
+                  maxLength={2000}
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark resize-y placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                />
+                <div className="text-right text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">
+                  {newExperience.description.length}/2,000
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Profile headline
+                </label>
+                <input
+                  type="text"
+                  value={newExperience.profileHeadline}
+                  onChange={(e) => setNewExperience({ ...newExperience, profileHeadline: e.target.value })}
+                  placeholder="Profile headline"
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                />
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">Appears below your name at the top of the profile</p>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Where did you find this job?
+                </label>
+                <select
+                  value={newExperience.jobSource}
+                  onChange={(e) => setNewExperience({ ...newExperience, jobSource: e.target.value })}
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                >
+                  <option value="">Please select</option>
+                  <option value="LinkedIn">LinkedIn</option>
+                  <option value="Company Website">Company Website</option>
+                  <option value="Job Board">Job Board</option>
+                  <option value="Referral">Referral</option>
+                  <option value="Other">Other</option>
+                </select>
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">This information will be used to improve LinkedIn's job search experience.</p>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Skills
+                </label>
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">We recommend adding your top 5 used in this role. They'll also appear in your Skills section.</p>
+                <div className="flex gap-2 mb-3">
+                  <input
+                    type="text"
+                    value={newExperienceSkill}
+                    onChange={(e) => setNewExperienceSkill(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addExperienceSkill(newExperienceSkill), setNewExperienceSkill(''))}
+                    placeholder="Add a skill"
+                    className="flex-1 px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => { addExperienceSkill(newExperienceSkill); setNewExperienceSkill('') }}
+                    className="px-4 py-3 border border-primary text-primary rounded-xl hover:bg-primary/10 transition-all duration-200 font-medium flex items-center gap-2"
+                  >
+                    <Plus size={16} />
+                    Add skill
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {newExperience.skills.map((skill, idx) => (
+                    <span key={idx} className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-medium flex items-center gap-2">
+                      {skill}
+                      <button onClick={() => removeExperienceSkill(skill)} className="hover:text-primary/70">
+                        <X size={14} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Media
+                </label>
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">
+                  Add media like images, documents, sites or presentations. <a href="#" className="text-primary hover:underline">Learn more about media file types supported</a>
+                </p>
+                <button
+                  type="button"
+                  className="px-4 py-3 border border-primary text-primary rounded-xl hover:bg-primary/10 transition-all duration-200 font-medium flex items-center gap-2"
+                >
+                  <Plus size={16} />
+                  Add media
+                </button>
+              </div>
+            </div>
+            <button
+              onClick={addExperience}
+              className="mt-4 px-6 py-3 bg-gradient-to-r from-accent to-accent/90 text-black rounded-xl hover:from-accent/90 hover:to-accent transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105"
+            >
+              Add Experience
+            </button>
           </div>
 
           {/* Education */}
-          <div>
-            <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-4">Education</h3>
-            <div className="space-y-4 mb-4">
+          <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl p-6 border border-border-light/20 dark:border-border-dark/20">
+            <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-6">Education</h3>
+            <div className="space-y-4 mb-6">
               {formData.education.map((edu: any, index: number) => (
                 <div key={index} className="p-4 bg-background-light dark:bg-background-dark rounded-lg border border-border-light dark:border-border-dark">
                   <div className="flex justify-between items-start">
                     <div>
-                      <h4 className="font-semibold text-text_primary-light dark:text-text_primary-dark">{edu.degree}</h4>
-                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">{edu.school} • {edu.year}</p>
+                      <h4 className="font-semibold text-text_primary-light dark:text-text_primary-dark">{edu.degree || 'Degree'}</h4>
+                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">{edu.school} • {edu.fieldOfStudy}</p>
+                      <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">
+                        {edu.startMonth && edu.startYear && `${edu.startMonth} ${edu.startYear}`} - {edu.endMonth && edu.endYear ? `${edu.endMonth} ${edu.endYear}` : 'Present'}
+                        {edu.grade && ` • Grade: ${edu.grade}`}
+                      </p>
                     </div>
                     <button
                       onClick={() => removeEducation(index)}
@@ -412,32 +709,115 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  School <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={newEducation.school}
+                  onChange={(e) => setNewEducation({ ...newEducation, school: e.target.value })}
+                  placeholder="Ex: Boston University"
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Degree
+                </label>
               <input
                 type="text"
                 value={newEducation.degree}
                 onChange={(e) => setNewEducation({ ...newEducation, degree: e.target.value })}
-                placeholder="Degree"
-                className="px-3 py-2 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
+                  placeholder="Ex: Bachelor's"
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
               />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Field of study
+                </label>
               <input
                 type="text"
-                value={newEducation.school}
-                onChange={(e) => setNewEducation({ ...newEducation, school: e.target.value })}
-                placeholder="School"
-                className="px-3 py-2 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
-              />
+                  value={newEducation.fieldOfStudy}
+                  onChange={(e) => setNewEducation({ ...newEducation, fieldOfStudy: e.target.value })}
+                  placeholder="Ex: Business"
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                    Start date
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={newEducation.startMonth}
+                      onChange={(e) => setNewEducation({ ...newEducation, startMonth: e.target.value })}
+                      className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                    >
+                      <option value="">Month</option>
+                      {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(month => (
+                        <option key={month} value={month}>{month}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={newEducation.startYear}
+                      onChange={(e) => setNewEducation({ ...newEducation, startYear: e.target.value })}
+                      className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                    >
+                      <option value="">Year</option>
+                      {Array.from({ length: 50 }, (_, i) => new Date().getFullYear() - i).map(year => (
+                        <option key={year} value={year.toString()}>{year}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                    End date (or expected)
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={newEducation.endMonth}
+                      onChange={(e) => setNewEducation({ ...newEducation, endMonth: e.target.value })}
+                      className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                    >
+                      <option value="">Month</option>
+                      {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(month => (
+                        <option key={month} value={month}>{month}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={newEducation.endYear}
+                      onChange={(e) => setNewEducation({ ...newEducation, endYear: e.target.value })}
+                      className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                    >
+                      <option value="">Year</option>
+                      {Array.from({ length: 50 }, (_, i) => new Date().getFullYear() - i).map(year => (
+                        <option key={year} value={year.toString()}>{year}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Grade
+                </label>
               <input
                 type="text"
-                value={newEducation.year}
-                onChange={(e) => setNewEducation({ ...newEducation, year: e.target.value })}
-                placeholder="Year"
-                className="px-3 py-2 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
-              />
+                  value={newEducation.grade}
+                  onChange={(e) => setNewEducation({ ...newEducation, grade: e.target.value })}
+                  placeholder="Grade"
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                />
+              </div>
             </div>
             <button
               onClick={addEducation}
-              className="mt-3 px-4 py-2 bg-accent text-black rounded-lg hover:bg-accent/90 transition-colors font-medium"
+              className="mt-4 px-6 py-3 bg-gradient-to-r from-accent to-accent/90 text-black rounded-xl hover:from-accent/90 hover:to-accent transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105"
             >
               Add Education
             </button>
@@ -487,12 +867,14 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 placeholder="Stars"
                 className="px-3 py-2 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-text_primary-light dark:text-text_primary-dark"
               />
-              <button
-                onClick={addContribution}
-                className="px-4 py-2 bg-accent text-black rounded-lg hover:bg-accent/90 transition-colors font-medium"
-              >
-                Add Contribution
-              </button>
+              <div className="flex justify-end">
+                <button
+                  onClick={addContribution}
+                  className="px-4 py-2 bg-accent text-black rounded-lg hover:bg-accent/90 transition-colors font-medium"
+                >
+                  Add Contribution
+                </button>
+              </div>
             </div>
             <textarea
               value={newContribution.description}
@@ -515,10 +897,12 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                     <div className="flex-1">
                       <h4 className="font-semibold text-text_primary-light dark:text-text_primary-dark text-lg mb-1">{project.name}</h4>
                       <p className="text-sm text-text_primary-light dark:text-text_primary-dark mb-2">{project.description}</p>
-                      {project.technologies && (
-                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">
-                          <span className="font-medium">Technologies:</span> {project.technologies}
-                        </p>
+                      {project.skills && project.skills.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mb-2">
+                          {project.skills.map((skill: string, idx: number) => (
+                            <span key={idx} className="px-2 py-1 bg-primary/20 text-primary rounded-full text-xs font-medium">{skill}</span>
+                          ))}
+                        </div>
                       )}
                       {project.url && (
                         <a 
@@ -541,43 +925,199 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Project name <span className="text-red-500">*</span>
+                </label>
               <input
                 type="text"
                 value={newProject.name}
                 onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
                 placeholder="Project name"
-                className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
-              />
-              <input
-                type="url"
-                value={newProject.url}
-                onChange={(e) => setNewProject({ ...newProject, url: e.target.value })}
-                placeholder="Project URL (optional)"
-                className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
-              />
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Description
+                </label>
+                <textarea
+                  value={newProject.description}
+                  onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
+                  placeholder="Describe your project"
+                  rows={6}
+                  maxLength={2000}
+                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark resize-y placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                />
+                <div className="text-right text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">
+                  {newProject.description.length}/2,000
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Skills
+                </label>
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">We recommend adding your top 5 used in this project. They'll also appear in your Skills section.</p>
+                <div className="flex gap-2 mb-3">
               <input
                 type="text"
-                value={newProject.technologies}
-                onChange={(e) => setNewProject({ ...newProject, technologies: e.target.value })}
-                placeholder="Technologies used (e.g., React, Node.js, MongoDB)"
-                className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                    value={newProjectSkill}
+                    onChange={(e) => setNewProjectSkill(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addProjectSkill(newProjectSkill), setNewProjectSkill(''))}
+                    placeholder="Add a skill"
+                    className="flex-1 px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
               />
               <button
-                onClick={addProject}
-                className="px-6 py-3 bg-gradient-to-r from-accent to-accent/90 text-black rounded-xl hover:from-accent/90 hover:to-accent transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 flex items-center justify-center gap-2"
+                    type="button"
+                    onClick={() => { addProjectSkill(newProjectSkill); setNewProjectSkill('') }}
+                    className="px-4 py-3 border border-primary text-primary rounded-xl hover:bg-primary/10 transition-all duration-200 font-medium flex items-center gap-2"
               >
                 <Plus size={16} />
-                Add Project
+                    Add skill
               </button>
             </div>
-            <textarea
-              value={newProject.description}
-              onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
-              placeholder="Describe your project, what it does, and what you learned..."
-              rows={3}
-              className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark resize-none placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
-            />
+                <div className="flex flex-wrap gap-2">
+                  {newProject.skills.map((skill, idx) => (
+                    <span key={idx} className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-medium flex items-center gap-2">
+                      {skill}
+                      <button onClick={() => removeProjectSkill(skill)} className="hover:text-primary/70">
+                        <X size={14} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Media
+                </label>
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">
+                  Add media like images, documents, sites or presentations. <a href="#" className="text-primary hover:underline">Learn more about media file types supported</a>
+                </p>
+                <button
+                  type="button"
+                  className="px-4 py-3 border border-primary text-primary rounded-xl hover:bg-primary/10 transition-all duration-200 font-medium flex items-center gap-2"
+                >
+                  <Plus size={16} />
+                  Add media
+                </button>
+              </div>
+              <div className="border-t border-border-light/50 dark:border-border-dark/50 pt-4 mt-4">
+                <h4 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-4">Additional details</h4>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="currentlyWorkingProject"
+                      checked={newProject.isCurrentlyWorking}
+                      onChange={(e) => setNewProject({ ...newProject, isCurrentlyWorking: e.target.checked })}
+                      className="w-4 h-4 rounded border-border-light dark:border-border-dark focus:ring-2 focus:ring-primary"
+                    />
+                    <label htmlFor="currentlyWorkingProject" className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">
+                      I am currently working on this project
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                        Start date
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <select
+                          value={newProject.startMonth}
+                          onChange={(e) => setNewProject({ ...newProject, startMonth: e.target.value })}
+                          className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                        >
+                          <option value="">Month</option>
+                          {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(month => (
+                            <option key={month} value={month}>{month}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={newProject.startYear}
+                          onChange={(e) => setNewProject({ ...newProject, startYear: e.target.value })}
+                          className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                        >
+                          <option value="">Year</option>
+                          {Array.from({ length: 50 }, (_, i) => new Date().getFullYear() - i).map(year => (
+                            <option key={year} value={year.toString()}>{year}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                        End date
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <select
+                          value={newProject.endMonth}
+                          onChange={(e) => setNewProject({ ...newProject, endMonth: e.target.value })}
+                          className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                        >
+                          <option value="">Month</option>
+                          {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(month => (
+                            <option key={month} value={month}>{month}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={newProject.endYear}
+                          onChange={(e) => setNewProject({ ...newProject, endYear: e.target.value })}
+                          className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                        >
+                          <option value="">Year</option>
+                          {Array.from({ length: 50 }, (_, i) => new Date().getFullYear() - i).map(year => (
+                            <option key={year} value={year.toString()}>{year}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                      Contributors
+                    </label>
+                    <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">Add connections who contributed to the project.</p>
+                    <button
+                      type="button"
+                      className="px-4 py-3 border border-primary text-primary rounded-xl hover:bg-primary/10 transition-all duration-200 font-medium flex items-center gap-2"
+                    >
+                      <Plus size={16} />
+                      Add contributor
+                    </button>
+                    {newProject.contributors && newProject.contributors.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {newProject.contributors.map((contributor: string, idx: number) => (
+                          <span key={idx} className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-medium">{contributor}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                      Associated with
+                    </label>
+                    <select
+                      value={newProject.associatedWith}
+                      onChange={(e) => setNewProject({ ...newProject, associatedWith: e.target.value })}
+                      className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                    >
+                      <option value="">Please select</option>
+                      <option value="School">School</option>
+                      <option value="Company">Company</option>
+                      <option value="Organization">Organization</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={addProject}
+              className="mt-4 px-6 py-3 bg-gradient-to-r from-accent to-accent/90 text-black rounded-xl hover:from-accent/90 hover:to-accent transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105"
+            >
+              Add Project
+            </button>
             {(formData.projects || []).length === 0 && (
               <div className="w-full text-center py-8 text-text_secondary-light dark:text-text_secondary-dark">
                 <p>Showcase your projects and build your portfolio</p>

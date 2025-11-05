@@ -37,6 +37,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const [isLiked, setIsLiked] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
   const [likeCount, setLikeCount] = useState(post.likes)
+  const [commentCount, setCommentCount] = useState(post.comments)
   const [showComments, setShowComments] = useState(false)
   const [showShare, setShowShare] = useState(false)
   const [comments, setComments] = useState<any[]>([])
@@ -57,11 +58,25 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
         setLikeCount(response.likeCount)
       } catch (error) {
         console.error('Failed to load like status:', error)
+        // Fallback to post data if API fails
+        setIsLiked(false)
+        setLikeCount(post.likes || 0)
       }
     }
 
-    loadLikeStatus()
-  }, [post.id, user])
+    // If no user, use post data directly
+    if (!user) {
+      setIsLiked(false)
+      setLikeCount(post.likes || 0)
+    } else {
+      loadLikeStatus()
+    }
+  }, [post.id, user, post.likes])
+
+  // Load initial comment count
+  useEffect(() => {
+    setCommentCount(post.comments || 0)
+  }, [post.comments])
 
   // Like functionality using real API
   const handleLike = async (e: React.MouseEvent) => {
@@ -131,8 +146,12 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     try {
       const response = await postsApi.getPostComments(post.id)
       setComments(response.comments)
+      setCommentCount(response.comments.length) // Update comment count with real data
     } catch (error) {
       console.error('Failed to load comments:', error)
+      // Fallback to empty array if API fails
+      setComments([])
+      setCommentCount(0)
     }
   }
 
@@ -145,6 +164,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     try {
       const response = await postsApi.addComment(post.id, user._id, newComment.trim())
       setComments([response.comment, ...comments])
+      setCommentCount(prev => prev + 1) // Increment comment count
       setNewComment('')
     } catch (error) {
       console.error('Failed to submit comment:', error)
@@ -176,6 +196,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     try {
       await postsApi.deleteComment(post.id, commentId, user._id)
       setComments(comments.filter(comment => comment._id !== commentId))
+      setCommentCount(prev => Math.max(0, prev - 1)) // Decrement comment count
     } catch (error) {
       console.error('Failed to delete comment:', error)
     }
@@ -409,7 +430,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                 ) : (
                   <MessageCircle size={16} />
                 )}
-                <span className="text-xs">{commentsEnabled ? post.comments : '—'}</span>
+                <span className="text-xs">{commentsEnabled ? commentCount : '—'}</span>
               </button>
 
               <button

@@ -25,21 +25,45 @@ export interface User {
 export interface Project {
   name: string
   description: string
-  technologies: string
-  url: string
+  skills?: string[]
+  media?: string[]
+  isCurrentlyWorking?: boolean
+  startMonth?: string
+  startYear?: string
+  endMonth?: string
+  endYear?: string
+  contributors?: string[]
+  associatedWith?: string
+  url?: string
 }
 
 export interface Experience {
   title: string
+  employmentType: string
   company: string
-  duration: string
+  isCurrentlyWorking: boolean
+  startMonth: string
+  startYear: string
+  endMonth?: string
+  endYear?: string
+  location?: string
+  locationType?: string
   description: string
+  profileHeadline?: string
+  jobSource?: string
+  skills?: string[]
+  media?: string[]
 }
 
 export interface Education {
-  degree: string
   school: string
-  year: string
+  degree: string
+  fieldOfStudy: string
+  startMonth: string
+  startYear: string
+  endMonth: string
+  endYear: string
+  grade?: string
 }
 
 export interface OpenSourceContribution {

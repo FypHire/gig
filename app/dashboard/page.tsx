@@ -21,6 +21,7 @@ import ProfessionalVerificationPage from './components/ProfessionalVerificationP
 import AdminPanel from './components/AdminPanel'
 import JobDetailsPage from './components/JobDetailsPage'
 import NewsJobs from './components/NewsJobs'
+import OnboardingFlow from './components/OnboardingFlow'
 import ProfilePopup from './components/ProfilePopup'
 
 function DashboardContent() {
@@ -41,11 +42,39 @@ function DashboardContent() {
   const [selectedJob, setSelectedJob] = useState<any>(null)
   const [viewingUserId, setViewingUserId] = useState<string | undefined>(undefined)
   const [profilePopupUserId, setProfilePopupUserId] = useState<string | null>(null)
+  const [showOnboarding, setShowOnboarding] = useState(false)
   
+  // Check if portfolio is complete (onboarding check)
+  const isPortfolioComplete = (user: any) => {
+    if (!user) return false
+    // Check if user has filled at least basic portfolio fields
+    const hasSkills = user.skills && user.skills.length > 0
+    const hasEducation = user.education && user.education.length > 0
+    const hasExperience = user.experience && user.experience.length > 0
+    const hasProjects = user.projects && user.projects.length > 0
+    
+    // Portfolio is complete if user has at least one of: skills, education, experience, or projects
+    return hasSkills || hasEducation || hasExperience || hasProjects
+  }
+
   // Initialize active tab from URL parameters or localStorage
   useEffect(() => {
     // Wait for user loading to complete before setting tab
-    if (userLoading) return
+    if (userLoading || !user) return
+    
+    // Check if portfolio is incomplete and show onboarding
+    if (!isPortfolioComplete(user)) {
+      const onboardingCompleted = localStorage.getItem('onboardingCompleted')
+      if (!onboardingCompleted) {
+        // First time user - show onboarding flow
+        setShowOnboarding(true)
+        return
+      }
+    } else {
+      // Mark onboarding as completed once portfolio is complete
+      localStorage.setItem('onboardingCompleted', 'true')
+      setShowOnboarding(false)
+    }
     
     const tabFromUrl = searchParams.get('tab')
     if (tabFromUrl) {
@@ -69,7 +98,7 @@ function DashboardContent() {
         window.history.replaceState({}, '', url.toString())
       }
     }
-  }, [searchParams, userLoading])
+  }, [searchParams, userLoading, user])
 
   // Update URL when active tab changes
   const handleTabChange = (tab: string) => {
@@ -213,8 +242,22 @@ function DashboardContent() {
     }
   }
 
+  const handleOnboardingComplete = () => {
+    setShowOnboarding(false)
+    localStorage.setItem('onboardingCompleted', 'true')
+    setActiveTab('feed')
+    localStorage.setItem('lastActiveTab', 'feed')
+    const url = new URL(window.location.href)
+    url.searchParams.set('tab', 'feed')
+    window.history.replaceState({}, '', url.toString())
+  }
+
   const renderContent = () => {
     // Remove global login check - let individual components handle their own login requirements
+
+    if (showOnboarding) {
+      return <OnboardingFlow onComplete={handleOnboardingComplete} />
+    }
 
     if (showVerificationPage) {
       return (

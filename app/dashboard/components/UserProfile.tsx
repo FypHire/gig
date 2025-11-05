@@ -44,7 +44,7 @@ interface UserProfileProps {
 }
 
 export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUser, onOpenProfilePopup }: UserProfileProps) {
-  const { user: currentUser } = useUser()
+  const { user: currentUser, refreshUser } = useUser()
   const [viewingUser, setViewingUser] = useState<any>(null)
   const [isViewingOtherUser, setIsViewingOtherUser] = useState(false)
   const [activeTab, setActiveTab] = useState('posts')
@@ -59,6 +59,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
   const [followingCount, setFollowingCount] = useState(0)
   const [showFollowersModal, setShowFollowersModal] = useState(false)
   const [showFollowingModal, setShowFollowingModal] = useState(false)
+  const [refreshTrigger, setRefreshTrigger] = useState(0)
 
   // Load user data on component mount
   useEffect(() => {
@@ -160,7 +161,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
     }
 
     loadUserData()
-  }, [currentUser, viewingUserId])
+  }, [currentUser, viewingUserId, refreshTrigger])
 
   // Determine which user to display
   const displayUser = isViewingOtherUser ? viewingUser : currentUser
@@ -281,11 +282,31 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
         name: updatedProfile.name,
         bio: updatedProfile.bio,
         location: updatedProfile.location,
-        website: updatedProfile.website
+        website: updatedProfile.website,
+        skills: updatedProfile.skills || [],
+        projects: updatedProfile.projects || [],
+        experience: updatedProfile.experience || [],
+        education: updatedProfile.education || [],
+        openSourceContributions: updatedProfile.openSourceContributions || []
       })
 
       console.log('Profile updated successfully:', response)
-      // The user context will be updated automatically
+      // Refresh user data to show updated profile
+      await refreshUser()
+      
+      // Trigger a reload of user data in this component
+      setRefreshTrigger(prev => prev + 1)
+      
+      setIsEditModalOpen(false)
+      
+      // Check if portfolio is now complete and mark onboarding as completed
+      const portfolioComplete = (updatedProfile.skills && updatedProfile.skills.length > 0) || 
+                                (updatedProfile.education && updatedProfile.education.length > 0) || 
+                                (updatedProfile.experience && updatedProfile.experience.length > 0) || 
+                                (updatedProfile.projects && updatedProfile.projects.length > 0)
+      if (portfolioComplete) {
+        localStorage.setItem('onboardingCompleted', 'true')
+      }
     } catch (error) {
       console.error('Error updating profile:', error)
       alert('Failed to update profile. Please try again.')
@@ -516,8 +537,37 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
           </div>
         )
       case 'portfolio':
+        const isOwnProfile = !isViewingOtherUser
+        const portfolioComplete = (profile.skills && profile.skills.length > 0) || 
+                                  (profile.education && profile.education.length > 0) || 
+                                  (profile.experience && profile.experience.length > 0) || 
+                                  (profile.projects && profile.projects.length > 0)
+        
         return (
           <div className="p-4 space-y-6">
+            {isOwnProfile && !portfolioComplete && (
+              <div className="bg-gradient-to-r from-primary/20 to-accent/20 dark:from-primary/10 dark:to-accent/10 rounded-xl p-6 border border-primary/30 dark:border-primary/20 mb-6">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0">
+                    <span className="text-2xl">📝</span>
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
+                      Complete Your Portfolio
+                    </h3>
+                    <p className="text-text_secondary-light dark:text-text_secondary-dark mb-4">
+                      Add your skills, education, experience, or projects to get started. Your portfolio helps others discover your expertise!
+                    </p>
+                    <button
+                      onClick={() => setIsEditModalOpen(true)}
+                      className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105"
+                    >
+                      Edit Profile
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
             {/* Skills */}
             <div>
               <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark mb-4">Skills & Expertise</h3>
@@ -545,22 +595,68 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
               <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark mb-4">Projects</h3>
               <div className="space-y-4">
                 {(profile.projects || []).map((project: any, index: number) => (
-                  <div key={index} className="p-4 bg-background-light dark:bg-background-dark rounded-xl border border-border-light/50 dark:border-border-dark/50 hover:shadow-lg transition-all duration-200 group">
-                    <div className="space-y-2">
-                      <h4 className="font-semibold text-text_primary-light dark:text-text_primary-dark text-lg">{project.name}</h4>
-                      <p className="text-sm text-text_primary-light dark:text-text_primary-dark">{project.description}</p>
-                      {project.technologies && (
-                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                          <span className="font-medium">Technologies:</span> {project.technologies}
-                        </p>
+                  <div key={index} className="p-6 bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-lg transition-all duration-300 group">
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h4 className="font-bold text-text_primary-light dark:text-text_primary-dark text-xl mb-1">{project.name}</h4>
+                          {project.description && (
+                            <p className="text-sm text-text_primary-light dark:text-text_primary-dark mb-3">{project.description}</p>
+                          )}
+                        </div>
+                      </div>
+                      
+                      {/* Project Dates */}
+                      {(project.startMonth && project.startYear) && (
+                        <div className="flex items-center gap-2 text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                          <span>📅</span>
+                          <span>
+                            {project.startMonth} {project.startYear} - {project.isCurrentlyWorking ? 'Present' : (project.endMonth && project.endYear ? `${project.endMonth} ${project.endYear}` : 'Ongoing')}
+                          </span>
+                        </div>
                       )}
+                      
+                      {/* Project Skills */}
+                      {project.skills && project.skills.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {project.skills.map((skill: string, idx: number) => (
+                            <span key={idx} className="px-3 py-1 bg-primary/20 text-primary rounded-full text-xs font-medium">{skill}</span>
+                          ))}
+                        </div>
+                      )}
+                      
+                      {/* Associated With */}
+                      {project.associatedWith && (
+                        <div className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                          <span className="font-semibold">Associated with:</span> {project.associatedWith}
+                        </div>
+                      )}
+                      
+                      {/* Contributors */}
+                      {project.contributors && project.contributors.length > 0 && (
+                        <div className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                          <span className="font-semibold">Contributors:</span> {project.contributors.join(', ')}
+                        </div>
+                      )}
+                      
+                      {/* Project Media */}
+                      {project.media && project.media.length > 0 && (
+                        <div className="grid grid-cols-2 gap-2 mt-2">
+                          {project.media.map((mediaUrl: string, idx: number) => (
+                            <img key={idx} src={mediaUrl} alt={`${project.name} media ${idx + 1}`} className="w-full h-32 object-cover rounded-lg" />
+                          ))}
+                        </div>
+                      )}
+                      
+                      {/* Project URL */}
                       {project.url && (
                         <a
                           href={project.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary hover:text-primary/80 transition-colors text-sm font-medium"
+                          className="inline-flex items-center gap-2 text-primary hover:text-primary/80 transition-colors text-sm font-medium mt-2"
                         >
+                          <ExternalLink size={14} />
                           View Project →
                         </a>
                       )}
@@ -595,10 +691,59 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                         <h4 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">{exp.title}</h4>
                         <div className="flex items-center gap-2 mb-3">
                           <span className="text-accent font-semibold text-sm">{exp.company}</span>
-                          <span className="text-text_secondary-light dark:text-text_secondary-dark">•</span>
-                          <span className="text-text_secondary-light dark:text-text_secondary-dark text-sm">{exp.duration}</span>
+                          {exp.employmentType && (
+                            <>
+                              <span className="text-text_secondary-light dark:text-text_secondary-dark">•</span>
+                              <span className="text-text_secondary-light dark:text-text_secondary-dark text-sm">{exp.employmentType}</span>
+                            </>
+                          )}
+                          {(exp.startMonth && exp.startYear) && (
+                            <>
+                              <span className="text-text_secondary-light dark:text-text_secondary-dark">•</span>
+                              <span className="text-text_secondary-light dark:text-text_secondary-dark text-sm">
+                                {exp.startMonth} {exp.startYear} - {exp.isCurrentlyWorking ? 'Present' : (exp.endMonth && exp.endYear ? `${exp.endMonth} ${exp.endYear}` : '')}
+                              </span>
+                            </>
+                          )}
                         </div>
-                        <p className="text-text_primary-light dark:text-text_primary-dark leading-relaxed">{exp.description}</p>
+                        {exp.location && (
+                          <p className="text-text_secondary-light dark:text-text_secondary-dark text-sm mb-2">
+                            📍 {exp.location} {exp.locationType && `(${exp.locationType})`}
+                          </p>
+                        )}
+                        {exp.description && <p className="text-text_primary-light dark:text-text_primary-dark leading-relaxed mb-3">{exp.description}</p>}
+                        
+                        {/* Experience Skills */}
+                        {exp.skills && exp.skills.length > 0 && (
+                          <div className="flex flex-wrap gap-2 mt-3">
+                            {exp.skills.map((skill: string, idx: number) => (
+                              <span key={idx} className="px-2 py-1 bg-primary/20 text-primary rounded-full text-xs font-medium">{skill}</span>
+                            ))}
+                          </div>
+                        )}
+                        
+                        {/* Profile Headline */}
+                        {exp.profileHeadline && (
+                          <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mt-2 italic">
+                            "{exp.profileHeadline}"
+                          </p>
+                        )}
+                        
+                        {/* Job Source */}
+                        {exp.jobSource && (
+                          <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">
+                            Source: {exp.jobSource}
+                          </p>
+                        )}
+                        
+                        {/* Experience Media */}
+                        {exp.media && exp.media.length > 0 && (
+                          <div className="grid grid-cols-2 gap-2 mt-3">
+                            {exp.media.map((mediaUrl: string, idx: number) => (
+                              <img key={idx} src={mediaUrl} alt={`${exp.title} media ${idx + 1}`} className="w-full h-32 object-cover rounded-lg" />
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -628,12 +773,22 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                         <span className="text-accent text-lg font-bold">🎓</span>
                       </div>
                       <div className="flex-1">
-                        <h4 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">{edu.degree}</h4>
-                        <div className="flex items-center gap-2">
+                        <h4 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">{edu.degree || 'Degree'}</h4>
+                        <div className="flex items-center gap-2 mb-1">
                           <span className="text-accent font-semibold text-sm">{edu.school}</span>
-                          <span className="text-text_secondary-light dark:text-text_secondary-dark">•</span>
-                          <span className="text-text_secondary-light dark:text-text_secondary-dark text-sm">{edu.year}</span>
+                          {edu.fieldOfStudy && (
+                            <>
+                              <span className="text-text_secondary-light dark:text-text_secondary-dark">•</span>
+                              <span className="text-text_secondary-light dark:text-text_secondary-dark text-sm">{edu.fieldOfStudy}</span>
+                            </>
+                          )}
                         </div>
+                        {(edu.startMonth && edu.startYear) && (
+                          <p className="text-text_secondary-light dark:text-text_secondary-dark text-sm">
+                            {edu.startMonth} {edu.startYear} - {edu.endMonth && edu.endYear ? `${edu.endMonth} ${edu.endYear}` : 'Present'}
+                            {edu.grade && ` • Grade: ${edu.grade}`}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>

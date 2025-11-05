@@ -52,6 +52,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
           likes: post.likes?.length || 0,
           comments: post.comments?.length || 0,
           image: post.images?.[0],
+          hashtags: post.hashtags || [],
           // Job-specific fields
           title: post.title,
           company: post.company,
@@ -71,6 +72,40 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
     }
 
     loadData()
+  }, [])
+
+  // Refresh posts periodically to get real-time updates
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const postsResponse = await postsApi.getPosts({ type: 'social', limit: 10 })
+        const transformedPosts = postsResponse.posts.map((post: any) => ({
+          id: post._id,
+          author: post.postedBy?.name || 'Unknown User',
+          username: post.postedBy?.email?.split('@')[0] || 'unknown',
+          content: post.content,
+          postType: post.postType,
+          commentsEnabled: post.commentsEnabled,
+          createdAt: new Date(post.createdAt),
+          likes: post.likes?.length || 0,
+          comments: post.comments?.length || 0,
+          image: post.images?.[0],
+          hashtags: post.hashtags || [],
+          // Job-specific fields
+          title: post.title,
+          company: post.company,
+          location: post.location,
+          salary: post.salary,
+          type: post.type,
+          description: post.description
+        }))
+        setSocialPosts(transformedPosts)
+      } catch (error) {
+        console.error('Error refreshing posts:', error)
+      }
+    }, 30000) // Refresh every 30 seconds
+
+    return () => clearInterval(interval)
   }, [])
 
   // Listen for job posted events to refresh the feed
@@ -201,6 +236,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
         likes: post.likes?.length || 0,
         comments: post.comments?.length || 0,
         image: post.images?.[0],
+        hashtags: post.hashtags || [],
         // Job-specific fields
         title: post.title,
         company: post.company,

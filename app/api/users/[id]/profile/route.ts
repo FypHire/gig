@@ -20,7 +20,12 @@ export async function PUT(
       name, 
       bio, 
       location, 
-      website 
+      website,
+      skills,
+      projects,
+      experience,
+      education,
+      openSourceContributions
     } = body
     
     if (!userId) {
@@ -65,13 +70,33 @@ export async function PUT(
     if (website !== undefined) {
       updateData.website = website
     }
+    
+    if (skills !== undefined) {
+      updateData.skills = skills
+    }
+    
+    if (projects !== undefined) {
+      updateData.projects = projects
+    }
+    
+    if (experience !== undefined) {
+      updateData.experience = experience
+    }
+    
+    if (education !== undefined) {
+      updateData.education = education
+    }
+    
+    if (openSourceContributions !== undefined) {
+      updateData.openSourceContributions = openSourceContributions
+    }
 
     // Update the user
     const updatedUser = await User.findByIdAndUpdate(
       userId,
       updateData,
       { new: true, runValidators: true }
-    ).select('name email bio location website profilePicture bannerImage createdAt')
+    ).select('name email bio location website profilePicture bannerImage skills projects experience education openSourceContributions createdAt')
 
     return NextResponse.json({
       success: true,

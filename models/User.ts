@@ -30,6 +30,11 @@ export interface IUser extends Document {
   followers?: string[]
   following?: string[]
   savedPosts?: string[]
+  skills?: string[]
+  projects?: any[]
+  experience?: any[]
+  education?: any[]
+  openSourceContributions?: any[]
 }
 
 const UserSchema = new Schema<IUser>({
@@ -91,6 +96,21 @@ const UserSchema = new Schema<IUser>({
   savedPosts: [{
     type: Schema.Types.ObjectId,
     ref: 'SocialPost'
+  }],
+  skills: [{
+    type: String
+  }],
+  projects: [{
+    type: Schema.Types.Mixed
+  }],
+  experience: [{
+    type: Schema.Types.Mixed
+  }],
+  education: [{
+    type: Schema.Types.Mixed
+  }],
+  openSourceContributions: [{
+    type: Schema.Types.Mixed
   }]
 }, {
   timestamps: true

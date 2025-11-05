@@ -261,9 +261,19 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     
     try {
       setIsSaving(true)
-      await profileApi.updateProfile(user._id, formData)
+      console.log('Saving profile data:', formData)
+      
+      // Save profile data
+      const response = await profileApi.updateProfile(user._id, formData)
+      console.log('Profile update response:', response)
+      
+      // Refresh user data to get updated fields
       await refreshUser()
+      
+      // Mark onboarding as completed
       localStorage.setItem('onboardingCompleted', 'true')
+      
+      // Call onComplete callback
       onComplete()
     } catch (error) {
       console.error('Error saving profile:', error)
@@ -1064,60 +1074,64 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   )
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md overflow-y-auto p-4">
-      <div className="w-full max-w-4xl bg-surface-light dark:bg-surface-dark rounded-3xl shadow-2xl border border-border-light/20 dark:border-border-dark/20">
-        {/* Header */}
-        <div className="flex items-center justify-between p-8 border-b border-border-light/30 dark:border-border-dark/30">
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
-              {getStepTitle()}
-            </h2>
-            <div className="flex items-center gap-2 mt-2">
-              <div className="flex-1 bg-background-light dark:bg-background-dark rounded-full h-2 overflow-hidden">
-                <div 
-                  className="h-full bg-gradient-to-r from-primary to-accent transition-all duration-300"
-                  style={{ width: `${(currentStep / TOTAL_STEPS) * 100}%` }}
-                />
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md overflow-y-auto p-4 scrollbar-hide">
+      <div className="min-h-full flex items-start justify-center py-8">
+        <div className="w-full max-w-4xl bg-surface-light dark:bg-surface-dark rounded-3xl shadow-2xl border border-border-light/20 dark:border-border-dark/20 flex flex-col" style={{ maxHeight: '90vh' }}>
+          {/* Header - Always Visible */}
+          <div className="flex-shrink-0 bg-surface-light dark:bg-surface-dark rounded-t-3xl border-b border-border-light/30 dark:border-border-dark/30 p-8">
+            <div className="flex-1">
+              <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
+                {getStepTitle()}
+              </h2>
+              <div className="flex items-center gap-2 mt-2">
+                <div className="flex-1 bg-background-light dark:bg-background-dark rounded-full h-2 overflow-hidden">
+                  <div 
+                    className="h-full bg-gradient-to-r from-primary to-accent transition-all duration-300"
+                    style={{ width: `${(currentStep / TOTAL_STEPS) * 100}%` }}
+                  />
+                </div>
+                <span className="text-sm text-text_secondary-light dark:text-text_secondary-dark whitespace-nowrap">
+                  Step {currentStep} of {TOTAL_STEPS}
+                </span>
               </div>
-              <span className="text-sm text-text_secondary-light dark:text-text_secondary-dark whitespace-nowrap">
-                Step {currentStep} of {TOTAL_STEPS}
-              </span>
             </div>
           </div>
-        </div>
 
-        {/* Content */}
-        <div className="p-8">
-          {renderStep()}
-        </div>
+          {/* Content - Scrollable */}
+          <div className="flex-1 overflow-y-auto overscroll-contain p-8 scrollbar-hide" style={{ maxHeight: 'calc(90vh - 200px)' }}>
+            {renderStep()}
+          </div>
 
-        {/* Footer */}
-        <div className="flex justify-between items-center p-8 border-t border-border-light/30 dark:border-border-dark/30">
-          <button
-            onClick={handleBack}
-            disabled={currentStep === 1}
-            className="px-6 py-3 border border-border-light/50 dark:border-border-dark/50 text-text_primary-light dark:text-text_primary-dark rounded-xl hover:bg-background-light dark:hover:bg-background-dark transition-all duration-200 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            <ChevronLeft size={20} />
-            Back
-          </button>
-          <button
-            onClick={handleNext}
-            disabled={!canProceed() || isSaving}
-            className="px-8 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            {currentStep === TOTAL_STEPS ? (
-              <>
-                {isSaving ? 'Saving...' : 'Complete Setup'}
-                <Check size={20} />
-              </>
-            ) : (
-              <>
-                Next
-                <ChevronRight size={20} />
-              </>
-            )}
-          </button>
+          {/* Footer - Always Visible */}
+          <div className="flex-shrink-0 bg-surface-light dark:bg-surface-dark rounded-b-3xl border-t border-border-light/30 dark:border-border-dark/30 p-8">
+            <div className="flex justify-between items-center">
+              <button
+                onClick={handleBack}
+                disabled={currentStep === 1}
+                className="px-6 py-3 border border-border-light/50 dark:border-border-dark/50 text-text_primary-light dark:text-text_primary-dark rounded-xl hover:bg-background-light dark:hover:bg-background-dark transition-all duration-200 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                <ChevronLeft size={20} />
+                Back
+              </button>
+              <button
+                onClick={handleNext}
+                disabled={!canProceed() || isSaving}
+                className="px-8 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {currentStep === TOTAL_STEPS ? (
+                  <>
+                    {isSaving ? 'Saving...' : 'Complete Setup'}
+                    <Check size={20} />
+                  </>
+                ) : (
+                  <>
+                    Next
+                    <ChevronRight size={20} />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

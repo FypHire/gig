@@ -62,46 +62,75 @@ function DashboardContent() {
     // Wait for user loading to complete before setting tab
     if (userLoading || !user) return
     
-    // Check if portfolio is incomplete and show onboarding
-    if (!isPortfolioComplete(user)) {
-      const onboardingCompleted = localStorage.getItem('onboardingCompleted')
-      if (!onboardingCompleted) {
-        // First time user - show onboarding flow
+    // Get onboarding status from localStorage first
+    const onboardingCompleted = localStorage.getItem('onboardingCompleted')
+    
+    // If onboarding was explicitly completed (user clicked "Complete Setup"), respect that
+    if (onboardingCompleted === 'true') {
+      setShowOnboarding(false)
+    } else {
+      // Check if user is newly created (within last 5 minutes)
+      const isNewUser = user.createdAt && 
+        (new Date().getTime() - new Date(user.createdAt).getTime()) < 5 * 60 * 1000
+      
+      // Check if user has minimal profile data (default bio suggests new user)
+      const hasMinimalData = user.bio === 'Welcome to the platform!' || 
+        (!user.skills?.length && !user.education?.length && 
+         !user.experience?.length && !user.projects?.length)
+      
+      // Check if portfolio is complete
+      const portfolioComplete = isPortfolioComplete(user)
+      
+      // For new users or users with minimal data, force onboarding
+      if (isNewUser || (hasMinimalData && !portfolioComplete)) {
+        // Show onboarding for new users or users with incomplete profiles
+        setShowOnboarding(true)
+        // Don't set tab yet, onboarding will handle navigation
+        return
+      } else if (portfolioComplete) {
+        // Mark onboarding as completed once portfolio is complete
+        localStorage.setItem('onboardingCompleted', 'true')
+        setShowOnboarding(false)
+      } else {
+        // Show onboarding if portfolio is incomplete
         setShowOnboarding(true)
         return
       }
-    } else {
-      // Mark onboarding as completed once portfolio is complete
-      localStorage.setItem('onboardingCompleted', 'true')
-      setShowOnboarding(false)
     }
     
-    const tabFromUrl = searchParams.get('tab')
-    if (tabFromUrl) {
-      setActiveTab(tabFromUrl)
-    } else {
-      // Check localStorage for last visited tab
-      const lastTab = localStorage.getItem('lastActiveTab')
-      if (lastTab) {
-        setActiveTab(lastTab)
-        // Update URL to reflect the tab from localStorage
-        const url = new URL(window.location.href)
-        url.searchParams.set('tab', lastTab)
-        window.history.replaceState({}, '', url.toString())
+    // Only set tab if onboarding is not showing
+    if (!showOnboarding) {
+      const tabFromUrl = searchParams.get('tab')
+      if (tabFromUrl) {
+        setActiveTab(tabFromUrl)
       } else {
-        // Default fallback - set a default tab and save it
-        const defaultTab = 'feed' // This will be overridden by the redirect logic if needed
-        setActiveTab(defaultTab)
-        localStorage.setItem('lastActiveTab', defaultTab)
-        const url = new URL(window.location.href)
-        url.searchParams.set('tab', defaultTab)
-        window.history.replaceState({}, '', url.toString())
+        // Check localStorage for last visited tab
+        const lastTab = localStorage.getItem('lastActiveTab')
+        if (lastTab) {
+          setActiveTab(lastTab)
+          // Update URL to reflect the tab from localStorage
+          const url = new URL(window.location.href)
+          url.searchParams.set('tab', lastTab)
+          window.history.replaceState({}, '', url.toString())
+        } else {
+          // Default fallback - set a default tab and save it
+          const defaultTab = 'feed' // This will be overridden by the redirect logic if needed
+          setActiveTab(defaultTab)
+          localStorage.setItem('lastActiveTab', defaultTab)
+          const url = new URL(window.location.href)
+          url.searchParams.set('tab', defaultTab)
+          window.history.replaceState({}, '', url.toString())
+        }
       }
     }
-  }, [searchParams, userLoading, user])
+  }, [searchParams, userLoading, user, showOnboarding])
 
   // Update URL when active tab changes
   const handleTabChange = (tab: string) => {
+    // Don't allow tab changes during onboarding
+    if (showOnboarding) {
+      return
+    }
     setActiveTab(tab)
     // Clear any open job details when switching tabs
     setSelectedJob(null)

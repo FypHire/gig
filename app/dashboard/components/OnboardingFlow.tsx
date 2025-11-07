@@ -19,29 +19,29 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     // Step 1: Profile Images
     profilePicture: user?.profilePicture || '',
     bannerImage: user?.bannerImage || '',
-    
+
     // Step 2: Basic Information
     name: user?.name || '',
     bio: user?.bio || '',
     location: user?.location || '',
     website: user?.website || '',
-    
+
     // Step 3: Skills
     skills: user?.skills || [],
-    
+
     // Step 4: Experience
     experience: user?.experience || [],
-    
+
     // Step 5: Education
     education: user?.education || [],
-    
+
     // Step 6: Open Source Contributions
     openSourceContributions: user?.openSourceContributions || [],
-    
+
     // Step 7: Projects
     projects: user?.projects || []
   })
-  
+
   // Update formData when user changes
   useEffect(() => {
     if (user) {
@@ -60,7 +60,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       })
     }
   }, [user])
-  
+
   const [newSkill, setNewSkill] = useState('')
   const [newExperience, setNewExperience] = useState({
     title: '',
@@ -136,22 +136,22 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         ...formData,
         experience: [...formData.experience, newExperience]
       })
-      setNewExperience({ 
-        title: '', 
-        employmentType: '', 
-        company: '', 
+      setNewExperience({
+        title: '',
+        employmentType: '',
+        company: '',
         isCurrentlyWorking: false,
-        startMonth: '', 
-        startYear: '', 
-        endMonth: '', 
-        endYear: '', 
-        location: '', 
-        locationType: '', 
-        description: '', 
-        profileHeadline: '', 
-        jobSource: '', 
-        skills: [], 
-        media: [] 
+        startMonth: '',
+        startYear: '',
+        endMonth: '',
+        endYear: '',
+        location: '',
+        locationType: '',
+        description: '',
+        profileHeadline: '',
+        jobSource: '',
+        skills: [],
+        media: []
       })
     }
   }
@@ -169,15 +169,15 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         ...formData,
         education: [...formData.education, newEducation]
       })
-      setNewEducation({ 
-        school: '', 
-        degree: '', 
-        fieldOfStudy: '', 
-        startMonth: '', 
-        startYear: '', 
-        endMonth: '', 
-        endYear: '', 
-        grade: '' 
+      setNewEducation({
+        school: '',
+        degree: '',
+        fieldOfStudy: '',
+        startMonth: '',
+        startYear: '',
+        endMonth: '',
+        endYear: '',
+        grade: ''
       })
     }
   }
@@ -212,19 +212,19 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         ...formData,
         projects: [...formData.projects, newProject]
       })
-      setNewProject({ 
-        name: '', 
-        description: '', 
-        skills: [], 
-        media: [], 
+      setNewProject({
+        name: '',
+        description: '',
+        skills: [],
+        media: [],
         isCurrentlyWorking: false,
-        startMonth: '', 
-        startYear: '', 
-        endMonth: '', 
-        endYear: '', 
-        contributors: [], 
-        associatedWith: '', 
-        url: '' 
+        startMonth: '',
+        startYear: '',
+        endMonth: '',
+        endYear: '',
+        contributors: [],
+        associatedWith: '',
+        url: ''
       })
     }
   }
@@ -258,21 +258,21 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   const handleSave = async () => {
     if (!user) return
-    
+
     try {
       setIsSaving(true)
       console.log('Saving profile data:', formData)
-      
+
       // Save profile data
       const response = await profileApi.updateProfile(user._id, formData)
       console.log('Profile update response:', response)
-      
+
       // Refresh user data to get updated fields
       await refreshUser()
-      
+
       // Mark onboarding as completed
       localStorage.setItem('onboardingCompleted', 'true')
-      
+
       // Call onComplete callback
       onComplete()
     } catch (error) {
@@ -354,25 +354,26 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   const renderProfileImages = () => (
     <div className="space-y-8">
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-          <Camera className="text-primary" size={32} />
+      <div className="text-center mb-12">
+        <div className="w-20 h-20 bg-gradient-to-br from-primary to-yellow-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-primary/50 animate-bounce-slow">
+          <Camera className="text-black" size={40} />
         </div>
-        <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
-          Add Profile Images
-        </h2>
-        <p className="text-text_secondary-light dark:text-text_secondary-dark">
-          Upload your profile picture and banner to personalize your profile
+        <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">
+          Make a Great First Impression
+        </h3>
+        <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+          Upload your profile picture and banner to stand out and make your profile memorable
         </p>
       </div>
-      
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 min-h-[500px]">
-        <div className="space-y-4">
-          <div className="text-center">
-            <label className="block text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
-              Profile Picture
-            </label>
-            <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mb-4">
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="bg-gradient-to-br from-yellow-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl p-8 border-2 border-primary/30 dark:border-gray-700 hover:border-primary dark:hover:border-primary transition-all duration-300 hover:shadow-xl">
+          <div className="text-center mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/20 dark:bg-primary/10 rounded-full mb-4">
+              <span className="text-2xl">👤</span>
+              <span className="text-sm font-semibold text-gray-900 dark:text-primary">Profile Picture</span>
+            </div>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
               This will be displayed on your profile and posts
             </p>
           </div>
@@ -381,17 +382,18 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               currentImage={formData.profilePicture}
               onImageChange={(imageUrl) => setFormData({ ...formData, profilePicture: imageUrl })}
               type="profile"
-              className="w-40 h-40"
+              className="w-48 h-48"
             />
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div className="text-center">
-            <label className="block text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
-              Banner Image
-            </label>
-            <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mb-4">
+        <div className="bg-gradient-to-br from-gray-50 to-yellow-50 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-8 border-2 border-gray-300 dark:border-gray-700 hover:border-primary dark:hover:border-primary transition-all duration-300 hover:shadow-xl">
+          <div className="text-center mb-6">
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-4">
+              <span className="text-2xl">🎨</span>
+              <span className="text-sm font-semibold text-gray-900 dark:text-gray-300">Banner Image</span>
+            </div>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
               A wide banner image for your profile header
             </p>
           </div>
@@ -399,7 +401,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             currentImage={formData.bannerImage}
             onImageChange={(imageUrl) => setFormData({ ...formData, bannerImage: imageUrl })}
             type="banner"
-            className="h-40"
+            className="h-48"
           />
         </div>
       </div>
@@ -408,21 +410,22 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   const renderBasicInfo = () => (
     <div className="space-y-6">
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span className="text-2xl">👤</span>
+      <div className="text-center mb-12">
+        <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-green-500/50">
+          <span className="text-5xl">✨</span>
         </div>
-        <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
-          Basic Information
-        </h2>
-        <p className="text-text_secondary-light dark:text-text_secondary-dark">
-          Tell us about yourself
+        <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">
+          Tell Us About Yourself
+        </h3>
+        <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+          Share your basic information to help others connect with you
         </p>
       </div>
-      
-      <div className="space-y-4">
-        <div>
-          <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+
+      <div className="space-y-6 max-w-3xl mx-auto">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border-2 border-gray-200 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-300 shadow-lg">
+          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+            <span className="text-lg">👤</span>
             Full Name <span className="text-red-500">*</span>
           </label>
           <input
@@ -430,24 +433,28 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             placeholder="Enter your full name"
-            className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+            className="w-full px-5 py-4 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400 text-lg font-medium"
           />
         </div>
-        <div>
-          <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border-2 border-gray-200 dark:border-gray-700 hover:border-primary dark:hover:border-primary transition-all duration-300 shadow-lg">
+          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+            <span className="text-lg">📝</span>
             Bio
           </label>
           <textarea
             value={formData.bio}
             onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-            rows={4}
+            rows={5}
             placeholder="Tell us about yourself, your experience, and what makes you unique..."
-            className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark resize-none placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+            className="w-full px-5 py-4 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-gray-900 dark:text-white resize-none placeholder:text-gray-400"
           />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border-2 border-gray-200 dark:border-gray-700 hover:border-green-400 dark:hover:border-green-500 transition-all duration-300 shadow-lg">
+            <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+              <span className="text-lg">📍</span>
               Location
             </label>
             <input
@@ -455,11 +462,12 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
               placeholder="City, Country"
-              className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+              className="w-full px-5 py-4 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400"
             />
           </div>
-          <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border-2 border-gray-200 dark:border-gray-700 hover:border-orange-400 dark:hover:border-orange-500 transition-all duration-300 shadow-lg">
+            <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+              <span className="text-lg">🌐</span>
               Website
             </label>
             <input
@@ -467,7 +475,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               value={formData.website}
               onChange={(e) => setFormData({ ...formData, website: e.target.value })}
               placeholder="https://yourwebsite.com"
-              className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+              className="w-full px-5 py-4 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400"
             />
           </div>
         </div>
@@ -477,55 +485,75 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   const renderSkills = () => (
     <div className="space-y-6">
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span className="text-2xl">🎯</span>
+      <div className="text-center mb-12">
+        <div className="w-20 h-20 bg-gradient-to-br from-yellow-500 to-orange-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-yellow-500/50">
+          <span className="text-5xl">🎯</span>
         </div>
-        <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
-          Skills & Expertise
-        </h2>
-        <p className="text-text_secondary-light dark:text-text_secondary-dark">
-          Add your skills to showcase your expertise
+        <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">
+          Showcase Your Skills
+        </h3>
+        <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+          Add your technical and professional skills to highlight your expertise
         </p>
       </div>
-      
-      <div className="flex gap-3 mb-6">
-        <input
-          type="text"
-          value={newSkill}
-          onChange={(e) => setNewSkill(e.target.value)}
-          onKeyPress={(e) => e.key === 'Enter' && addSkill()}
-          placeholder="Add a skill (e.g., React, Python, Design)"
-          className="flex-1 px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
-        />
-        <button
-          onClick={addSkill}
-          className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
-        >
-          Add
-        </button>
-      </div>
-      <div className="flex flex-wrap gap-3">
-        {formData.skills.map((skill: string, index: number) => (
-          <span
-            key={index}
-            className="group flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary/20 to-primary/10 text-primary rounded-full text-sm font-semibold border border-primary/20 hover:from-primary/30 hover:to-primary/20 hover:scale-105 transition-all duration-200 cursor-pointer"
-          >
-            {skill}
+
+      <div className="max-w-3xl mx-auto">
+        <div className="bg-gradient-to-r from-yellow-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl p-6 border-2 border-primary/30 dark:border-gray-700 shadow-lg mb-8">
+          <div className="flex gap-3">
+            <input
+              type="text"
+              value={newSkill}
+              onChange={(e) => setNewSkill(e.target.value)}
+              onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
+              placeholder="Add a skill (e.g., React, Python, Design)"
+              className="flex-1 px-5 py-4 bg-white dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400 text-lg"
+            />
             <button
-              onClick={() => removeSkill(skill)}
-              className="text-primary/70 hover:text-primary hover:scale-110 transition-all duration-200"
+              onClick={addSkill}
+              className="px-8 py-4 bg-primary hover:bg-primary/90 text-black rounded-xl transition-all duration-200 font-bold shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
             >
-              <X size={14} />
+              <Plus size={20} />
+              Add
             </button>
-          </span>
-        ))}
-        {formData.skills.length === 0 && (
-          <div className="w-full text-center py-8 text-text_secondary-light dark:text-text_secondary-dark">
-            <div className="text-4xl mb-2">🎯</div>
-            <p>Add your skills to showcase your expertise</p>
           </div>
-        )}
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 border-2 border-gray-200 dark:border-gray-700 shadow-lg min-h-[300px]">
+          {formData.skills.length > 0 ? (
+            <>
+              <div className="flex items-center justify-between mb-6">
+                <h4 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                  <span className="text-2xl">✨</span>
+                  Your Skills ({formData.skills.length})
+                </h4>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {formData.skills.map((skill: string, index: number) => (
+                  <span
+                    key={index}
+                    className="group flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-primary/20 to-yellow-100 dark:from-primary/10 dark:to-yellow-900/20 text-gray-900 dark:text-primary rounded-full text-sm font-bold border-2 border-primary/30 dark:border-primary/50 hover:from-primary/30 hover:to-yellow-200 dark:hover:from-primary/20 dark:hover:to-yellow-800/30 hover:scale-105 transition-all duration-200 cursor-pointer shadow-md hover:shadow-lg"
+                  >
+                    {skill}
+                    <button
+                      onClick={() => removeSkill(skill)}
+                      className="text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:scale-125 transition-all duration-200 bg-white dark:bg-gray-800 rounded-full p-1"
+                    >
+                      <X size={14} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="w-24 h-24 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 rounded-full flex items-center justify-center mb-6">
+                <span className="text-6xl">🎯</span>
+              </div>
+              <h4 className="text-xl font-bold text-gray-900 dark:text-white mb-2">No skills added yet</h4>
+              <p className="text-gray-600 dark:text-gray-400">Start adding your skills to showcase your expertise</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
@@ -543,7 +571,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           Add your work experience (optional - you can skip this step)
         </p>
       </div>
-      
+
       <div className="space-y-4 mb-6">
         {formData.experience.map((exp: any, index: number) => (
           <div key={index} className="p-4 bg-background-light dark:bg-background-dark rounded-lg border border-border-light dark:border-border-dark">
@@ -562,7 +590,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           </div>
         ))}
       </div>
-      
+
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
@@ -717,7 +745,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           Add your educational background (optional - you can skip this step)
         </p>
       </div>
-      
+
       <div className="space-y-4 mb-6">
         {formData.education.map((edu: any, index: number) => (
           <div key={index} className="p-4 bg-background-light dark:bg-background-dark rounded-lg border border-border-light dark:border-border-dark">
@@ -736,7 +764,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           </div>
         ))}
       </div>
-      
+
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
@@ -868,7 +896,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           Share your open source contributions (optional - you can skip this step)
         </p>
       </div>
-      
+
       <div className="space-y-4 mb-6">
         {formData.openSourceContributions.map((contrib: any, index: number) => (
           <div key={index} className="p-4 bg-background-light dark:bg-background-dark rounded-lg border border-border-light dark:border-border-dark">
@@ -888,7 +916,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           </div>
         ))}
       </div>
-      
+
       <div className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -968,7 +996,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           Showcase your projects (optional - you can skip this step)
         </p>
       </div>
-      
+
       <div className="space-y-4 mb-6">
         {formData.projects.map((project: any, index: number) => (
           <div key={index} className="p-4 bg-background-light dark:bg-background-dark rounded-lg border border-border-light dark:border-border-dark">
@@ -987,7 +1015,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           </div>
         ))}
       </div>
-      
+
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
@@ -1074,63 +1102,130 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   )
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md overflow-y-auto p-4 scrollbar-hide">
-      <div className="min-h-full flex items-start justify-center py-8">
-        <div className="w-full max-w-4xl bg-surface-light dark:bg-surface-dark rounded-3xl shadow-2xl border border-border-light/20 dark:border-border-dark/20 flex flex-col" style={{ maxHeight: '90vh' }}>
-          {/* Header - Always Visible */}
-          <div className="flex-shrink-0 bg-surface-light dark:bg-surface-dark rounded-t-3xl border-b border-border-light/30 dark:border-border-dark/30 p-8">
-            <div className="flex-1">
-              <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
-                {getStepTitle()}
-              </h2>
-              <div className="flex items-center gap-2 mt-2">
-                <div className="flex-1 bg-background-light dark:bg-background-dark rounded-full h-2 overflow-hidden">
-                  <div 
-                    className="h-full bg-gradient-to-r from-primary to-accent transition-all duration-300"
-                    style={{ width: `${(currentStep / TOTAL_STEPS) * 100}%` }}
-                  />
+    <div className="fixed inset-0 z-50 bg-gradient-to-br from-gray-900/95 via-black/95 to-gray-900/95 backdrop-blur-xl overflow-y-auto p-4 scrollbar-hide">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
+        <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-yellow-500/10 rounded-full blur-3xl animate-pulse delay-500"></div>
+      </div>
+
+      <div className="min-h-screen flex items-center justify-center py-4 md:py-8 px-2 md:px-4 relative z-10">
+        <div className="w-full max-w-5xl mx-auto">
+          {/* Welcome Badge */}
+          <div className="text-center mb-6 animate-fade-in">
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-md rounded-full border border-white/20 text-white text-sm font-medium shadow-lg">
+              <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+              Welcome to FypHire! Let's build your profile
+            </div>
+          </div>
+
+          {/* Main Card */}
+          <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 dark:border-gray-700/50 overflow-hidden">
+            {/* Progress Steps */}
+            <div className="bg-gradient-to-r from-yellow-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 px-4 md:px-8 py-4 md:py-6 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-between mb-4 overflow-x-auto scrollbar-hide">
+                {[1, 2, 3, 4, 5, 6, 7].map((step) => (
+                  <div key={step} className="flex items-center flex-shrink-0">
+                    <div className={`relative flex items-center justify-center w-8 h-8 md:w-10 md:h-10 rounded-full font-bold text-xs md:text-sm transition-all duration-300 ${step < currentStep
+                      ? 'bg-green-500 text-white shadow-lg shadow-green-500/50'
+                      : step === currentStep
+                        ? 'bg-primary text-black shadow-lg shadow-primary/50 scale-110'
+                        : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
+                      }`}>
+                      {step < currentStep ? <Check size={16} className="md:w-[18px] md:h-[18px]" /> : step}
+                      {step === currentStep && (
+                        <div className="absolute inset-0 rounded-full bg-primary animate-ping opacity-75"></div>
+                      )}
+                    </div>
+                    {step < 7 && (
+                      <div className={`w-8 md:w-12 lg:w-20 h-1 mx-1 transition-all duration-300 ${step < currentStep ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'
+                        }`}></div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white truncate">
+                    {getStepTitle()}
+                  </h2>
+                  <p className="text-xs md:text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    Step {currentStep} of {TOTAL_STEPS} • {Math.round((currentStep / TOTAL_STEPS) * 100)}% Complete
+                  </p>
                 </div>
-                <span className="text-sm text-text_secondary-light dark:text-text_secondary-dark whitespace-nowrap">
-                  Step {currentStep} of {TOTAL_STEPS}
-                </span>
+                <div className="hidden md:block text-right ml-4 flex-shrink-0">
+                  <div className="text-2xl md:text-3xl font-bold text-primary">
+                    {Math.round((currentStep / TOTAL_STEPS) * 100)}%
+                  </div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">Progress</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Content - Scrollable */}
+            <div className="overflow-y-auto overscroll-contain p-4 md:p-8 lg:p-12 scrollbar-hide bg-gradient-to-b from-transparent to-gray-50/50 dark:to-gray-800/50" style={{ maxHeight: 'calc(90vh - 280px)', minHeight: '400px' }}>
+              <div className="animate-fade-in w-full max-w-4xl mx-auto">
+                {renderStep()}
+              </div>
+            </div>
+
+            {/* Footer - Always Visible */}
+            <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 border-t border-gray-200 dark:border-gray-700 px-4 md:px-8 py-4 md:py-6">
+              <div className="flex flex-col sm:flex-row justify-between items-center gap-3 md:gap-4">
+                <button
+                  onClick={handleBack}
+                  disabled={currentStep === 1}
+                  className="group w-full sm:w-auto px-6 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:border-primary hover:text-gray-900 dark:hover:text-white transition-all duration-200 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-md hover:shadow-lg"
+                >
+                  <ChevronLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
+                  Back
+                </button>
+
+                <div className="flex items-center gap-2 md:gap-3 w-full sm:w-auto">
+                  {currentStep < TOTAL_STEPS && (
+                    <button
+                      onClick={() => setCurrentStep(TOTAL_STEPS)}
+                      className="hidden sm:block px-3 md:px-4 py-3 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors text-xs md:text-sm font-medium whitespace-nowrap"
+                    >
+                      Skip to end
+                    </button>
+                  )}
+                  <button
+                    onClick={handleNext}
+                    disabled={!canProceed() || isSaving}
+                    className="group flex-1 sm:flex-none px-6 md:px-8 py-3 bg-primary hover:bg-primary/90 text-black rounded-xl transition-all duration-200 font-bold shadow-lg hover:shadow-xl hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center gap-2 min-w-[140px] md:min-w-[160px]"
+                  >
+                    {currentStep === TOTAL_STEPS ? (
+                      <>
+                        {isSaving ? (
+                          <>
+                            <div className="w-5 h-5 border-2 border-black/30 border-t-black rounded-full animate-spin"></div>
+                            <span className="hidden sm:inline">Saving...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="hidden sm:inline">Complete Setup</span>
+                            <span className="sm:hidden">Complete</span>
+                            <Check size={20} className="group-hover:scale-110 transition-transform" />
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        Continue
+                        <ChevronRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Content - Scrollable */}
-          <div className="flex-1 overflow-y-auto overscroll-contain p-8 scrollbar-hide" style={{ maxHeight: 'calc(90vh - 200px)' }}>
-            {renderStep()}
-          </div>
-
-          {/* Footer - Always Visible */}
-          <div className="flex-shrink-0 bg-surface-light dark:bg-surface-dark rounded-b-3xl border-t border-border-light/30 dark:border-border-dark/30 p-8">
-            <div className="flex justify-between items-center">
-              <button
-                onClick={handleBack}
-                disabled={currentStep === 1}
-                className="px-6 py-3 border border-border-light/50 dark:border-border-dark/50 text-text_primary-light dark:text-text_primary-dark rounded-xl hover:bg-background-light dark:hover:bg-background-dark transition-all duration-200 font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-              >
-                <ChevronLeft size={20} />
-                Back
-              </button>
-              <button
-                onClick={handleNext}
-                disabled={!canProceed() || isSaving}
-                className="px-8 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-              >
-                {currentStep === TOTAL_STEPS ? (
-                  <>
-                    {isSaving ? 'Saving...' : 'Complete Setup'}
-                    <Check size={20} />
-                  </>
-                ) : (
-                  <>
-                    Next
-                    <ChevronRight size={20} />
-                  </>
-                )}
-              </button>
-            </div>
+          {/* Help Text */}
+          <div className="text-center mt-6 text-white/80 text-sm">
+            <p>Need help? Contact our support team at <span className="font-semibold text-white">support@fyphire.com</span></p>
           </div>
         </div>
       </div>

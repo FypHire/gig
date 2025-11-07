@@ -40,9 +40,9 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit
     
     const posts = await SocialPost.find(query)
-      .populate('postedBy', 'name email isProfessional')
+      .populate('postedBy', 'name email isProfessional profilePicture')
       .populate('likes', 'name email')
-      .populate('comments.postedBy', 'name email')
+      .populate('comments.postedBy', 'name email profilePicture')
       .select('-__v')
       .limit(limit)
       .skip(skip)
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
     await post.save()
     
     const populatedPost = await SocialPost.findById(post._id)
-      .populate('postedBy', 'name email isProfessional')
+      .populate('postedBy', 'name email isProfessional profilePicture')
       .select('-__v')
       .lean()
     

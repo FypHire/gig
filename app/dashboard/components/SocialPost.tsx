@@ -19,6 +19,7 @@ interface SocialPostProps {
     likes: number
     comments: number
     image?: string
+    profilePicture?: string
     // Job-specific fields
     title?: string
     company?: string
@@ -299,11 +300,19 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                 onUserClick(post.username || '')
               }
             }}
-            className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-primary flex items-center justify-center flex-shrink-0 hover:scale-105 transition-transform duration-200 cursor-pointer"
+            className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-primary flex items-center justify-center flex-shrink-0 hover:scale-105 transition-transform duration-200 cursor-pointer overflow-hidden"
           >
-            <span className="text-base font-bold text-white">
-              {post.author ? post.author[0].toUpperCase() : '?'}
-            </span>
+            {post.profilePicture ? (
+              <img 
+                src={post.profilePicture} 
+                alt={post.author} 
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="text-base font-bold text-white">
+                {post.author ? post.author[0].toUpperCase() : '?'}
+              </span>
+            )}
           </button>
 
           {/* Content */}

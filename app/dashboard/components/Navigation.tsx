@@ -5,7 +5,7 @@ import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moo
 import { useUser } from '../../contexts/UserContext'
 import { useRedirectFunctions } from '@propelauth/react'
 import OrganizationSwitchDropdown from './OrganizationSwitchDropdown'
-import UserSearch from './UserSearch'
+
 
 // Define the colors/sizes outside if possible, but keeping it inline for this example
 // Assume:
@@ -53,8 +53,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
   // Check if user is logged in
   const isLoggedIn = !!user
   
-  // User search state
-  const [showUserSearch, setShowUserSearch] = useState(false)
+
 
   // Listen for custom event to open verification form
   React.useEffect(() => {
@@ -172,21 +171,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
         ))}
       </ul>
 
-      {/* Search Users Button */}
-      {isLoggedIn && (
-        <div className="px-3 py-2">
-          <button
-            onClick={() => setShowUserSearch(true)}
-            className="w-full flex items-center gap-3 p-3 rounded-xl text-text_primary-light dark:text-text_primary-dark hover:bg-background-light dark:hover:bg-surface-dark transition-all duration-200 font-medium"
-            title={isSidebarCollapsed ? 'Search Users' : undefined}
-          >
-            <Search size={20} className="text-text_secondary-light dark:text-text_secondary-dark group-hover:text-primary" />
-            <span className={`transition-all duration-300 ${isSidebarCollapsed ? 'opacity-0 translate-x-[-10px] hidden' : 'opacity-100 translate-x-0'}`}>
-              Search Users
-            </span>
-          </button>
-        </div>
-      )}
+
 
       {/* User Profile & Controls - Conditional visibility for a cleaner collapse */}
       <div
@@ -318,17 +303,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
         )}
       </div>
 
-      {/* User Search Modal */}
-      <UserSearch
-        isOpen={showUserSearch}
-        onClose={() => setShowUserSearch(false)}
-        onUserSelect={(userId) => {
-          if (onViewUser) {
-            onViewUser(userId)
-            setActiveTab('profile')
-          }
-        }}
-      />
+
 
     </nav>
   )

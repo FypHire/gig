@@ -1,14 +1,15 @@
 'use client'
 
 import React, { useState, useEffect, useRef } from 'react'
-import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter } from 'lucide-react'
+import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter, User, Users, MessageCircle } from 'lucide-react'
 import JobCard from './JobCard'
 import CreatePost from './CreatePost'
 import SocialPost from './SocialPost'
 import { timeAgo } from '../../utils/dateUtils'
 import { useToast } from '../../components/ToastProvider'
 import { useUser } from '../../contexts/UserContext'
-import { jobApi, postsApi, ApiError } from '../../utils/api'
+import { jobApi, postsApi, userApi, ApiError } from '../../utils/api'
+import FollowButton from './FollowButton'
 
 interface JobFeedProps {
   setActiveTab: (tab: string) => void
@@ -21,12 +22,17 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
   const [filter, setFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchFocused, setIsSearchFocused] = useState(false)
+
   const searchInputRef = useRef<HTMLInputElement>(null)
   const toast = useToast()
   const [jobs, setJobs] = useState<any[]>([])
   const [socialPosts, setSocialPosts] = useState<any[]>([])
+  const [users, setUsers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [jobsLoading, setJobsLoading] = useState(false)
+  const [usersLoading, setUsersLoading] = useState(false)
+
+
 
   // Load jobs and posts on component mount
   useEffect(() => {
@@ -52,6 +58,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
           likes: post.likes?.length || 0,
           comments: post.comments?.length || 0,
           image: post.images?.[0],
+          profilePicture: post.postedBy?.profilePicture,
           hashtags: post.hashtags || [],
           // Job-specific fields
           title: post.title,
@@ -90,6 +97,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
           likes: post.likes?.length || 0,
           comments: post.comments?.length || 0,
           image: post.images?.[0],
+          profilePicture: post.postedBy?.profilePicture,
           hashtags: post.hashtags || [],
           // Job-specific fields
           title: post.title,
@@ -166,6 +174,36 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
     }
   }
 
+  // Search users with debounce
+  useEffect(() => {
+    if (searchQuery.trim()) {
+      const timeoutId = setTimeout(() => {
+        searchUsers()
+      }, 300)
+      return () => clearTimeout(timeoutId)
+    } else {
+      setUsers([])
+    }
+  }, [searchQuery])
+
+  const searchUsers = async () => {
+    try {
+      setUsersLoading(true)
+      const response = await userApi.getUsers({ 
+        search: searchQuery, 
+        limit: 20 
+      })
+      setUsers(response.users)
+    } catch (error) {
+      console.error('Error searching users:', error)
+      setUsers([])
+    } finally {
+      setUsersLoading(false)
+    }
+  }
+
+
+
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -181,6 +219,8 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
           setSearchQuery('')
         }
       }
+
+
     }
 
     document.addEventListener('keydown', handleKeyDown)
@@ -210,7 +250,10 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
     return true
   })
 
-  const clearSearch = () => setSearchQuery('')
+  const clearSearch = () => {
+    setSearchQuery('')
+    setUsers([])
+  }
   
   const handleRefresh = async () => {
     try {
@@ -236,6 +279,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
         likes: post.likes?.length || 0,
         comments: post.comments?.length || 0,
         image: post.images?.[0],
+        profilePicture: post.postedBy?.profilePicture,
         hashtags: post.hashtags || [],
         // Job-specific fields
         title: post.title,
@@ -310,6 +354,8 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
       {/* Search and Filter Section */}
       <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-4 md:p-6 mb-6">
 
+
+
         {/* Search Bar */}
         <div className="relative mb-6">
           <div className={`relative flex items-center transition-all duration-200 border rounded-xl 
@@ -324,13 +370,14 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Search jobs, companies, skills..."
+              placeholder="Search jobs, companies, skills, or users..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => setIsSearchFocused(true)}
-              onBlur={() => setTimeout(() => setIsSearchFocused(false), 100)}
+              onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
               className="flex-1 py-4 pr-2 bg-transparent text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark focus:outline-none"
             />
+
             {!isSearchFocused && !searchQuery && (
               <div className="hidden sm:flex items-center mr-3">
                 <kbd className="px-2 py-1 text-xs text-text_secondary-light dark:text-text_secondary-dark bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded">
@@ -347,13 +394,71 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
               </button>
             )}
           </div>
+
+          {/* Unified Search Dropdown */}
+          {isSearchFocused && searchQuery && (users.length > 0 || !usersLoading) && (
+            <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl z-30 max-h-80 overflow-y-auto">
+              {usersLoading ? (
+                <div className="p-4 text-center">
+                  <Loader2 size={20} className="animate-spin mx-auto text-primary" />
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">Searching...</p>
+                </div>
+              ) : users.length > 0 ? (
+                <div className="p-2">
+                  <div className="px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                    <Users size={12} className="inline mr-1" />
+                    People ({users.length})
+                  </div>
+                  {users.slice(0, 3).map((searchUser) => (
+                    <button
+                      key={searchUser._id}
+                      onClick={() => {
+                        if (onOpenProfilePopup) {
+                          onOpenProfilePopup(searchUser._id)
+                        }
+                        setIsSearchFocused(false)
+                      }}
+                      className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-left"
+                    >
+                      <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        {searchUser.profilePicture ? (
+                          <img 
+                            src={searchUser.profilePicture} 
+                            alt={searchUser.name} 
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-white font-medium text-xs">
+                            {searchUser.name?.charAt(0)?.toUpperCase() || 'U'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-medium text-sm text-gray-900 dark:text-white truncate">
+                          {searchUser.name}
+                        </h4>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                          {searchUser.email}
+                        </p>
+                      </div>
+                      {searchUser.isProfessional && (
+                        <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">
+                          Pro
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          )}
           
           {/* Search Suggestions */}
           {isSearchFocused && !searchQuery && (
             <div className="absolute top-full left-0 right-0 mt-2 bg-surface-light dark:bg-surface-dark border border-border-light dark:border-border-dark rounded-xl shadow-xl p-3 z-20">
-              <div className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">Quick filters:</div>
+              <div className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">Quick searches:</div>
               <div className="flex flex-wrap gap-2">
-                {['React', 'Remote', 'Senior', 'Full-time'].map((suggestion) => (
+                {['React', 'Remote', 'Senior', 'Full-time', 'Frontend', 'Backend'].map((suggestion) => (
                   <button
                     key={suggestion}
                     onClick={() => setSearchQuery(suggestion)}
@@ -368,92 +473,228 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
         </div>
         
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Filter size={16} className="text-text_secondary-light dark:text-text_secondary-dark" />
-            <span className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">Filters:</span>
+        {(
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex items-center gap-2">
+              <Filter size={16} className="text-text_secondary-light dark:text-text_secondary-dark" />
+              <span className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">Filters:</span>
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1 flex-1">
+              {[
+                { key: 'all', label: 'All', icon: Home },
+                { key: 'high-match', label: 'Top Match', icon: Star },
+                { key: 'remote', label: 'Remote', icon: Globe }
+              ].map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  onClick={() => setFilter(key)}
+                  className={`flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-lg text-xs md:text-sm font-medium flex-shrink-0 transition-all duration-200 ${
+                    filter === key 
+                      ? 'bg-primary text-black shadow-md shadow-primary/20' 
+                      : 'text-text_secondary-light dark:text-text_secondary-dark hover:bg-background-light dark:hover:bg-surface-dark hover:text-primary border border-border-light/50 dark:border-border-dark/50'
+                  }`}
+                >
+                  <Icon size={14} className="md:hidden" />
+                  <Icon size={16} className="hidden md:block" />
+                  <span className="hidden sm:inline">{label}</span>
+                  <span className="sm:hidden">{label.split(' ')[0]}</span>
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 flex-1">
-            {[
-              { key: 'all', label: 'All', icon: Home },
-              { key: 'high-match', label: 'Top Match', icon: Star },
-              { key: 'remote', label: 'Remote', icon: Globe }
-            ].map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                onClick={() => setFilter(key)}
-                className={`flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-lg text-xs md:text-sm font-medium flex-shrink-0 transition-all duration-200 ${
-                  filter === key 
-                    ? 'bg-primary text-black shadow-md shadow-primary/20' 
-                    : 'text-text_secondary-light dark:text-text_secondary-dark hover:bg-background-light dark:hover:bg-surface-dark hover:text-primary border border-border-light/50 dark:border-border-dark/50'
-                }`}
-              >
-                <Icon size={14} className="md:hidden" />
-                <Icon size={16} className="hidden md:block" />
-                <span className="hidden sm:inline">{label}</span>
-                <span className="sm:hidden">{label.split(' ')[0]}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Feed Container */}
       <div className="bg-surface-light dark:bg-surface-dark rounded-xl border border-border-light/50 dark:border-border-dark/50 overflow-hidden">
-        {/* Create Post */}
-        <CreatePost onPost={handleCreatePost} />
+        {/* Create Post - Only show when not searching */}
+        {!searchQuery && <CreatePost onPost={handleCreatePost} />}
 
-        {/* Mixed Feed - Social Posts + Job Posts */}
-        {loading ? (
-          <div className="p-12 text-center">
-            <Loader2 size={32} className="animate-spin mx-auto mb-4 text-primary" />
-            <p className="text-text_secondary-light dark:text-text_secondary-dark">Loading feed...</p>
+        {/* Unified Search Results */}
+        {searchQuery ? (
+          <div className="space-y-0">
+            {/* Users Section */}
+            {users.length > 0 && (
+              <div className="border-b border-border-light/50 dark:border-border-dark/50">
+                <div className="p-4 bg-gray-50/50 dark:bg-gray-800/50">
+                  <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark flex items-center gap-2">
+                    <Users size={20} />
+                    People ({users.length})
+                  </h3>
+                </div>
+                <div className="p-4 space-y-3">
+                  {users.slice(0, 3).map((searchUser) => (
+                    <div
+                      key={searchUser._id}
+                      className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:shadow-md transition-all duration-200"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                          {searchUser.profilePicture ? (
+                            <img 
+                              src={searchUser.profilePicture} 
+                              alt={searchUser.name} 
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-white font-bold text-sm">
+                              {searchUser.name?.charAt(0)?.toUpperCase() || 'U'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-gray-900 dark:text-white">
+                            {searchUser.name}
+                          </h4>
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
+                            {searchUser.email}
+                          </p>
+                          {searchUser.isProfessional && (
+                            <span className="inline-block px-2 py-1 text-xs bg-primary/10 text-primary rounded-full mt-1">
+                              Professional
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <FollowButton
+                          targetUserId={searchUser._id}
+                          targetUserName={searchUser.name}
+                          className="text-xs"
+                        />
+                        <button
+                          onClick={() => {
+                            if (onOpenProfilePopup) {
+                              onOpenProfilePopup(searchUser._id)
+                            }
+                          }}
+                          className="px-3 py-1 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium text-xs"
+                        >
+                          View
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  {users.length > 3 && (
+                    <div className="text-center pt-2">
+                      <button className="text-sm text-primary hover:text-primary/80 font-medium">
+                        View all {users.length} people
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Jobs Section */}
+            {filteredJobs.length > 0 && (
+              <div className="border-b border-border-light/50 dark:border-border-dark/50">
+                <div className="p-4 bg-gray-50/50 dark:bg-gray-800/50">
+                  <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark flex items-center gap-2">
+                    <Briefcase size={20} />
+                    Jobs ({filteredJobs.length})
+                  </h3>
+                </div>
+                <div>
+                  {filteredJobs.slice(0, 5).map((job, index) => (
+                    <JobCard
+                      key={job._id || job.id}
+                      job={job}
+                      onClick={() => onJobClick(job)}
+                      isFirst={index === 0}
+                    />
+                  ))}
+                  {filteredJobs.length > 5 && (
+                    <div className="p-4 text-center border-t border-border-light/50 dark:border-border-dark/50">
+                      <button className="text-sm text-primary hover:text-primary/80 font-medium">
+                        View all {filteredJobs.length} jobs
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Posts Section */}
+            {socialPosts.length > 0 && (
+              <div>
+                <div className="p-4 bg-gray-50/50 dark:bg-gray-800/50">
+                  <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark flex items-center gap-2">
+                    <MessageCircle size={20} />
+                    Posts ({socialPosts.length})
+                  </h3>
+                </div>
+                <div>
+                  {socialPosts.slice(0, 3).map((post) => (
+                    <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
+                  ))}
+                  {socialPosts.length > 3 && (
+                    <div className="p-4 text-center border-t border-border-light/50 dark:border-border-dark/50">
+                      <button className="text-sm text-primary hover:text-primary/80 font-medium">
+                        View all posts
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* No Results */}
+            {users.length === 0 && filteredJobs.length === 0 && socialPosts.length === 0 && !loading && !usersLoading && (
+              <div className="p-12 text-center">
+                <div className="text-6xl mb-4 text-accent">🔍</div>
+                <h3 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                  No Results Found
+                </h3>
+                <p className="text-text_secondary-light dark:text-text_secondary-dark mb-4 max-w-md mx-auto">
+                  We couldn't find any jobs, users, or posts matching "{searchQuery}". Try adjusting your search terms.
+                </p>
+                <button
+                  onClick={clearSearch}
+                  className="px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+                >
+                  Clear search
+                </button>
+              </div>
+            )}
           </div>
-        ) : filteredJobs.length > 0 ? (
-          <>
-            {/* Interleave social posts with job posts */}
-            {filteredJobs.map((job, index) => (
-              <React.Fragment key={job._id || job.id}>
-                <JobCard
-                  job={job}
-                  onClick={() => onJobClick(job)}
-                  isFirst={job._id === filteredJobs[0]._id || job.id === filteredJobs[0].id}
-                />
-                {/* Insert social post every 3 job posts */}
-                {(index + 1) % 3 === 0 && socialPosts[Math.floor(index / 3)] && (
-                  <SocialPost post={socialPosts[Math.floor(index / 3)]} onOpenProfilePopup={onOpenProfilePopup} />
-                )}
-              </React.Fragment>
-            ))}
-            {/* Remaining social posts */}
-            {socialPosts.slice(Math.ceil(filteredJobs.length / 3)).map((post) => (
-              <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
-            ))}
-          </>
         ) : (
+          /* Normal Feed - Mixed Social Posts + Job Posts */
           <>
-            {/* Show social posts even when no jobs match */}
-            {socialPosts.map((post) => (
-              <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
-            ))}
-            <div className="p-12 text-center border-t border-border-light/50 dark:border-border-dark/50">
-              <div className="text-6xl mb-4 text-accent">🔍</div>
-              <h3 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
-                No Jobs Found
-              </h3>
-              <p className="text-text_secondary-light dark:text-text_secondary-dark mb-4 max-w-md mx-auto">
-                {searchQuery 
-                  ? `We couldn't find any jobs matching "${searchQuery}". Try adjusting your search terms or filters.`
-                  : "No jobs match your current filters. Try adjusting your criteria."
-                }
-              </p>
-              <button
-                onClick={clearSearch}
-                className="btn-secondary text-sm"
-              >
-                Clear search
-              </button>
-            </div>
+            {loading ? (
+              <div className="p-12 text-center">
+                <Loader2 size={32} className="animate-spin mx-auto mb-4 text-primary" />
+                <p className="text-text_secondary-light dark:text-text_secondary-dark">Loading feed...</p>
+              </div>
+            ) : filteredJobs.length > 0 ? (
+              <>
+                {/* Interleave social posts with job posts */}
+                {filteredJobs.map((job, index) => (
+                  <React.Fragment key={job._id || job.id}>
+                    <JobCard
+                      job={job}
+                      onClick={() => onJobClick(job)}
+                      isFirst={job._id === filteredJobs[0]._id || job.id === filteredJobs[0].id}
+                    />
+                    {/* Insert social post every 3 job posts */}
+                    {(index + 1) % 3 === 0 && socialPosts[Math.floor(index / 3)] && (
+                      <SocialPost post={socialPosts[Math.floor(index / 3)]} onOpenProfilePopup={onOpenProfilePopup} />
+                    )}
+                  </React.Fragment>
+                ))}
+                {/* Remaining social posts */}
+                {socialPosts.slice(Math.ceil(filteredJobs.length / 3)).map((post) => (
+                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
+                ))}
+              </>
+            ) : (
+              <>
+                {/* Show social posts even when no jobs match */}
+                {socialPosts.map((post) => (
+                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
+                ))}
+              </>
+            )}
           </>
         )}
       </div>

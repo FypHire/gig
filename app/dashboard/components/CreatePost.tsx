@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { Image, Smile, Calendar, MapPin, X, Briefcase, Zap } from 'lucide-react'
+import { useUser } from '../../contexts/UserContext'
 
 interface CreatePostProps {
   onPost: (content: string, postType?: 'post' | 'job' | 'gig', commentsEnabled?: boolean, images?: string[]) => void
@@ -15,6 +16,7 @@ const placeholders = [
 ]
 
 export default function CreatePost({ onPost }: CreatePostProps) {
+  const { user } = useUser()
   const [content, setContent] = useState('')
   const [isExpanded, setIsExpanded] = useState(false)
   const [postType, setPostType] = useState<'post' | 'job' | 'gig'>('post')
@@ -70,8 +72,18 @@ export default function CreatePost({ onPost }: CreatePostProps) {
     <div className="bg-surface-light dark:bg-surface-dark border-b border-border-light/50 dark:border-border-dark/50 p-3 md:p-4">
       <div className="flex gap-3">
         {/* User Avatar */}
-        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-primary flex items-center justify-center flex-shrink-0">
-          <span className="text-base font-bold text-white">Y</span>
+        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-primary flex items-center justify-center flex-shrink-0 overflow-hidden">
+          {user?.profilePicture ? (
+            <img 
+              src={user.profilePicture} 
+              alt={user.name} 
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <span className="text-base font-bold text-white">
+              {user?.name?.charAt(0)?.toUpperCase() || 'Y'}
+            </span>
+          )}
         </div>
 
         {/* Input Area */}

@@ -40,7 +40,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
     // Step 7: Projects
     projects: user?.projects || [],
-    
+
     // Step 8: Resume
     resumes: (user as any)?.resumes || []
   })
@@ -1113,61 +1113,61 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   )
 
   const handleResumeFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0]
-      if (!file) return
+    const file = event.target.files?.[0]
+    if (!file) return
 
-      // Validate file type (PDF, DOC, DOCX)
-      const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
-      const allowedExtensions = ['.pdf', '.doc', '.docx']
-      const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'))
-      
-      if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension)) {
-        alert('Please select a PDF, DOC, or DOCX file')
-        return
-      }
+    // Validate file type (PDF, DOC, DOCX)
+    const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+    const allowedExtensions = ['.pdf', '.doc', '.docx']
+    const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'))
 
-      // Validate file size (10MB max)
-      if (file.size > 10 * 1024 * 1024) {
-        alert('File size must be less than 10MB')
-        return
-      }
-
-      try {
-        setIsUploadingResume(true)
-
-        // For now, we'll use a data URL as the resume URL
-        // In a real app, you'd upload to a cloud service like Cloudinary, AWS S3, etc.
-        const resumeUrl = await uploadResumeFile(file)
-        const newResume = {
-          url: resumeUrl,
-          uploadedAt: new Date().toISOString(),
-          fileName: file.name
-        }
-        setFormData({ ...formData, resumes: [...(formData.resumes || []), newResume] })
-      } catch (error) {
-        console.error('Error uploading resume:', error)
-        alert('Failed to upload resume. Please try again.')
-      } finally {
-        setIsUploadingResume(false)
-      }
+    if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension)) {
+      alert('Please select a PDF, DOC, or DOCX file')
+      return
     }
+
+    // Validate file size (10MB max)
+    if (file.size > 10 * 1024 * 1024) {
+      alert('File size must be less than 10MB')
+      return
+    }
+
+    try {
+      setIsUploadingResume(true)
+
+      // For now, we'll use a data URL as the resume URL
+      // In a real app, you'd upload to a cloud service like Cloudinary, AWS S3, etc.
+      const resumeUrl = await uploadResumeFile(file)
+      const newResume = {
+        url: resumeUrl,
+        uploadedAt: new Date().toISOString(),
+        fileName: file.name
+      }
+      setFormData({ ...formData, resumes: [...(formData.resumes || []), newResume] })
+    } catch (error) {
+      console.error('Error uploading resume:', error)
+      alert('Failed to upload resume. Please try again.')
+    } finally {
+      setIsUploadingResume(false)
+    }
+  }
 
   const uploadResumeFile = async (file: File): Promise<string> => {
-      // This is a mock implementation
-      // In a real app, you would:
-      // 1. Upload to a cloud service (Cloudinary, AWS S3, etc.)
-      // 2. Get the public URL back
-      // 3. Return that URL
-      
-      // For now, we'll create a data URL
-      return new Promise((resolve) => {
-        const reader = new FileReader()
-        reader.onload = (e) => {
-          resolve(e.target?.result as string)
-        }
-        reader.readAsDataURL(file)
-      })
-    }
+    // This is a mock implementation
+    // In a real app, you would:
+    // 1. Upload to a cloud service (Cloudinary, AWS S3, etc.)
+    // 2. Get the public URL back
+    // 3. Return that URL
+
+    // For now, we'll create a data URL
+    return new Promise((resolve) => {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        resolve(e.target?.result as string)
+      }
+      reader.readAsDataURL(file)
+    })
+  }
 
   const handleRemoveResume = (index: number) => {
     const updatedResumes = formData.resumes.filter((_: any, i: number) => i !== index)
@@ -1191,7 +1191,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             Upload your resume or CV (optional - you can skip this step)
           </p>
         </div>
-        
+
         <div className="space-y-4">
           <input
             ref={resumeFileInputRef}
@@ -1245,36 +1245,36 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
           {/* Upload new resume */}
           <div
-              onClick={() => resumeFileInputRef.current?.click()}
-              className="relative border-2 border-dashed border-border-light/50 dark:border-border-dark/50 rounded-2xl p-12 text-center cursor-pointer hover:border-primary/50 dark:hover:border-primary/50 transition-all duration-300 group bg-background-light/50 dark:bg-background-dark/50 hover:bg-background-light dark:hover:bg-background-dark"
-            >
-              <div className="flex flex-col items-center gap-4">
-                {isUploadingResume ? (
-                  <>
-                    <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
-                      <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-                    </div>
-                    <p className="text-text_primary-light dark:text-text_primary-dark font-medium">
-                      Uploading resume...
+            onClick={() => resumeFileInputRef.current?.click()}
+            className="relative border-2 border-dashed border-border-light/50 dark:border-border-dark/50 rounded-2xl p-12 text-center cursor-pointer hover:border-primary/50 dark:hover:border-primary/50 transition-all duration-300 group bg-background-light/50 dark:bg-background-dark/50 hover:bg-background-light dark:hover:bg-background-dark"
+          >
+            <div className="flex flex-col items-center gap-4">
+              {isUploadingResume ? (
+                <>
+                  <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
+                    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                  </div>
+                  <p className="text-text_primary-light dark:text-text_primary-dark font-medium">
+                    Uploading resume...
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                    <Upload className="text-primary" size={32} />
+                  </div>
+                  <div>
+                    <p className="text-text_primary-light dark:text-text_primary-dark font-semibold mb-1">
+                      Click to upload your resume
                     </p>
-                  </>
-                ) : (
-                  <>
-                    <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                      <Upload className="text-primary" size={32} />
-                    </div>
-                    <div>
-                      <p className="text-text_primary-light dark:text-text_primary-dark font-semibold mb-1">
-                        Click to upload your resume
-                      </p>
-                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                        PDF, DOC, or DOCX (Max 10MB)
-                      </p>
-                    </div>
-                  </>
-                )}
-              </div>
+                    <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                      PDF, DOC, or DOCX (Max 10MB)
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
+          </div>
 
           <div className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20">
             <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">

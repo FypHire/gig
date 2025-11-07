@@ -1,7 +1,9 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
-import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react'
+import React, { useState, useRef, useCallback } from 'react'
+import { Upload, X, Image as ImageIcon, Loader2, Crop, Check } from 'lucide-react'
+import Cropper from 'react-easy-crop'
+import { Area } from 'react-easy-crop'
 
 interface ImageUploadProps {
   currentImage?: string
@@ -18,7 +20,62 @@ export default function ImageUpload({
 }: ImageUploadProps) {
   const [isUploading, setIsUploading] = useState(false)
   const [preview, setPreview] = useState<string | null>(currentImage || null)
+  const [showCropper, setShowCropper] = useState(false)
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null)
+  const [crop, setCrop] = useState({ x: 0, y: 0 })
+  const [zoom, setZoom] = useState(1)
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const onCropComplete = useCallback((croppedArea: Area, croppedAreaPixels: Area) => {
+    setCroppedAreaPixels(croppedAreaPixels)
+  }, [])
+
+  const createImage = (url: string): Promise<HTMLImageElement> =>
+    new Promise((resolve, reject) => {
+      const image = new Image()
+      image.addEventListener('load', () => resolve(image))
+      image.addEventListener('error', (error) => reject(error))
+      image.src = url
+    })
+
+  const getCroppedImg = async (imageSrc: string, pixelCrop: Area): Promise<string> => {
+    const image = await createImage(imageSrc)
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+
+    if (!ctx) {
+      throw new Error('No 2d context')
+    }
+
+    canvas.width = pixelCrop.width
+    canvas.height = pixelCrop.height
+
+    ctx.drawImage(
+      image,
+      pixelCrop.x,
+      pixelCrop.y,
+      pixelCrop.width,
+      pixelCrop.height,
+      0,
+      0,
+      pixelCrop.width,
+      pixelCrop.height
+    )
+
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          throw new Error('Canvas is empty')
+        }
+        const reader = new FileReader()
+        reader.readAsDataURL(blob)
+        reader.onloadend = () => {
+          resolve(reader.result as string)
+        }
+      }, 'image/jpeg')
+    })
+  }
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -36,45 +93,44 @@ export default function ImageUpload({
       return
     }
 
+    // Create preview and show cropper
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      setImageToCrop(e.target?.result as string)
+      setShowCropper(true)
+      setCrop({ x: 0, y: 0 })
+      setZoom(1)
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const handleCropConfirm = async () => {
+    if (!imageToCrop || !croppedAreaPixels) return
+
     try {
       setIsUploading(true)
-
-      // Create preview
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        setPreview(e.target?.result as string)
-      }
-      reader.readAsDataURL(file)
-
-      // For now, we'll use a data URL as the image URL
-      // In a real app, you'd upload to a cloud service like Cloudinary, AWS S3, etc.
-      const imageUrl = await uploadImage(file)
-      onImageChange(imageUrl)
+      const croppedImage = await getCroppedImg(imageToCrop, croppedAreaPixels)
+      setPreview(croppedImage)
+      onImageChange(croppedImage)
+      setShowCropper(false)
+      setImageToCrop(null)
     } catch (error) {
-      console.error('Error uploading image:', error)
-      alert('Failed to upload image. Please try again.')
-      setPreview(currentImage || null)
+      console.error('Error cropping image:', error)
+      alert('Failed to crop image. Please try again.')
     } finally {
       setIsUploading(false)
     }
   }
 
-  const uploadImage = async (file: File): Promise<string> => {
-    // This is a mock implementation
-    // In a real app, you would:
-    // 1. Upload to a cloud service (Cloudinary, AWS S3, etc.)
-    // 2. Get the public URL back
-    // 3. Return that URL
-    
-    // For now, we'll create a data URL
-    return new Promise((resolve) => {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        resolve(e.target?.result as string)
-      }
-      reader.readAsDataURL(file)
-    })
+  const handleCropCancel = () => {
+    setShowCropper(false)
+    setImageToCrop(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
   }
+
+
 
   const handleRemoveImage = () => {
     setPreview(null)
@@ -86,9 +142,99 @@ export default function ImageUpload({
 
   const isProfile = type === 'profile'
   const aspectRatio = isProfile ? 'aspect-square' : 'aspect-video'
+  const cropAspect = isProfile ? 1 : 16 / 9
 
   return (
-    <div className={`relative ${className}`}>
+    <>
+      {/* Cropper Modal */}
+      {showCropper && imageToCrop && (
+        <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                  <Crop size={20} className="text-primary" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                    Crop Your Image
+                  </h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Adjust the crop area to select the portion you want
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={handleCropCancel}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+              >
+                <X size={24} />
+              </button>
+            </div>
+
+            {/* Cropper Area */}
+            <div className="relative h-[400px] md:h-[500px] bg-gray-900">
+              <Cropper
+                image={imageToCrop}
+                crop={crop}
+                zoom={zoom}
+                aspect={cropAspect}
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={onCropComplete}
+                objectFit="contain"
+              />
+            </div>
+
+            {/* Controls */}
+            <div className="px-6 py-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Zoom
+                </label>
+                <input
+                  type="range"
+                  min={1}
+                  max={3}
+                  step={0.1}
+                  value={zoom}
+                  onChange={(e) => setZoom(Number(e.target.value))}
+                  className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer accent-primary"
+                />
+              </div>
+
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={handleCropCancel}
+                  className="px-6 py-2.5 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-all duration-200 font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleCropConfirm}
+                  disabled={isUploading}
+                  className="px-6 py-2.5 bg-primary text-black rounded-xl hover:bg-primary/90 transition-all duration-200 font-semibold shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {isUploading ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <Check size={16} />
+                      Apply Crop
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className={`relative ${className}`}>
       <input
         ref={fileInputRef}
         type="file"
@@ -157,6 +303,7 @@ export default function ImageUpload({
           )}
         </div>
       )}
-    </div>
+      </div>
+    </>
   )
 }

@@ -18,7 +18,8 @@
     "mongoose": "^8.19.1",
     "next": "14.0.0",
     "react": "^18",
-    "react-dom": "^18"
+    "react-dom": "^18",
+    "react-easy-crop": "^5.5.3"
   },
   "devDependencies": {
     "@types/node": "^20",

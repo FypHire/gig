@@ -19,7 +19,8 @@
     "next": "14.0.0",
     "react": "^18",
     "react-dom": "^18",
-    "react-easy-crop": "^5.5.3"
+    "react-easy-crop": "^5.5.3",
+    "svix": "^1.81.0"
   },
   "devDependencies": {
     "@types/node": "^20",

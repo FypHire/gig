@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Splash Screen</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        button {
+            background: #EE9B00;
+            color: black;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #d88c00;
+        }
+        .info {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .success {
+            color: green;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎬 Splash Screen Test Utility</h1>
+    
+    <div class="info">
+        <h3>Current Status:</h3>
+        <p id="status">Checking...</p>
+    </div>
+
+    <h3>Actions:</h3>
+    <button onclick="clearSplash()">Clear Splash Flag</button>
+    <button onclick="checkStatus()">Check Status</button>
+    <button onclick="goToDashboard()">Go to Dashboard</button>
+
+    <div class="info">
+        <h3>Instructions:</h3>
+        <ol>
+            <li>Click "Clear Splash Flag" to reset the splash screen</li>
+            <li>Click "Go to Dashboard" to see the splash screen</li>
+            <li>If splash doesn't show, check browser console for logs</li>
+        </ol>
+    </div>
+
+    <script>
+        function clearSplash() {
+            sessionStorage.removeItem('splashScreenShown');
+            alert('✅ Splash screen flag cleared! Now go to dashboard to see it.');
+            checkStatus();
+        }
+
+        function checkStatus() {
+            const flag = sessionStorage.getItem('splashScreenShown');
+            const statusEl = document.getElementById('status');
+            if (flag) {
+                statusEl.innerHTML = '❌ Splash flag is SET (splash will NOT show)';
+            } else {
+                statusEl.innerHTML = '<span class="success">✅ Splash flag is CLEAR (splash WILL show)</span>';
+            }
+        }
+
+        function goToDashboard() {
+            window.location.href = '/dashboard';
+        }
+
+        // Check status on load
+        checkStatus();
+    </script>
+</body>
+</html>

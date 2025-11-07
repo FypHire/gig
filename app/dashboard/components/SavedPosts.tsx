@@ -164,7 +164,12 @@ export default function SavedPosts({ onBack, onOpenProfilePopup }: SavedPostsPro
 
             {/* Saved Posts */}
             {filteredPosts.map((post) => (
-              <SocialPost key={post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
+              <SocialPost 
+                key={post.id} 
+                post={post} 
+                onOpenProfilePopup={onOpenProfilePopup}
+                onDelete={(postId) => setSavedPosts(prev => prev.filter(p => p.id !== postId))}
+              />
             ))}
           </div>
         )}

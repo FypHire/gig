@@ -23,6 +23,7 @@ import JobDetailsPage from './components/JobDetailsPage'
 import NewsJobs from './components/NewsJobs'
 import OnboardingFlow from './components/OnboardingFlow'
 import ProfilePopup from './components/ProfilePopup'
+import SplashScreen from './components/SplashScreen'
 
 function DashboardContent() {
   const authInfo = useAuthInfo()
@@ -43,6 +44,8 @@ function DashboardContent() {
   const [viewingUserId, setViewingUserId] = useState<string | undefined>(undefined)
   const [profilePopupUserId, setProfilePopupUserId] = useState<string | null>(null)
   const [showOnboarding, setShowOnboarding] = useState(false)
+  const [showSplashScreen, setShowSplashScreen] = useState(false)
+  const [hasShownSplash, setHasShownSplash] = useState(false)
   
   // Check if portfolio is complete (onboarding check)
   const isPortfolioComplete = (user: any) => {
@@ -56,6 +59,33 @@ function DashboardContent() {
     // Portfolio is complete if user has at least one of: skills, education, experience, or projects
     return hasSkills || hasEducation || hasExperience || hasProjects
   }
+
+  // Show splash screen after login
+  useEffect(() => {
+    // Wait for auth and user to be loaded
+    if (authInfo.loading || userLoading) return
+    
+    // Check if user is logged in
+    const isLoggedIn = authInfo.isLoggedIn && user
+    
+    // Check if splash has been shown in this session
+    const splashShownInSession = sessionStorage.getItem('splashScreenShown')
+    
+    console.log('Splash Screen Check:', {
+      isLoggedIn,
+      splashShownInSession,
+      hasShownSplash,
+      authLoading: authInfo.loading,
+      userLoading
+    })
+    
+    // Show splash for logged-in users who haven't seen it in this session
+    if (isLoggedIn && !splashShownInSession && !hasShownSplash) {
+      console.log('Showing splash screen')
+      setShowSplashScreen(true)
+      sessionStorage.setItem('splashScreenShown', 'true')
+    }
+  }, [authInfo.loading, userLoading, user, authInfo.isLoggedIn, hasShownSplash])
 
   // Initialize active tab from URL parameters or localStorage
   useEffect(() => {
@@ -335,6 +365,19 @@ function DashboardContent() {
         return <AdminPanel />
       default: return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
     }
+  }
+
+  // Show splash screen if needed
+  if (showSplashScreen) {
+    return (
+      <SplashScreen 
+        onComplete={() => {
+          setShowSplashScreen(false)
+          setHasShownSplash(true)
+        }}
+        minDuration={2000}
+      />
+    )
   }
 
   if (authInfo.loading || userLoading) {

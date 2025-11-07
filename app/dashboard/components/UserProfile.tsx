@@ -98,6 +98,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
               id: post.id,
               author: post.postedBy?.name || 'Unknown User',
               username: post.postedBy?.email?.split('@')[0] || 'unknown',
+              authorId: post.postedBy?._id || post.postedBy,
               content: post.content,
               postType: post.postType,
               commentsEnabled: post.commentsEnabled,
@@ -131,6 +132,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             id: post._id,
             author: post.postedBy?.name || 'Unknown User',
             username: post.postedBy?.email?.split('@')[0] || 'unknown',
+            authorId: post.postedBy?._id || post.postedBy,
             content: post.content,
             postType: post.postType,
             commentsEnabled: post.commentsEnabled,
@@ -324,6 +326,11 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
     }
   }
 
+  // Handle post deletion
+  const handlePostDelete = (postId: string) => {
+    setUserPosts(prevPosts => prevPosts.filter(post => post.id !== postId))
+  }
+
   const renderTabContent = () => {
     switch (activeTab) {
       case 'posts':
@@ -339,6 +346,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                   post={post}
                   onViewUser={onViewUser}
                   onOpenProfilePopup={onOpenProfilePopup}
+                  onDelete={handlePostDelete}
                 />
               </div>
             ))}
@@ -1356,8 +1364,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                 src={viewerImage.url}
                 alt={viewerImage.type === 'profile' ? 'Profile Picture' : 'Banner Image'}
                 className={`${viewerImage.type === 'profile'
-                    ? 'max-w-[90vw] max-h-[90vh] rounded-2xl'
-                    : 'w-[95vw] h-[95vh] rounded-xl'
+                  ? 'max-w-[90vw] max-h-[90vh] rounded-2xl'
+                  : 'w-[95vw] h-[95vh] rounded-xl'
                   } object-contain shadow-2xl`}
               />
             </div>

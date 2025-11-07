@@ -13,7 +13,6 @@ export default function JobPosting() {
   const { addToast } = useToast()
   const [job, setJob] = useState({
     title: '',
-    company: '',
     type: 'Full-time' as 'Full-time' | 'Internship' | 'Freelance' | 'Contract',
     location: '',
     shortDescription: '',
@@ -105,10 +104,7 @@ export default function JobPosting() {
       newErrors.title = 'Job title is required'
     }
     
-    if (!job.company.trim()) {
-      newErrors.company = 'Company name is required'
-    }
-    
+
     if (!job.location.trim()) {
       newErrors.location = 'Location is required'
     }
@@ -155,11 +151,14 @@ export default function JobPosting() {
     setIsSubmitting(true)
     
     try {
+      // Get company name from professional details
+      const companyName = professionalDetails?.companyName || 'Unknown Company'
+      
       // Create job post object matching our schema
       const jobPost = {
         postedBy: user._id,
         title: job.title,
-        company: job.company,
+        company: companyName,
         shortDescription: job.shortDescription,
         detailedDescription: job.description,
         jobType: job.type,
@@ -200,7 +199,6 @@ export default function JobPosting() {
       // Reset form
       setJob({
         title: '',
-        company: '',
         type: 'Full-time',
         location: '',
         shortDescription: '',
@@ -272,6 +270,23 @@ export default function JobPosting() {
             <h2 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark">Job Details</h2>
           </div>
           
+          {/* Company Name Display */}
+          {professionalDetails && (
+            <div className="mb-6 p-4 bg-primary/5 border border-primary/20 rounded-xl">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-primary/10 rounded-lg">
+                  <Briefcase size={20} className="text-primary" />
+                </div>
+                <div>
+                  <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">Posting as</p>
+                  <p className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark">
+                    {professionalDetails.companyName}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div>
               <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
@@ -289,24 +304,6 @@ export default function JobPosting() {
               />
               {errors.title && (
                 <p className="text-red-500 text-xs mt-1">{errors.title}</p>
-              )}
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
-                Company Name *
-              </label>
-              <input
-                type="text"
-                value={job.company}
-                onChange={(e) => setJob({ ...job, company: e.target.value })}
-                className={`w-full px-4 py-3 text-sm bg-background-light dark:bg-background-dark border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark ${
-                  errors.company ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-border-light dark:border-border-dark'
-                }`}
-                placeholder="e.g., TechCorp Inc"
-                required
-              />
-              {errors.company && (
-                <p className="text-red-500 text-xs mt-1">{errors.company}</p>
               )}
             </div>
             <div>

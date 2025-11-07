@@ -51,6 +51,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
           id: post._id,
           author: post.postedBy?.name || 'Unknown User',
           username: post.postedBy?.email?.split('@')[0] || 'unknown',
+          authorId: post.postedBy?._id || post.postedBy,
           content: post.content,
           postType: post.postType,
           commentsEnabled: post.commentsEnabled,
@@ -81,6 +82,11 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
     loadData()
   }, [])
 
+  // Handle post deletion
+  const handlePostDelete = (postId: string) => {
+    setSocialPosts(prevPosts => prevPosts.filter(post => post.id !== postId))
+  }
+
   // Refresh posts periodically to get real-time updates
   useEffect(() => {
     const interval = setInterval(async () => {
@@ -90,6 +96,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
           id: post._id,
           author: post.postedBy?.name || 'Unknown User',
           username: post.postedBy?.email?.split('@')[0] || 'unknown',
+          authorId: post.postedBy?._id || post.postedBy,
           content: post.content,
           postType: post.postType,
           commentsEnabled: post.commentsEnabled,
@@ -626,7 +633,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                 </div>
                 <div>
                   {socialPosts.slice(0, 3).map((post) => (
-                    <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
+                    <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} />
                   ))}
                   {socialPosts.length > 3 && (
                     <div className="p-4 text-center border-t border-border-light/50 dark:border-border-dark/50">
@@ -678,20 +685,20 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                     />
                     {/* Insert social post every 3 job posts */}
                     {(index + 1) % 3 === 0 && socialPosts[Math.floor(index / 3)] && (
-                      <SocialPost post={socialPosts[Math.floor(index / 3)]} onOpenProfilePopup={onOpenProfilePopup} />
+                      <SocialPost post={socialPosts[Math.floor(index / 3)]} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} />
                     )}
                   </React.Fragment>
                 ))}
                 {/* Remaining social posts */}
                 {socialPosts.slice(Math.ceil(filteredJobs.length / 3)).map((post) => (
-                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
+                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} />
                 ))}
               </>
             ) : (
               <>
                 {/* Show social posts even when no jobs match */}
                 {socialPosts.map((post) => (
-                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} />
+                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} />
                 ))}
               </>
             )}

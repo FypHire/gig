@@ -349,7 +349,11 @@ export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
               ) : (
                 <>
                   {posts.map((post) => (
-                    <SocialPost key={post.id} post={post} />
+                    <SocialPost 
+                      key={post.id} 
+                      post={post}
+                      onDelete={(postId) => setPosts(prev => prev.filter(p => p.id !== postId))}
+                    />
                   ))}
                   
                   {hasMore && (

@@ -307,6 +307,15 @@ export const postsApi = {
     
     const response = await fetch(url)
     return handleResponse<{ success: boolean; isLiked: boolean; likeCount: number; likes: any[] }>(response)
+  },
+
+  async deletePost(postId: string, userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/posts/${postId}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId })
+    })
+    return handleResponse<{ success: boolean; message: string }>(response)
   }
 }
 

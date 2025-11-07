@@ -20,6 +20,7 @@ interface SocialPostProps {
     comments: number
     image?: string
     profilePicture?: string
+    authorId?: string
     // Job-specific fields
     title?: string
     company?: string
@@ -31,9 +32,10 @@ interface SocialPostProps {
   onUserClick?: (userId: string) => void
   onViewUser?: (userId: string) => void
   onOpenProfilePopup?: (userId: string) => void
+  onDelete?: (postId: string) => void
 }
 
-export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup }: SocialPostProps) {
+export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup, onDelete }: SocialPostProps) {
   const { user } = useUser()
   const [isLiked, setIsLiked] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
@@ -46,6 +48,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const commentsEnabled = post.commentsEnabled !== false // Default to true
 
   // Load like status on component mount
@@ -284,6 +287,33 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     return `${Math.floor(diffInSeconds / 86400)}d`
   }
 
+  // Delete post functionality
+  const handleDeletePost = async () => {
+    if (!user) return
+    
+    if (!confirm('Are you sure you want to delete this post? This action cannot be undone.')) {
+      return
+    }
+
+    setDeleting(true)
+    try {
+      await postsApi.deletePost(post.id, user._id)
+      
+      // Call the onDelete callback if provided
+      if (onDelete) {
+        onDelete(post.id)
+      }
+    } catch (error) {
+      console.error('Failed to delete post:', error)
+      alert('Failed to delete post. Please try again.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  // Check if current user is the post author
+  const isPostAuthor = user && (post.authorId === user._id || post.username === user.email?.split('@')[0])
+
   return (
     <>
       <div className="bg-surface-light dark:bg-surface-dark border-b border-border-light/50 dark:border-border-dark/50 p-3 md:p-4 hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-all duration-200">
@@ -318,52 +348,70 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
           {/* Content */}
           <div className="flex-1 min-w-0">
           {/* Header */}
-          <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-            <button
-              onClick={() => {
-                if (onViewUser) {
-                  onViewUser(post.username || '')
-                } else if (onUserClick) {
-                  onUserClick(post.username || '')
-                } else {
-                  // Default behavior: navigate to profile page
-                  window.location.href = `/profile/${post.username || ''}`
-                }
-              }}
-              className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline hover:text-primary transition-colors cursor-pointer"
-            >
-              {post.author || 'Unknown User'}
-            </button>
-            <button
-              onClick={() => {
-                if (onViewUser) {
-                  onViewUser(post.username || '')
-                } else if (onUserClick) {
-                  onUserClick(post.username || '')
-                } else {
-                  // Default behavior: navigate to profile page
-                  window.location.href = `/profile/${post.username || ''}`
-                }
-              }}
-              className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors cursor-pointer"
-            >
-              @{post.username || 'unknown'}
-            </button>
-            <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
-            <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-              {timeAgo(post.createdAt)}
-            </span>
-            {post.postType && post.postType !== 'post' && (
-              <>
-                <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
-                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                  post.postType === 'job' 
-                    ? 'bg-blue-100 dark:bg-accent-dark/20 text-blue-700 dark:text-accent-dark' 
-                    : 'bg-purple-100 dark:bg-primary/20 text-purple-700 dark:text-primary'
-                }`}>
-                  {post.postType === 'job' ? '💼 Job' : '⚡ Gig'}
-                </span>
-              </>
+          <div className="flex items-center justify-between gap-1.5 mb-1 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                onClick={() => {
+                  if (onViewUser) {
+                    onViewUser(post.username || '')
+                  } else if (onUserClick) {
+                    onUserClick(post.username || '')
+                  } else {
+                    // Default behavior: navigate to profile page
+                    window.location.href = `/profile/${post.username || ''}`
+                  }
+                }}
+                className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline hover:text-primary transition-colors cursor-pointer"
+              >
+                {post.author || 'Unknown User'}
+              </button>
+              <button
+                onClick={() => {
+                  if (onViewUser) {
+                    onViewUser(post.username || '')
+                  } else if (onUserClick) {
+                    onUserClick(post.username || '')
+                  } else {
+                    // Default behavior: navigate to profile page
+                    window.location.href = `/profile/${post.username || ''}`
+                  }
+                }}
+                className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors cursor-pointer"
+              >
+                @{post.username || 'unknown'}
+              </button>
+              <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
+              <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                {timeAgo(post.createdAt)}
+              </span>
+              {post.postType && post.postType !== 'post' && (
+                <>
+                  <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
+                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                    post.postType === 'job' 
+                      ? 'bg-blue-100 dark:bg-accent-dark/20 text-blue-700 dark:text-accent-dark' 
+                      : 'bg-purple-100 dark:bg-primary/20 text-purple-700 dark:text-primary'
+                  }`}>
+                    {post.postType === 'job' ? '💼 Job' : '⚡ Gig'}
+                  </span>
+                </>
+              )}
+            </div>
+            
+            {/* Delete button for post author */}
+            {isPostAuthor && (
+              <button
+                onClick={handleDeletePost}
+                disabled={deleting}
+                className="text-text_secondary-light dark:text-text_secondary-dark hover:text-red-600 dark:hover:text-red-500 transition-colors p-1.5 rounded-full hover:bg-red-100 dark:hover:bg-red-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Delete post"
+              >
+                {deleting ? (
+                  <div className="w-4 h-4 border border-red-600/20 border-t-red-600 rounded-full animate-spin" />
+                ) : (
+                  <Trash2 size={16} />
+                )}
+              </button>
             )}
           </div>
 

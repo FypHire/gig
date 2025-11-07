@@ -67,6 +67,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
   const [showFollowingModal, setShowFollowingModal] = useState(false)
   const [refreshTrigger, setRefreshTrigger] = useState(0)
   const [showResumeModal, setShowResumeModal] = useState(false)
+  const [showImageViewer, setShowImageViewer] = useState(false)
+  const [viewerImage, setViewerImage] = useState<{ url: string; type: 'profile' | 'banner' } | null>(null)
 
   // Load user data on component mount
   useEffect(() => {
@@ -75,22 +77,22 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
 
       try {
         setLoading(true)
-        
+
         if (viewingUserId && viewingUserId !== currentUser._id) {
           // Loading another user's profile
           setIsViewingOtherUser(true)
-          
+
           // Load the other user's data
           const response = await fetch(`/api/users/${viewingUserId}/public?limit=10&page=1`)
           const data = await response.json()
-          
+
           if (response.ok) {
             setViewingUser(data.user)
-            
+
             // Debug: Log the user data to see what we're getting
             console.log('User data from API:', data.user)
             console.log('Stats:', data.user.stats)
-            
+
             // Transform posts to match expected format
             const transformedPosts = data.posts.map((post: any) => ({
               id: post.id,
@@ -186,7 +188,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             {!currentUser ? 'Please Login' : 'Loading Profile...'}
           </h2>
           <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6">
-            {!currentUser 
+            {!currentUser
               ? 'You need to be logged in to view your profile and access your personal information.'
               : 'Please wait while we load the profile information.'
             }
@@ -302,17 +304,17 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
       console.log('Profile updated successfully:', response)
       // Refresh user data to show updated profile
       await refreshUser()
-      
+
       // Trigger a reload of user data in this component
       setRefreshTrigger(prev => prev + 1)
-      
+
       setIsEditModalOpen(false)
-      
+
       // Check if portfolio is now complete and mark onboarding as completed
-      const portfolioComplete = (updatedProfile.skills && updatedProfile.skills.length > 0) || 
-                                (updatedProfile.education && updatedProfile.education.length > 0) || 
-                                (updatedProfile.experience && updatedProfile.experience.length > 0) || 
-                                (updatedProfile.projects && updatedProfile.projects.length > 0)
+      const portfolioComplete = (updatedProfile.skills && updatedProfile.skills.length > 0) ||
+        (updatedProfile.education && updatedProfile.education.length > 0) ||
+        (updatedProfile.experience && updatedProfile.experience.length > 0) ||
+        (updatedProfile.projects && updatedProfile.projects.length > 0)
       if (portfolioComplete) {
         localStorage.setItem('onboardingCompleted', 'true')
       }
@@ -333,8 +335,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                 className="transform transition-all duration-300 hover:scale-[1.02] hover:shadow-lg"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
-                <SocialPost 
-                  post={post} 
+                <SocialPost
+                  post={post}
                   onViewUser={onViewUser}
                   onOpenProfilePopup={onOpenProfilePopup}
                 />
@@ -413,10 +415,10 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                     {/* Step 2: Under Review */}
                     <div className="flex items-center gap-3">
                       <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'pending' ||
-                          application.application.status === 'reviewed' ||
-                          application.application.status === 'accepted' ||
-                          application.application.status === 'rejected'
-                          ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                        application.application.status === 'reviewed' ||
+                        application.application.status === 'accepted' ||
+                        application.application.status === 'rejected'
+                        ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
                         }`}>
                         {application.application.status === 'pending' ||
                           application.application.status === 'reviewed' ||
@@ -425,10 +427,10 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                       </div>
                       <div className="flex-1">
                         <span className={`text-sm font-medium ${application.application.status === 'pending' ||
-                            application.application.status === 'reviewed' ||
-                            application.application.status === 'accepted' ||
-                            application.application.status === 'rejected'
-                            ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
+                          application.application.status === 'reviewed' ||
+                          application.application.status === 'accepted' ||
+                          application.application.status === 'rejected'
+                          ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
                           }`}>
                           Under Review
                         </span>
@@ -441,16 +443,16 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                     {/* Step 3: In Progress */}
                     <div className="flex items-center gap-3">
                       <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'accepted' ||
-                          application.application.status === 'rejected'
-                          ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                        application.application.status === 'rejected'
+                        ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
                         }`}>
                         {application.application.status === 'accepted' ||
                           application.application.status === 'rejected' ? '✓' : '3'}
                       </div>
                       <div className="flex-1">
                         <span className={`text-sm font-medium ${application.application.status === 'accepted' ||
-                            application.application.status === 'rejected'
-                            ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
+                          application.application.status === 'rejected'
+                          ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
                           }`}>
                           In Progress
                         </span>
@@ -463,19 +465,19 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                     {/* Step 4: Final Decision */}
                     <div className="flex items-center gap-3">
                       <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'accepted' ||
-                          application.application.status === 'rejected'
-                          ? application.application.status === 'accepted'
-                            ? 'bg-green-500 text-white'
-                            : 'bg-red-500 text-white'
-                          : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                        application.application.status === 'rejected'
+                        ? application.application.status === 'accepted'
+                          ? 'bg-green-500 text-white'
+                          : 'bg-red-500 text-white'
+                        : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
                         }`}>
                         {application.application.status === 'accepted' ? '✓' :
                           application.application.status === 'rejected' ? '✕' : '4'}
                       </div>
                       <div className="flex-1">
                         <span className={`text-sm font-medium ${application.application.status === 'accepted' ||
-                            application.application.status === 'rejected'
-                            ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
+                          application.application.status === 'rejected'
+                          ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
                           }`}>
                           {application.application.status === 'accepted' ? 'Congratulations!' :
                             application.application.status === 'rejected' ? 'Not Selected' : 'Decision Pending'}
@@ -547,11 +549,11 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
         )
       case 'portfolio':
         const isOwnProfile = !isViewingOtherUser
-        const portfolioComplete = (profile.skills && profile.skills.length > 0) || 
-                                  (profile.education && profile.education.length > 0) || 
-                                  (profile.experience && profile.experience.length > 0) || 
-                                  (profile.projects && profile.projects.length > 0)
-        
+        const portfolioComplete = (profile.skills && profile.skills.length > 0) ||
+          (profile.education && profile.education.length > 0) ||
+          (profile.experience && profile.experience.length > 0) ||
+          (profile.projects && profile.projects.length > 0)
+
         return (
           <div className="p-4 space-y-6">
             {isOwnProfile && !portfolioComplete && (
@@ -577,7 +579,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                 </div>
               </div>
             )}
-            
+
             {/* Resume Preview - Show Latest Resume */}
             {profile.resumes && profile.resumes.length > 0 && (() => {
               // Sort resumes by uploadedAt date (newest first) and get the latest
@@ -587,7 +589,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                 return dateB - dateA
               })
               const latestResume = sortedResumes[0]
-              
+
               return (
                 <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-lg transition-all duration-300 group">
                   <div className="p-6">
@@ -617,7 +619,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                 </div>
               )
             })()}
-            
+
             {/* Skills */}
             <div>
               <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark mb-4">Skills & Expertise</h3>
@@ -659,7 +661,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                             )}
                           </div>
                         </div>
-                        
+
                         {/* Project Dates */}
                         {(project.startMonth && project.startYear) && (
                           <div className="flex items-center gap-2 text-sm text-text_secondary-light dark:text-text_secondary-dark">
@@ -669,7 +671,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                             </span>
                           </div>
                         )}
-                        
+
                         {/* Project Skills */}
                         {project.skills && project.skills.length > 0 && (
                           <div className="flex flex-wrap gap-2">
@@ -678,21 +680,21 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                             ))}
                           </div>
                         )}
-                        
+
                         {/* Associated With */}
                         {project.associatedWith && (
                           <div className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
                             <span className="font-semibold">Associated with:</span> {project.associatedWith}
                           </div>
                         )}
-                        
+
                         {/* Contributors */}
                         {project.contributors && project.contributors.length > 0 && (
                           <div className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
                             <span className="font-semibold">Contributors:</span> {project.contributors.join(', ')}
                           </div>
                         )}
-                        
+
                         {/* Project Media */}
                         {project.media && project.media.length > 0 && (
                           <div className="grid grid-cols-2 gap-2 mt-2">
@@ -701,7 +703,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                             ))}
                           </div>
                         )}
-                        
+
                         {/* Project URL */}
                         {project.url && (
                           <a
@@ -767,7 +769,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                           </p>
                         )}
                         {exp.description && <p className="text-text_primary-light dark:text-text_primary-dark leading-relaxed mb-3">{exp.description}</p>}
-                        
+
                         {/* Experience Skills */}
                         {exp.skills && exp.skills.length > 0 && (
                           <div className="flex flex-wrap gap-2 mt-3">
@@ -776,21 +778,21 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                             ))}
                           </div>
                         )}
-                        
+
                         {/* Profile Headline */}
                         {exp.profileHeadline && (
                           <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mt-2 italic">
                             "{exp.profileHeadline}"
                           </p>
                         )}
-                        
+
                         {/* Job Source */}
                         {exp.jobSource && (
                           <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">
                             Source: {exp.jobSource}
                           </p>
                         )}
-                        
+
                         {/* Experience Media */}
                         {exp.media && exp.media.length > 0 && (
                           <div className="grid grid-cols-2 gap-2 mt-3">
@@ -919,9 +921,24 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
       {/* Profile Banner */}
       <div className="relative group">
         {/* Banner Image */}
-        <div className="h-48 md:h-64 bg-gradient-to-br from-primary/30 via-accent/20 to-primary/40 rounded-t-xl overflow-hidden relative">
+        <div
+          className="h-48 md:h-64 bg-gradient-to-br from-primary/30 via-accent/20 to-primary/40 rounded-t-xl overflow-hidden relative cursor-pointer"
+          onClick={() => {
+            if (profile.bannerImage) {
+              setViewerImage({ url: profile.bannerImage, type: 'banner' })
+              setShowImageViewer(true)
+            }
+          }}
+        >
           {profile.bannerImage ? (
-            <img src={profile.bannerImage} alt="Banner" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+            <>
+              <img src={profile.bannerImage} alt="Banner" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                <div className="px-4 py-2 bg-white/90 dark:bg-black/90 rounded-lg text-sm font-medium text-gray-900 dark:text-white">
+                  Click to view full size
+                </div>
+              </div>
+            </>
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-primary/40 via-accent/30 to-primary/50 flex items-center justify-center relative overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse"></div>
@@ -949,9 +966,22 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
         {/* Profile Info Overlay */}
         <div className="absolute -bottom-16 left-4 md:left-6">
           <div className="relative group">
-            <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-surface-light dark:border-surface-dark overflow-hidden bg-gradient-to-br from-primary to-accent shadow-2xl transition-all duration-300 group-hover:scale-105 group-hover:shadow-primary/25">
+            <div
+              className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-surface-light dark:border-surface-dark overflow-hidden bg-gradient-to-br from-primary to-accent shadow-2xl transition-all duration-300 group-hover:scale-105 group-hover:shadow-primary/25 cursor-pointer"
+              onClick={() => {
+                if (profile.profilePicture) {
+                  setViewerImage({ url: profile.profilePicture, type: 'profile' })
+                  setShowImageViewer(true)
+                }
+              }}
+            >
               {profile.profilePicture ? (
-                <img src={profile.profilePicture} alt="Profile" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" />
+                <>
+                  <img src={profile.profilePicture} alt="Profile" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                    <div className="text-white text-xs font-medium">View</div>
+                  </div>
+                </>
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-white text-2xl md:text-3xl font-bold bg-gradient-to-br from-primary to-accent">
                   {profile.name[0]}
@@ -1039,7 +1069,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
 
               <div className="flex items-center justify-between mt-6">
                 <div className="flex gap-8 text-sm">
-                  <div 
+                  <div
                     onClick={() => setShowFollowingModal(true)}
                     className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
                   >
@@ -1048,7 +1078,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                     </span>
                     <span className="text-text_secondary-light dark:text-text_secondary-dark font-medium">Following</span>
                   </div>
-                  <div 
+                  <div
                     onClick={() => setShowFollowersModal(true)}
                     className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
                   >
@@ -1214,9 +1244,9 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
           return dateB - dateA
         })
         const latestResume = sortedResumes[0]
-        
+
         if (!latestResume) return null
-        
+
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md overflow-y-auto p-4 animate-in fade-in duration-300">
             <div className="w-full max-w-5xl bg-surface-light dark:bg-surface-dark rounded-3xl shadow-2xl max-h-[90vh] overflow-hidden border border-border-light/20 dark:border-border-dark/20 animate-in slide-in-from-bottom-4 duration-300 flex flex-col">
@@ -1289,6 +1319,56 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
           </div>
         )
       })()}
+
+      {/* Image Viewer Modal */}
+      {showImageViewer && viewerImage && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 backdrop-blur-sm animate-in fade-in duration-300"
+          onClick={() => {
+            setShowImageViewer(false)
+            setViewerImage(null)
+          }}
+        >
+          <div className="relative w-full h-full flex items-center justify-center p-2 md:p-4">
+            {/* Close Button */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setShowImageViewer(false)
+                setViewerImage(null)
+              }}
+              className="absolute top-4 right-4 z-10 p-3 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full transition-all duration-200 hover:scale-110 group"
+            >
+              <X size={24} className="text-white" />
+            </button>
+
+            {/* Image Type Label */}
+            <div className="absolute top-4 left-4 z-10 px-4 py-2 bg-white/10 backdrop-blur-md rounded-full text-white text-sm font-medium">
+              {viewerImage.type === 'profile' ? '👤 Profile Picture' : '🖼️ Banner Image'}
+            </div>
+
+            {/* Image Container */}
+            <div
+              className="relative w-full h-full flex items-center justify-center animate-in zoom-in-95 duration-300"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={viewerImage.url}
+                alt={viewerImage.type === 'profile' ? 'Profile Picture' : 'Banner Image'}
+                className={`${viewerImage.type === 'profile'
+                    ? 'max-w-[90vw] max-h-[90vh] rounded-2xl'
+                    : 'w-[95vw] h-[95vh] rounded-xl'
+                  } object-contain shadow-2xl`}
+              />
+            </div>
+
+            {/* Click outside hint */}
+            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 px-4 py-2 bg-white/10 backdrop-blur-md rounded-full text-white text-sm font-medium">
+              Click anywhere to close
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

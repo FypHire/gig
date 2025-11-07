@@ -19,6 +19,11 @@ export interface User {
   experience?: Experience[]
   education?: Education[]
   openSourceContributions?: OpenSourceContribution[]
+  resumes?: Array<{
+    url: string
+    uploadedAt: Date | string
+    fileName?: string
+  }>
   likes?: string[]
 }
 

@@ -375,6 +375,11 @@ export const profileApi = {
     experience?: any[]
     education?: any[]
     openSourceContributions?: any[]
+    resumes?: Array<{
+      url: string
+      uploadedAt: string
+      fileName?: string
+    }>
   }) {
     const response = await fetch(`${API_BASE_URL}/api/users/${userId}/profile`, {
       method: 'PUT',

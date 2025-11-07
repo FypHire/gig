@@ -28,7 +28,7 @@ export async function GET(
     const user = await User.findById(userId)
       .populate('followers', 'name email profilePicture')
       .populate('following', 'name email profilePicture')
-      .select('name email bio location website profilePicture bannerImage createdAt isProfessional professionalDetails followers following')
+      .select('name email bio location website profilePicture bannerImage resumes createdAt isProfessional professionalDetails followers following')
       .lean()
 
     if (!user) {
@@ -85,6 +85,7 @@ export async function GET(
         website: user.website,
         profilePicture: user.profilePicture,
         bannerImage: user.bannerImage,
+        resumes: user.resumes || [],
         joinedDate: user.createdAt,
         isProfessional: user.isProfessional,
         professionalDetails: user.professionalDetails,

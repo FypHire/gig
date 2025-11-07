@@ -35,6 +35,11 @@ export interface IUser extends Document {
   experience?: any[]
   education?: any[]
   openSourceContributions?: any[]
+  resumes?: Array<{
+    url: string
+    uploadedAt: Date
+    fileName?: string
+  }>
 }
 
 const UserSchema = new Schema<IUser>({
@@ -111,6 +116,20 @@ const UserSchema = new Schema<IUser>({
   }],
   openSourceContributions: [{
     type: Schema.Types.Mixed
+  }],
+  resumes: [{
+    url: {
+      type: String,
+      required: true
+    },
+    uploadedAt: {
+      type: Date,
+      default: Date.now
+    },
+    fileName: {
+      type: String,
+      default: ''
+    }
   }]
 }, {
   timestamps: true

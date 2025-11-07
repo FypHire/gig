@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Edit3, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Plus, Bookmark, User, Users, UserCheck, ArrowLeft } from 'lucide-react'
+import { Edit3, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Plus, Bookmark, User, Users, UserCheck, ArrowLeft, FileText, X } from 'lucide-react'
 import SocialPost from './SocialPost'
 import JobCard from './JobCard'
 import EditProfileModal from './EditProfileModal'
@@ -66,6 +66,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
   const [showFollowersModal, setShowFollowersModal] = useState(false)
   const [showFollowingModal, setShowFollowingModal] = useState(false)
   const [refreshTrigger, setRefreshTrigger] = useState(0)
+  const [showResumeModal, setShowResumeModal] = useState(false)
 
   // Load user data on component mount
   useEffect(() => {
@@ -245,6 +246,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
     experience: user.experience || [],
     education: user.education || [],
     openSourceContributions: user.openSourceContributions || [],
+    resumes: (user as any)?.resumes || [],
     isProfessional: user.isProfessional || false,
     professionalDetails: user.professionalDetails || null,
     stats: {
@@ -293,7 +295,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
         projects: updatedProfile.projects || [],
         experience: updatedProfile.experience || [],
         education: updatedProfile.education || [],
-        openSourceContributions: updatedProfile.openSourceContributions || []
+        openSourceContributions: updatedProfile.openSourceContributions || [],
+        resumes: updatedProfile.resumes || []
       })
 
       console.log('Profile updated successfully:', response)
@@ -574,6 +577,47 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                 </div>
               </div>
             )}
+            
+            {/* Resume Preview - Show Latest Resume */}
+            {profile.resumes && profile.resumes.length > 0 && (() => {
+              // Sort resumes by uploadedAt date (newest first) and get the latest
+              const sortedResumes = [...profile.resumes].sort((a: any, b: any) => {
+                const dateA = new Date(a.uploadedAt || 0).getTime()
+                const dateB = new Date(b.uploadedAt || 0).getTime()
+                return dateB - dateA
+              })
+              const latestResume = sortedResumes[0]
+              
+              return (
+                <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-lg transition-all duration-300 group">
+                  <div className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="w-16 h-16 bg-gradient-to-br from-primary/20 to-accent/20 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
+                          <FileText className="text-primary" size={32} />
+                        </div>
+                        <div>
+                          <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">
+                            Resume
+                          </h3>
+                          <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                            {latestResume.fileName || 'Latest Resume'} • {profile.resumes.length} {profile.resumes.length === 1 ? 'resume' : 'resumes'} uploaded
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => setShowResumeModal(true)}
+                        className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
+                      >
+                        <FileText size={18} />
+                        View Resume
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )
+            })()}
+            
             {/* Skills */}
             <div>
               <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark mb-4">Skills & Expertise</h3>
@@ -1160,6 +1204,91 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
         userName={user?.name || ''}
         type="following"
       />
+
+      {/* Resume View Modal */}
+      {showResumeModal && profile.resumes && profile.resumes.length > 0 && (() => {
+        // Sort resumes by uploadedAt date (newest first) and get the latest
+        const sortedResumes = [...profile.resumes].sort((a: any, b: any) => {
+          const dateA = new Date(a.uploadedAt || 0).getTime()
+          const dateB = new Date(b.uploadedAt || 0).getTime()
+          return dateB - dateA
+        })
+        const latestResume = sortedResumes[0]
+        
+        if (!latestResume) return null
+        
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md overflow-y-auto p-4 animate-in fade-in duration-300">
+            <div className="w-full max-w-5xl bg-surface-light dark:bg-surface-dark rounded-3xl shadow-2xl max-h-[90vh] overflow-hidden border border-border-light/20 dark:border-border-dark/20 animate-in slide-in-from-bottom-4 duration-300 flex flex-col">
+              {/* Header */}
+              <div className="flex items-center justify-between p-6 border-b border-border-light/30 dark:border-border-dark/30 bg-gradient-to-r from-surface-light to-surface-light/95 dark:from-surface-dark dark:to-surface-dark/95 backdrop-blur-sm">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                    <FileText className="text-primary" size={20} />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
+                      Resume Preview
+                    </h2>
+                    <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                      {latestResume.fileName || `${profile.name}'s Resume`}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <a
+                    href={latestResume.url}
+                    download={latestResume.fileName || `${profile.name}_Resume.pdf`}
+                    className="px-4 py-2 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-all duration-200 font-medium flex items-center gap-2"
+                  >
+                    <ExternalLink size={16} />
+                    Download
+                  </a>
+                  <button
+                    onClick={() => setShowResumeModal(false)}
+                    className="p-3 rounded-xl hover:bg-background-light dark:hover:bg-background-dark transition-all duration-200 hover:scale-105 group"
+                  >
+                    <X size={20} className="text-text_secondary-light dark:text-text_secondary-dark group-hover:text-text_primary-light dark:group-hover:text-text_primary-dark transition-colors" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Resume Content */}
+              <div className="flex-1 overflow-y-auto p-6 bg-background-light/50 dark:bg-background-dark/50">
+                {latestResume.url.startsWith('data:application/pdf') || latestResume.url.startsWith('data:') ? (
+                  <iframe
+                    src={latestResume.url}
+                    className="w-full h-full min-h-[600px] rounded-xl border border-border-light/50 dark:border-border-dark/50"
+                    title="Resume Preview"
+                  />
+                ) : (
+                  <div className="w-full h-full min-h-[600px] rounded-xl border border-border-light/50 dark:border-border-dark/50 bg-white dark:bg-gray-800 flex items-center justify-center">
+                    <div className="text-center p-8">
+                      <FileText className="text-primary mx-auto mb-4" size={64} />
+                      <p className="text-text_primary-light dark:text-text_primary-dark font-semibold mb-2">
+                        Resume Preview
+                      </p>
+                      <p className="text-text_secondary-light dark:text-text_secondary-dark mb-4">
+                        Click the download button to view the resume
+                      </p>
+                      <a
+                        href={latestResume.url}
+                        download={latestResume.fileName || `${profile.name}_Resume.pdf`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105"
+                      >
+                        <ExternalLink size={18} />
+                        Download Resume
+                      </a>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }

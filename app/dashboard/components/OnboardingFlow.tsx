@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { X, ChevronRight, ChevronLeft, Check, Upload, Camera, Image as ImageIcon, Plus, Trash2 } from 'lucide-react'
+import { X, ChevronRight, ChevronLeft, Check, Upload, Camera, Image as ImageIcon, Plus, Trash2, FileText } from 'lucide-react'
 import ImageUpload from './ImageUpload'
 import { useUser } from '../../contexts/UserContext'
 import { profileApi } from '../../utils/api'
@@ -10,7 +10,7 @@ interface OnboardingFlowProps {
   onComplete: () => void
 }
 
-const TOTAL_STEPS = 7
+const TOTAL_STEPS = 8
 
 export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const { user, refreshUser } = useUser()
@@ -39,7 +39,10 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     openSourceContributions: user?.openSourceContributions || [],
 
     // Step 7: Projects
-    projects: user?.projects || []
+    projects: user?.projects || [],
+    
+    // Step 8: Resume
+    resumes: (user as any)?.resumes || []
   })
 
   // Update formData when user changes
@@ -56,7 +59,8 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         experience: user.experience || [],
         education: user.education || [],
         openSourceContributions: user.openSourceContributions || [],
-        projects: user.projects || []
+        projects: user.projects || [],
+        resumes: (user as any).resumes || []
       })
     }
   }, [user])
@@ -112,6 +116,8 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const [newProjectSkill, setNewProjectSkill] = useState('')
   const [newExperienceSkill, setNewExperienceSkill] = useState('')
   const [isSaving, setIsSaving] = useState(false)
+  const [isUploadingResume, setIsUploadingResume] = useState(false)
+  const resumeFileInputRef = React.useRef<HTMLInputElement>(null)
 
   const addSkill = () => {
     if (newSkill.trim() && !formData.skills.includes(newSkill.trim())) {
@@ -303,15 +309,17 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         return true
       case 2: // Basic Information - name required
         return formData.name.trim().length > 0
-      case 3: // Skills - optional, can skip
+      case 3: // Resume - optional, can skip
         return true
-      case 4: // Experience - optional, can skip
+      case 4: // Skills - optional, can skip
         return true
-      case 5: // Education - optional, can skip
+      case 5: // Experience - optional, can skip
         return true
-      case 6: // Open Source Contributions - optional, can skip
+      case 6: // Education - optional, can skip
         return true
-      case 7: // Projects - optional, can skip
+      case 7: // Open Source Contributions - optional, can skip
+        return true
+      case 8: // Projects - optional, can skip
         return true
       default:
         return false
@@ -322,11 +330,12 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     switch (currentStep) {
       case 1: return 'Profile Images'
       case 2: return 'Basic Information'
-      case 3: return 'Skills & Expertise'
-      case 4: return 'Professional Experience'
-      case 5: return 'Education'
-      case 6: return 'Open Source Contributions'
-      case 7: return 'Projects'
+      case 3: return 'Upload Resume'
+      case 4: return 'Skills & Expertise'
+      case 5: return 'Professional Experience'
+      case 6: return 'Education'
+      case 7: return 'Open Source Contributions'
+      case 8: return 'Projects'
       default: return ''
     }
   }
@@ -338,14 +347,16 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       case 2:
         return renderBasicInfo()
       case 3:
-        return renderSkills()
+        return renderResume()
       case 4:
-        return renderExperience()
+        return renderSkills()
       case 5:
-        return renderEducation()
+        return renderExperience()
       case 6:
-        return renderContributions()
+        return renderEducation()
       case 7:
+        return renderContributions()
+      case 8:
         return renderProjects()
       default:
         return null
@@ -1100,6 +1111,180 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       </button>
     </div>
   )
+
+  const handleResumeFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0]
+      if (!file) return
+
+      // Validate file type (PDF, DOC, DOCX)
+      const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+      const allowedExtensions = ['.pdf', '.doc', '.docx']
+      const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'))
+      
+      if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension)) {
+        alert('Please select a PDF, DOC, or DOCX file')
+        return
+      }
+
+      // Validate file size (10MB max)
+      if (file.size > 10 * 1024 * 1024) {
+        alert('File size must be less than 10MB')
+        return
+      }
+
+      try {
+        setIsUploadingResume(true)
+
+        // For now, we'll use a data URL as the resume URL
+        // In a real app, you'd upload to a cloud service like Cloudinary, AWS S3, etc.
+        const resumeUrl = await uploadResumeFile(file)
+        const newResume = {
+          url: resumeUrl,
+          uploadedAt: new Date().toISOString(),
+          fileName: file.name
+        }
+        setFormData({ ...formData, resumes: [...(formData.resumes || []), newResume] })
+      } catch (error) {
+        console.error('Error uploading resume:', error)
+        alert('Failed to upload resume. Please try again.')
+      } finally {
+        setIsUploadingResume(false)
+      }
+    }
+
+  const uploadResumeFile = async (file: File): Promise<string> => {
+      // This is a mock implementation
+      // In a real app, you would:
+      // 1. Upload to a cloud service (Cloudinary, AWS S3, etc.)
+      // 2. Get the public URL back
+      // 3. Return that URL
+      
+      // For now, we'll create a data URL
+      return new Promise((resolve) => {
+        const reader = new FileReader()
+        reader.onload = (e) => {
+          resolve(e.target?.result as string)
+        }
+        reader.readAsDataURL(file)
+      })
+    }
+
+  const handleRemoveResume = (index: number) => {
+    const updatedResumes = formData.resumes.filter((_: any, i: number) => i !== index)
+    setFormData({ ...formData, resumes: updatedResumes })
+    if (resumeFileInputRef.current) {
+      resumeFileInputRef.current.value = ''
+    }
+  }
+
+  const renderResume = () => {
+    return (
+      <div className="space-y-6">
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+            <FileText className="text-primary" size={32} />
+          </div>
+          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
+            Upload Resume
+          </h2>
+          <p className="text-text_secondary-light dark:text-text_secondary-dark">
+            Upload your resume or CV (optional - you can skip this step)
+          </p>
+        </div>
+        
+        <div className="space-y-4">
+          <input
+            ref={resumeFileInputRef}
+            type="file"
+            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            onChange={handleResumeFileSelect}
+            className="hidden"
+            disabled={isUploadingResume}
+          />
+
+          {/* List of uploaded resumes */}
+          {formData.resumes && formData.resumes.length > 0 && (
+            <div className="space-y-3">
+              {formData.resumes.map((resume: any, index: number) => (
+                <div key={index} className="p-4 bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-xl border border-border-light/20 dark:border-border-dark/20">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center">
+                        <FileText className="text-primary" size={24} />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-text_primary-light dark:text-text_primary-dark mb-1">
+                          {resume.fileName || `Resume ${index + 1}`}
+                        </h4>
+                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                          Uploaded {new Date(resume.uploadedAt).toLocaleDateString()}
+                        </p>
+                        {resume.url.startsWith('data:') && (
+                          <a
+                            href={resume.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-primary hover:underline mt-1 inline-block"
+                          >
+                            View Resume
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleRemoveResume(index)}
+                      className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Upload new resume */}
+          <div
+              onClick={() => resumeFileInputRef.current?.click()}
+              className="relative border-2 border-dashed border-border-light/50 dark:border-border-dark/50 rounded-2xl p-12 text-center cursor-pointer hover:border-primary/50 dark:hover:border-primary/50 transition-all duration-300 group bg-background-light/50 dark:bg-background-dark/50 hover:bg-background-light dark:hover:bg-background-dark"
+            >
+              <div className="flex flex-col items-center gap-4">
+                {isUploadingResume ? (
+                  <>
+                    <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
+                      <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+                    <p className="text-text_primary-light dark:text-text_primary-dark font-medium">
+                      Uploading resume...
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                      <Upload className="text-primary" size={32} />
+                    </div>
+                    <div>
+                      <p className="text-text_primary-light dark:text-text_primary-dark font-semibold mb-1">
+                        Click to upload your resume
+                      </p>
+                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                        PDF, DOC, or DOCX (Max 10MB)
+                      </p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+          <div className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20">
+            <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+              <strong className="text-text_primary-light dark:text-text_primary-dark">Tip:</strong> You can upload multiple resumes. The latest one will be shown in your portfolio. Make sure your resume is up-to-date and highlights your relevant skills and experience.
+            </p>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="fixed inset-0 z-50 bg-gradient-to-br from-gray-900/95 via-black/95 to-gray-900/95 backdrop-blur-xl overflow-y-auto p-4 scrollbar-hide">

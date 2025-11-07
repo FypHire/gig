@@ -6,6 +6,7 @@ import { timeAgo } from '../../utils/dateUtils'
 import { useUser } from '../../contexts/UserContext'
 import { postsApi, savedPostsApi } from '../../utils/api'
 import ShareModal from './ShareModal'
+import DeletePostModal from './DeletePostModal'
 
 interface SocialPostProps {
   post: {
@@ -43,6 +44,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const [commentCount, setCommentCount] = useState(post.comments)
   const [showComments, setShowComments] = useState(false)
   const [showShare, setShowShare] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [comments, setComments] = useState<any[]>([])
   const [newComment, setNewComment] = useState('')
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
@@ -290,10 +292,6 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   // Delete post functionality
   const handleDeletePost = async () => {
     if (!user) return
-    
-    if (!confirm('Are you sure you want to delete this post? This action cannot be undone.')) {
-      return
-    }
 
     setDeleting(true)
     try {
@@ -303,6 +301,9 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
       if (onDelete) {
         onDelete(post.id)
       }
+      
+      // Close the modal
+      setShowDeleteModal(false)
     } catch (error) {
       console.error('Failed to delete post:', error)
       alert('Failed to delete post. Please try again.')
@@ -401,16 +402,12 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
             {/* Delete button for post author */}
             {isPostAuthor && (
               <button
-                onClick={handleDeletePost}
+                onClick={() => setShowDeleteModal(true)}
                 disabled={deleting}
                 className="text-text_secondary-light dark:text-text_secondary-dark hover:text-red-600 dark:hover:text-red-500 transition-colors p-1.5 rounded-full hover:bg-red-100 dark:hover:bg-red-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Delete post"
               >
-                {deleting ? (
-                  <div className="w-4 h-4 border border-red-600/20 border-t-red-600 rounded-full animate-spin" />
-                ) : (
-                  <Trash2 size={16} />
-                )}
+                <Trash2 size={16} />
               </button>
             )}
           </div>
@@ -752,6 +749,14 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
         postId={post.id}
         postType="post"
         title={post.content.substring(0, 100)}
+      />
+
+      {/* Delete Post Modal */}
+      <DeletePostModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDeletePost}
+        isDeleting={deleting}
       />
     </>
   )

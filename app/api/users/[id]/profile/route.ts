@@ -25,7 +25,8 @@ export async function PUT(
       projects,
       experience,
       education,
-      openSourceContributions
+      openSourceContributions,
+      resumes
     } = body
     
     if (!userId) {
@@ -90,13 +91,17 @@ export async function PUT(
     if (openSourceContributions !== undefined) {
       updateData.openSourceContributions = openSourceContributions
     }
+    
+    if (resumes !== undefined) {
+      updateData.resumes = resumes
+    }
 
     // Update the user
     const updatedUser = await User.findByIdAndUpdate(
       userId,
       updateData,
       { new: true, runValidators: true }
-    ).select('name email bio location website profilePicture bannerImage skills projects experience education openSourceContributions createdAt authId isProfessional followers following savedPosts')
+    ).select('name email bio location website profilePicture bannerImage skills projects experience education openSourceContributions resumes createdAt authId isProfessional followers following savedPosts')
 
     return NextResponse.json({
       success: true,

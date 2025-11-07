@@ -29,8 +29,6 @@ export default function JobApplicationModal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [hasApplied, setHasApplied] = useState(false)
   const [applicationData, setApplicationData] = useState({
-    coverLetter: '',
-    resume: '',
     phone: '',
     experience: ''
   })
@@ -64,16 +62,39 @@ export default function JobApplicationModal({
       return
     }
 
+    // Check if user has a resume
+    if (!user.resumes || user.resumes.length === 0) {
+      showError('Please upload a resume in your profile before applying to jobs.')
+      addToast({
+        type: 'error',
+        title: 'No Resume Found',
+        message: 'Please upload a resume in your profile before applying to jobs.'
+      })
+      return
+    }
+
     setIsSubmitting(true)
     
     try {
+      // Get the latest resume from user's profile
+      let latestResumeUrl = null
+      if (user.resumes && user.resumes.length > 0) {
+        // Sort resumes by uploadedAt date (newest first) and get the latest
+        const sortedResumes = [...user.resumes].sort((a: any, b: any) => {
+          const dateA = new Date(a.uploadedAt || 0).getTime()
+          const dateB = new Date(b.uploadedAt || 0).getTime()
+          return dateB - dateA
+        })
+        latestResumeUrl = sortedResumes[0]?.url || null
+      }
+
       const userDetails = {
         name: user.name,
         email: user.email,
         phone: applicationData.phone,
         experience: applicationData.experience,
-        resume: applicationData.resume,
-        coverLetter: applicationData.coverLetter
+        resume: latestResumeUrl,
+        coverLetter: null // Cover letter removed
       }
 
       const response = await applicationApi.applyForJob(jobId, user._id, userDetails)
@@ -87,8 +108,6 @@ export default function JobApplicationModal({
         })
         onClose()
         setApplicationData({
-          coverLetter: '',
-          resume: '',
           phone: '',
           experience: ''
         })
@@ -205,35 +224,48 @@ export default function JobApplicationModal({
             />
           </div>
 
-          {/* Resume Link */}
-          <div>
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              <FileText className="w-4 h-4" />
-              Resume/CV Link
-            </label>
-            <input
-              type="url"
-              value={applicationData.resume}
-              onChange={(e) => setApplicationData(prev => ({ ...prev, resume: e.target.value }))}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary/20 focus:border-primary"
-              placeholder="https://your-resume-link.com"
-            />
-          </div>
+          {/* Resume Info - Auto-filled from profile */}
+          {user?.resumes && user.resumes.length > 0 && (() => {
+            // Sort resumes by uploadedAt date (newest first) and get the latest
+            const sortedResumes = [...user.resumes].sort((a: any, b: any) => {
+              const dateA = new Date(a.uploadedAt || 0).getTime()
+              const dateB = new Date(b.uploadedAt || 0).getTime()
+              return dateB - dateA
+            })
+            const latestResume = sortedResumes[0]
+            
+            return (
+              <div className="bg-primary/5 dark:bg-primary/10 rounded-lg p-4 border border-primary/20">
+                <div className="flex items-center gap-3">
+                  <FileText className="w-5 h-5 text-primary" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">
+                      Resume will be submitted automatically
+                    </p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                      Using your latest resume: {latestResume.fileName || 'Resume'} (uploaded {new Date(latestResume.uploadedAt).toLocaleDateString()})
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
 
-          {/* Cover Letter */}
-          <div>
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              <FileText className="w-4 h-4" />
-              Cover Letter
-            </label>
-            <textarea
-              value={applicationData.coverLetter}
-              onChange={(e) => setApplicationData(prev => ({ ...prev, coverLetter: e.target.value }))}
-              rows={4}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary/20 focus:border-primary"
-              placeholder="Tell us why you're interested in this position..."
-            />
-          </div>
+          {(!user?.resumes || user.resumes.length === 0) && (
+            <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-lg p-4 border border-yellow-200 dark:border-yellow-800">
+              <div className="flex items-center gap-3">
+                <FileText className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-yellow-800 dark:text-yellow-300">
+                    No resume found in your profile
+                  </p>
+                  <p className="text-xs text-yellow-700 dark:text-yellow-400 mt-1">
+                    Please upload a resume in your profile before applying to jobs.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Footer */}
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
@@ -246,9 +278,9 @@ export default function JobApplicationModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || hasApplied}
+              disabled={isSubmitting || hasApplied || !user?.resumes || user.resumes.length === 0}
               className={`flex items-center gap-2 px-6 py-2 rounded-lg transition-colors font-medium ${
-                hasApplied 
+                hasApplied || !user?.resumes || user.resumes.length === 0
                   ? 'bg-gray-400 text-white cursor-not-allowed' 
                   : 'bg-primary text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed'
               }`}

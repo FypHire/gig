@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useRef } from 'react'
-import { X, Upload, Plus, Trash2, Camera, Image as ImageIcon } from 'lucide-react'
+import { X, Upload, Plus, Trash2, Camera, Image as ImageIcon, FileText } from 'lucide-react'
 import ImageUpload from './ImageUpload'
 
 interface EditProfileModalProps {
@@ -16,6 +16,8 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
   const [newSkill, setNewSkill] = useState('')
   const [newProjectSkill, setNewProjectSkill] = useState('')
   const [newExperienceSkill, setNewExperienceSkill] = useState('')
+  const [isUploadingResume, setIsUploadingResume] = useState(false)
+  const resumeFileInputRef = useRef<HTMLInputElement>(null)
   const [newExperience, setNewExperience] = useState({
     title: '',
     employmentType: '',
@@ -214,6 +216,71 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
     })
   }
 
+  const handleResumeFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    // Validate file type (PDF, DOC, DOCX)
+    const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+    const allowedExtensions = ['.pdf', '.doc', '.docx']
+    const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'))
+    
+    if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension)) {
+      alert('Please select a PDF, DOC, or DOCX file')
+      return
+    }
+
+    // Validate file size (10MB max)
+    if (file.size > 10 * 1024 * 1024) {
+      alert('File size must be less than 10MB')
+      return
+    }
+
+      try {
+        setIsUploadingResume(true)
+
+        // For now, we'll use a data URL as the resume URL
+        // In a real app, you'd upload to a cloud service like Cloudinary, AWS S3, etc.
+        const resumeUrl = await uploadResumeFile(file)
+        const newResume = {
+          url: resumeUrl,
+          uploadedAt: new Date().toISOString(),
+          fileName: file.name
+        }
+        setFormData({ ...formData, resumes: [...(formData.resumes || []), newResume] })
+      } catch (error) {
+        console.error('Error uploading resume:', error)
+        alert('Failed to upload resume. Please try again.')
+      } finally {
+        setIsUploadingResume(false)
+      }
+    }
+
+  const uploadResumeFile = async (file: File): Promise<string> => {
+    // This is a mock implementation
+    // In a real app, you would:
+    // 1. Upload to a cloud service (Cloudinary, AWS S3, etc.)
+    // 2. Get the public URL back
+    // 3. Return that URL
+    
+    // For now, we'll create a data URL
+    return new Promise((resolve) => {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        resolve(e.target?.result as string)
+      }
+      reader.readAsDataURL(file)
+    })
+  }
+
+  const handleRemoveResume = (index: number) => {
+    const updatedResumes = (formData.resumes || []).filter((_: any, i: number) => i !== index)
+    setFormData({ ...formData, resumes: updatedResumes })
+    if (resumeFileInputRef.current) {
+      resumeFileInputRef.current.value = ''
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md overflow-y-auto p-4 animate-in fade-in duration-300">
       <div className="w-full max-w-5xl bg-surface-light dark:bg-surface-dark rounded-3xl shadow-2xl max-h-[90vh] overflow-y-auto scrollbar-hide border border-border-light/20 dark:border-border-dark/20 animate-in slide-in-from-bottom-4 duration-300">
@@ -361,6 +428,106 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark resize-none placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
                 placeholder="Tell us about yourself, your experience, and what makes you unique..."
               />
+            </div>
+          </div>
+
+          {/* Resume Upload */}
+          <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl p-6 border border-border-light/20 dark:border-border-dark/20">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                <FileText className="text-primary" size={20} />
+              </div>
+              <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark">Resume</h3>
+            </div>
+            <div className="space-y-4">
+              <input
+                ref={resumeFileInputRef}
+                type="file"
+                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                onChange={handleResumeFileSelect}
+                className="hidden"
+                disabled={isUploadingResume}
+              />
+
+              {/* List of uploaded resumes */}
+              {formData.resumes && formData.resumes.length > 0 && (
+                <div className="space-y-3 mb-4">
+                  {formData.resumes.map((resume: any, index: number) => (
+                    <div key={index} className="p-4 bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-xl border border-border-light/20 dark:border-border-dark/20">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center">
+                            <FileText className="text-primary" size={24} />
+                          </div>
+                          <div>
+                            <h4 className="font-semibold text-text_primary-light dark:text-text_primary-dark mb-1">
+                              {resume.fileName || `Resume ${index + 1}`}
+                            </h4>
+                            <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                              Uploaded {new Date(resume.uploadedAt).toLocaleDateString()}
+                            </p>
+                            {resume.url.startsWith('data:') && (
+                              <a
+                                href={resume.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-primary hover:underline mt-1 inline-block"
+                              >
+                                View Resume
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleRemoveResume(index)}
+                          className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Upload new resume */}
+              <div
+                onClick={() => resumeFileInputRef.current?.click()}
+                  className="relative border-2 border-dashed border-border-light/50 dark:border-border-dark/50 rounded-2xl p-12 text-center cursor-pointer hover:border-primary/50 dark:hover:border-primary/50 transition-all duration-300 group bg-background-light/50 dark:bg-background-dark/50 hover:bg-background-light dark:hover:bg-background-dark"
+                >
+                  <div className="flex flex-col items-center gap-4">
+                    {isUploadingResume ? (
+                      <>
+                        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
+                          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                        </div>
+                        <p className="text-text_primary-light dark:text-text_primary-dark font-medium">
+                          Uploading resume...
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                          <Upload className="text-primary" size={32} />
+                        </div>
+                        <div>
+                          <p className="text-text_primary-light dark:text-text_primary-dark font-semibold mb-1">
+                            Click to upload your resume
+                          </p>
+                          <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                            PDF, DOC, or DOCX (Max 10MB)
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+              <div className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20">
+                <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                  <strong className="text-text_primary-light dark:text-text_primary-dark">Tip:</strong> You can upload multiple resumes. The latest one will be shown in your portfolio. Make sure your resume is up-to-date and highlights your relevant skills and experience.
+                </p>
+              </div>
             </div>
           </div>
 

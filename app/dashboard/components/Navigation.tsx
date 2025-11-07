@@ -49,10 +49,10 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
 export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, onOpenVerification, isAdmin = false, onViewUser }: NavigationProps) {
   const { user, isProfessional, switchToProfessional, switchToUser } = useUser()
   const { redirectToLoginPage } = useRedirectFunctions()
-  
+
   // Check if user is logged in
   const isLoggedIn = !!user
-  
+
 
 
   // Listen for custom event to open verification form
@@ -128,7 +128,12 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
               <img
                 src="/assets/minimaliocnFH.png"
                 alt="FypHire"
-                className="w-100 h-100 object-contain"
+                className="w-100 h-100 object-contain dark:hidden"
+              />
+              <img
+                src="/assets/minimaliconFHwhite.png"
+                alt="FypHire"
+                className="w-100 h-100 object-contain hidden dark:block"
               />
             </div>
 
@@ -184,13 +189,12 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
             <span className="text-sm font-semibold text-text_primary-light dark:text-text_primary-dark truncate">{displayName}</span>
             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark truncate">{userEmail}</span>
             {user?.professionalDetails?.status && (
-              <span className={`text-xs font-medium truncate ${
-                user.professionalDetails.status === 'approved' 
-                  ? 'text-green-600 dark:text-green-500' 
+              <span className={`text-xs font-medium truncate ${user.professionalDetails.status === 'approved'
+                  ? 'text-green-600 dark:text-green-500'
                   : user.professionalDetails.status === 'pending'
-                  ? 'text-orange-600 dark:text-yellow-500'
-                  : 'text-red-600 dark:text-red-500'
-              }`}>
+                    ? 'text-orange-600 dark:text-yellow-500'
+                    : 'text-red-600 dark:text-red-500'
+                }`}>
                 {user.professionalDetails.status === 'approved' && '✓ Professional Verified'}
                 {user.professionalDetails.status === 'pending' && '⏳ Verification Pending'}
                 {user.professionalDetails.status === 'rejected' && '✗ Verification Rejected'}
@@ -220,16 +224,15 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
                   onOpenVerification()
                 }
               }}
-              className={`w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium transition-colors shadow-sm ${
-                user?.professionalDetails?.status === 'approved'
+              className={`w-full flex items-center gap-2 p-2 rounded-lg text-sm font-medium transition-colors shadow-sm ${user?.professionalDetails?.status === 'approved'
                   ? 'bg-green-500 text-white hover:bg-green-600'
                   : 'bg-primary text-black hover:bg-primary/90'
-              }`}
+                }`}
             >
               <ArrowRightLeft size={16} />
               <span>
-                {user?.professionalDetails?.status === 'approved' 
-                  ? 'Switch to Professional' 
+                {user?.professionalDetails?.status === 'approved'
+                  ? 'Switch to Professional'
                   : 'Verify Professional Account'
                 }
               </span>

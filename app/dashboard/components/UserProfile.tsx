@@ -36,6 +36,12 @@ const timeAgo = (date: Date | string) => {
   return Math.floor(seconds) + " seconds ago"
 }
 
+// Utility function to get first letter capitalized
+const getFirstLetter = (text: string | undefined | null): string => {
+  if (!text || text.trim().length === 0) return '?'
+  return text.trim()[0].toUpperCase()
+}
+
 interface UserProfileProps {
   viewingUserId?: string // Optional prop to view another user's profile
   onBackToMyProfile?: () => void // Callback to go back to current user's profile
@@ -596,70 +602,75 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
               <div className="space-y-4">
                 {(profile.projects || []).map((project: any, index: number) => (
                   <div key={index} className="p-6 bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-lg transition-all duration-300 group">
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <h4 className="font-bold text-text_primary-light dark:text-text_primary-dark text-xl mb-1">{project.name}</h4>
-                          {project.description && (
-                            <p className="text-sm text-text_primary-light dark:text-text_primary-dark mb-3">{project.description}</p>
-                          )}
-                        </div>
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-accent/20 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
+                        <span className="text-primary text-lg font-bold">{getFirstLetter(project.name)}</span>
                       </div>
-                      
-                      {/* Project Dates */}
-                      {(project.startMonth && project.startYear) && (
-                        <div className="flex items-center gap-2 text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                          <span>📅</span>
-                          <span>
-                            {project.startMonth} {project.startYear} - {project.isCurrentlyWorking ? 'Present' : (project.endMonth && project.endYear ? `${project.endMonth} ${project.endYear}` : 'Ongoing')}
-                          </span>
+                      <div className="flex-1 space-y-3">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <h4 className="font-bold text-text_primary-light dark:text-text_primary-dark text-xl mb-1">{project.name}</h4>
+                            {project.description && (
+                              <p className="text-sm text-text_primary-light dark:text-text_primary-dark mb-3">{project.description}</p>
+                            )}
+                          </div>
                         </div>
-                      )}
-                      
-                      {/* Project Skills */}
-                      {project.skills && project.skills.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
-                          {project.skills.map((skill: string, idx: number) => (
-                            <span key={idx} className="px-3 py-1 bg-primary/20 text-primary rounded-full text-xs font-medium">{skill}</span>
-                          ))}
-                        </div>
-                      )}
-                      
-                      {/* Associated With */}
-                      {project.associatedWith && (
-                        <div className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                          <span className="font-semibold">Associated with:</span> {project.associatedWith}
-                        </div>
-                      )}
-                      
-                      {/* Contributors */}
-                      {project.contributors && project.contributors.length > 0 && (
-                        <div className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                          <span className="font-semibold">Contributors:</span> {project.contributors.join(', ')}
-                        </div>
-                      )}
-                      
-                      {/* Project Media */}
-                      {project.media && project.media.length > 0 && (
-                        <div className="grid grid-cols-2 gap-2 mt-2">
-                          {project.media.map((mediaUrl: string, idx: number) => (
-                            <img key={idx} src={mediaUrl} alt={`${project.name} media ${idx + 1}`} className="w-full h-32 object-cover rounded-lg" />
-                          ))}
-                        </div>
-                      )}
-                      
-                      {/* Project URL */}
-                      {project.url && (
-                        <a
-                          href={project.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 text-primary hover:text-primary/80 transition-colors text-sm font-medium mt-2"
-                        >
-                          <ExternalLink size={14} />
-                          View Project →
-                        </a>
-                      )}
+                        
+                        {/* Project Dates */}
+                        {(project.startMonth && project.startYear) && (
+                          <div className="flex items-center gap-2 text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                            <span>📅</span>
+                            <span>
+                              {project.startMonth} {project.startYear} - {project.isCurrentlyWorking ? 'Present' : (project.endMonth && project.endYear ? `${project.endMonth} ${project.endYear}` : 'Ongoing')}
+                            </span>
+                          </div>
+                        )}
+                        
+                        {/* Project Skills */}
+                        {project.skills && project.skills.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {project.skills.map((skill: string, idx: number) => (
+                              <span key={idx} className="px-3 py-1 bg-primary/20 text-primary rounded-full text-xs font-medium">{skill}</span>
+                            ))}
+                          </div>
+                        )}
+                        
+                        {/* Associated With */}
+                        {project.associatedWith && (
+                          <div className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                            <span className="font-semibold">Associated with:</span> {project.associatedWith}
+                          </div>
+                        )}
+                        
+                        {/* Contributors */}
+                        {project.contributors && project.contributors.length > 0 && (
+                          <div className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                            <span className="font-semibold">Contributors:</span> {project.contributors.join(', ')}
+                          </div>
+                        )}
+                        
+                        {/* Project Media */}
+                        {project.media && project.media.length > 0 && (
+                          <div className="grid grid-cols-2 gap-2 mt-2">
+                            {project.media.map((mediaUrl: string, idx: number) => (
+                              <img key={idx} src={mediaUrl} alt={`${project.name} media ${idx + 1}`} className="w-full h-32 object-cover rounded-lg" />
+                            ))}
+                          </div>
+                        )}
+                        
+                        {/* Project URL */}
+                        {project.url && (
+                          <a
+                            href={project.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 text-primary hover:text-primary/80 transition-colors text-sm font-medium mt-2"
+                          >
+                            <ExternalLink size={14} />
+                            View Project →
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -685,7 +696,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                   <div key={index} className="p-6 bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-lg transition-all duration-300 group">
                     <div className="flex items-start gap-4">
                       <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-accent/20 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
-                        <span className="text-primary text-lg font-bold">💼</span>
+                        <span className="text-primary text-lg font-bold">{getFirstLetter(exp.company)}</span>
                       </div>
                       <div className="flex-1">
                         <h4 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">{exp.title}</h4>
@@ -770,7 +781,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                   <div key={index} className="p-6 bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-lg transition-all duration-300 group">
                     <div className="flex items-start gap-4">
                       <div className="w-12 h-12 bg-gradient-to-br from-accent/20 to-accent/10 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
-                        <span className="text-accent text-lg font-bold">🎓</span>
+                        <span className="text-accent text-lg font-bold">{getFirstLetter(edu.school)}</span>
                       </div>
                       <div className="flex-1">
                         <h4 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">{edu.degree || 'Degree'}</h4>
@@ -815,7 +826,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                   <div key={index} className="p-6 bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-lg transition-all duration-300 group">
                     <div className="flex items-start gap-4">
                       <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-accent/20 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
-                        <Code size={20} className="text-primary" />
+                        <span className="text-primary text-lg font-bold">{getFirstLetter(contrib.name)}</span>
                       </div>
                       <div className="flex-1">
                         <h4 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">{contrib.name}</h4>

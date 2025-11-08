@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef, useCallback } from 'react'
+import React, { useState, useRef, useCallback, useEffect } from 'react'
 import { Upload, X, Image as ImageIcon, Loader2, Crop, Check } from 'lucide-react'
 import Cropper from 'react-easy-crop'
 import { Area } from 'react-easy-crop'
@@ -21,6 +21,13 @@ export default function ImageUpload({
   const [isUploading, setIsUploading] = useState(false)
   const [preview, setPreview] = useState<string | null>(currentImage || null)
   const [showCropper, setShowCropper] = useState(false)
+  
+  // Update preview when currentImage changes
+  useEffect(() => {
+    if (currentImage) {
+      setPreview(currentImage)
+    }
+  }, [currentImage])
   const [imageToCrop, setImageToCrop] = useState<string | null>(null)
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
@@ -148,8 +155,8 @@ export default function ImageUpload({
     <>
       {/* Cropper Modal */}
       {showCropper && imageToCrop && (
-        <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden">
+        <div className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden max-h-[90vh] flex flex-col">
             {/* Header */}
             <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -174,7 +181,7 @@ export default function ImageUpload({
             </div>
 
             {/* Cropper Area */}
-            <div className="relative h-[400px] md:h-[500px] bg-gray-900">
+            <div className="relative flex-1 min-h-[300px] max-h-[500px] bg-gray-900">
               <Cropper
                 image={imageToCrop}
                 crop={crop}
@@ -252,12 +259,12 @@ export default function ImageUpload({
             className="w-full h-full object-cover"
           />
           
-          {/* Overlay with controls */}
-          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center gap-3">
+          {/* Overlay with controls - Only visible on hover */}
+          <div className={`absolute inset-0 bg-black/0 group-hover:bg-black/60 transition-all duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100 ${isProfile ? 'flex-col gap-2' : 'flex-row gap-3'}`}>
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="px-4 py-2 bg-white text-gray-900 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm font-medium shadow-lg hover:shadow-xl transform hover:scale-105"
+              className="px-4 py-2 bg-white text-gray-900 rounded-lg hover:bg-gray-50 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm font-medium shadow-lg hover:shadow-xl transform hover:scale-105 whitespace-nowrap"
             >
               {isUploading ? (
                 <Loader2 size={16} className="animate-spin" />
@@ -269,7 +276,7 @@ export default function ImageUpload({
             <button
               onClick={handleRemoveImage}
               disabled={isUploading}
-              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm font-medium shadow-lg hover:shadow-xl transform hover:scale-105"
+              className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm font-medium shadow-lg hover:shadow-xl transform hover:scale-105 whitespace-nowrap"
             >
               <X size={16} />
               Remove

@@ -477,12 +477,14 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                     A wide banner image for your profile header
                   </p>
                 </div>
-                <ImageUpload
-                  currentImage={formData.bannerImage}
-                  onImageChange={(imageUrl) => setFormData({ ...formData, bannerImage: imageUrl })}
-                  type="banner"
-                  className="h-40"
-                />
+                <div className="w-full">
+                  <ImageUpload
+                    currentImage={formData.bannerImage}
+                    onImageChange={(imageUrl) => setFormData({ ...formData, bannerImage: imageUrl })}
+                    type="banner"
+                    className="w-full"
+                  />
+                </div>
               </div>
             </div>
           </div>

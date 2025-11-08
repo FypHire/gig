@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Star, MessageSquare, User, Building, PlusSquare, LogOut, Loader2, Shield, Settings, LogIn as LoginIcon } from 'lucide-react'
 import { useAuthInfo, useLogoutFunction } from '@propelauth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -23,7 +23,6 @@ import JobDetailsPage from './components/JobDetailsPage'
 import NewsJobs from './components/NewsJobs'
 import OnboardingFlow from './components/OnboardingFlow'
 import ProfilePopup from './components/ProfilePopup'
-import SplashScreen from './components/SplashScreen'
 
 function DashboardContent() {
   const authInfo = useAuthInfo()
@@ -44,8 +43,8 @@ function DashboardContent() {
   const [viewingUserId, setViewingUserId] = useState<string | undefined>(undefined)
   const [profilePopupUserId, setProfilePopupUserId] = useState<string | null>(null)
   const [showOnboarding, setShowOnboarding] = useState(false)
-  const [showSplashScreen, setShowSplashScreen] = useState(false)
-  const [hasShownSplash, setHasShownSplash] = useState(false)
+  const hasInitialized = useRef(false)
+  const hasCheckedOnboarding = useRef(false)
   
   // Check if portfolio is complete (onboarding check)
   const isPortfolioComplete = (user: any) => {
@@ -60,97 +59,75 @@ function DashboardContent() {
     return hasSkills || hasEducation || hasExperience || hasProjects
   }
 
-  // Show splash screen after login
+  // Reset initialization flags when user changes
   useEffect(() => {
-    // Wait for auth and user to be loaded
-    if (authInfo.loading || userLoading) return
+    hasInitialized.current = false
+    hasCheckedOnboarding.current = false
+  }, [user?._id])
+
+  // Initialize onboarding status (separate effect to avoid circular dependency)
+  useEffect(() => {
+    if (userLoading || !user || hasCheckedOnboarding.current) return
     
-    // Check if user is logged in
-    const isLoggedIn = authInfo.isLoggedIn && user
+    hasCheckedOnboarding.current = true
     
-    // Check if splash has been shown in this session
-    const splashShownInSession = sessionStorage.getItem('splashScreenShown')
+    // Get user-specific onboarding status from localStorage
+    const onboardingKey = `onboardingCompleted_${user._id || user.email}`
+    const onboardingCompleted = localStorage.getItem(onboardingKey)
     
-    console.log('Splash Screen Check:', {
-      isLoggedIn,
-      splashShownInSession,
-      hasShownSplash,
-      authLoading: authInfo.loading,
-      userLoading
-    })
-    
-    // Show splash for logged-in users who haven't seen it in this session
-    if (isLoggedIn && !splashShownInSession && !hasShownSplash) {
-      console.log('Showing splash screen')
-      setShowSplashScreen(true)
-      sessionStorage.setItem('splashScreenShown', 'true')
+    // If onboarding was explicitly completed for this user, respect that
+    if (onboardingCompleted === 'true') {
+      setShowOnboarding(false)
+      return
     }
-  }, [authInfo.loading, userLoading, user, authInfo.isLoggedIn, hasShownSplash])
+    
+    // Check if user is newly created (within last 5 minutes)
+    const isNewUser = user.createdAt && 
+      (new Date().getTime() - new Date(user.createdAt).getTime()) < 5 * 60 * 1000
+    
+    // Check if user has minimal profile data (default bio suggests new user)
+    const hasMinimalData = user.bio === 'Welcome to the platform!' || 
+      (!user.skills?.length && !user.education?.length && 
+       !user.experience?.length && !user.projects?.length)
+    
+    // Check if portfolio is complete
+    const portfolioComplete = isPortfolioComplete(user)
+    
+    // For new users or users with minimal data, force onboarding
+    // Also show onboarding if user has no createdAt (likely a new user)
+    if (isNewUser || !user.createdAt || (hasMinimalData && !portfolioComplete)) {
+      setShowOnboarding(true)
+    } else if (portfolioComplete) {
+      // Mark onboarding as completed once portfolio is complete
+      localStorage.setItem(onboardingKey, 'true')
+      setShowOnboarding(false)
+    } else {
+      // Show onboarding if portfolio is incomplete
+      setShowOnboarding(true)
+    }
+  }, [userLoading, user])
 
   // Initialize active tab from URL parameters or localStorage
   useEffect(() => {
     // Wait for user loading to complete before setting tab
-    if (userLoading || !user) return
+    if (userLoading || !user || showOnboarding || hasInitialized.current) return
     
-    // Get onboarding status from localStorage first
-    const onboardingCompleted = localStorage.getItem('onboardingCompleted')
-    
-    // If onboarding was explicitly completed (user clicked "Complete Setup"), respect that
-    if (onboardingCompleted === 'true') {
-      setShowOnboarding(false)
+    const tabFromUrl = searchParams.get('tab')
+    if (tabFromUrl) {
+      setActiveTab(tabFromUrl)
+      hasInitialized.current = true
     } else {
-      // Check if user is newly created (within last 5 minutes)
-      const isNewUser = user.createdAt && 
-        (new Date().getTime() - new Date(user.createdAt).getTime()) < 5 * 60 * 1000
-      
-      // Check if user has minimal profile data (default bio suggests new user)
-      const hasMinimalData = user.bio === 'Welcome to the platform!' || 
-        (!user.skills?.length && !user.education?.length && 
-         !user.experience?.length && !user.projects?.length)
-      
-      // Check if portfolio is complete
-      const portfolioComplete = isPortfolioComplete(user)
-      
-      // For new users or users with minimal data, force onboarding
-      if (isNewUser || (hasMinimalData && !portfolioComplete)) {
-        // Show onboarding for new users or users with incomplete profiles
-        setShowOnboarding(true)
-        // Don't set tab yet, onboarding will handle navigation
-        return
-      } else if (portfolioComplete) {
-        // Mark onboarding as completed once portfolio is complete
-        localStorage.setItem('onboardingCompleted', 'true')
-        setShowOnboarding(false)
+      // Check localStorage for last visited tab
+      const lastTab = localStorage.getItem('lastActiveTab')
+      if (lastTab) {
+        setActiveTab(lastTab)
+        hasInitialized.current = true
       } else {
-        // Show onboarding if portfolio is incomplete
-        setShowOnboarding(true)
-        return
-      }
-    }
-    
-    // Only set tab if onboarding is not showing
-    if (!showOnboarding) {
-      const tabFromUrl = searchParams.get('tab')
-      if (tabFromUrl) {
-        setActiveTab(tabFromUrl)
-      } else {
-        // Check localStorage for last visited tab
-        const lastTab = localStorage.getItem('lastActiveTab')
-        if (lastTab) {
-          setActiveTab(lastTab)
-          // Update URL to reflect the tab from localStorage
-          const url = new URL(window.location.href)
-          url.searchParams.set('tab', lastTab)
-          window.history.replaceState({}, '', url.toString())
-        } else {
-          // Default fallback - set a default tab and save it
-          const defaultTab = 'feed' // This will be overridden by the redirect logic if needed
-          setActiveTab(defaultTab)
-          localStorage.setItem('lastActiveTab', defaultTab)
-          const url = new URL(window.location.href)
-          url.searchParams.set('tab', defaultTab)
-          window.history.replaceState({}, '', url.toString())
-        }
+        // Default fallback - set a default tab and save it
+        const defaultTab = 'feed'
+        setActiveTab(defaultTab)
+        localStorage.setItem('lastActiveTab', defaultTab)
+        hasInitialized.current = true
       }
     }
   }, [searchParams, userLoading, user, showOnboarding])
@@ -183,13 +160,17 @@ function DashboardContent() {
 
   // Redirect non-professional users away from professional-only tabs
   useEffect(() => {
+    if (userLoading || showOnboarding) return
+    
     if (!isProfessional && (activeTab === 'company' || activeTab === 'professional')) {
-      handleTabChange('feed')
+      setActiveTab('feed')
+      localStorage.setItem('lastActiveTab', 'feed')
     }
     if (!isAdmin && activeTab === 'admin') {
-      handleTabChange('feed')
+      setActiveTab('feed')
+      localStorage.setItem('lastActiveTab', 'feed')
     }
-  }, [isProfessional, isAdmin, activeTab])
+  }, [isProfessional, isAdmin, activeTab, userLoading, showOnboarding])
 
   // Clear selected job when tab changes (additional safety)
   useEffect(() => {
@@ -209,7 +190,7 @@ function DashboardContent() {
     let isMounted = true
     
     const checkAdmin = async () => {
-      if (!authInfo.loading && !userLoading && authInfo.isLoggedIn && 'user' in authInfo && authInfo.user?.email) {
+      if (!authInfo.loading && !userLoading && ('isLoggedIn' in authInfo && authInfo.isLoggedIn) && 'user' in authInfo && authInfo.user?.email) {
         try {
           // Use a simple approach - check if the email is in a known admin list
           // This avoids the internal API call issue
@@ -303,7 +284,11 @@ function DashboardContent() {
 
   const handleOnboardingComplete = () => {
     setShowOnboarding(false)
-    localStorage.setItem('onboardingCompleted', 'true')
+    // Use user-specific onboarding key
+    if (user) {
+      const onboardingKey = `onboardingCompleted_${user._id || user.email}`
+      localStorage.setItem(onboardingKey, 'true')
+    }
     setActiveTab('feed')
     localStorage.setItem('lastActiveTab', 'feed')
     const url = new URL(window.location.href)
@@ -365,19 +350,6 @@ function DashboardContent() {
         return <AdminPanel />
       default: return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
     }
-  }
-
-  // Show splash screen if needed
-  if (showSplashScreen) {
-    return (
-      <SplashScreen 
-        onComplete={() => {
-          setShowSplashScreen(false)
-          setHasShownSplash(true)
-        }}
-        minDuration={2000}
-      />
-    )
   }
 
   if (authInfo.loading || userLoading) {

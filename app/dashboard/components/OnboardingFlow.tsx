@@ -276,8 +276,11 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       // Refresh user data to get updated fields
       await refreshUser()
 
-      // Mark onboarding as completed
-      localStorage.setItem('onboardingCompleted', 'true')
+      // Mark onboarding as completed (user-specific)
+      if (user) {
+        const onboardingKey = `onboardingCompleted_${user._id || user.email}`
+        localStorage.setItem(onboardingKey, 'true')
+      }
 
       // Call onComplete callback
       onComplete()
@@ -364,27 +367,21 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   }
 
   const renderProfileImages = () => (
-    <div className="space-y-8">
-      <div className="text-center mb-12">
-        <div className="w-20 h-20 bg-gradient-to-br from-primary to-yellow-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-primary/50 animate-bounce-slow">
-          <Camera className="text-black" size={40} />
-        </div>
-        <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">
+    <div className="space-y-4">
+      <div className="text-center mb-6">
+        <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
           Make a Great First Impression
         </h3>
-        <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+        <p className="text-sm text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
           Upload your profile picture and banner to stand out and make your profile memorable
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="bg-gradient-to-br from-yellow-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl p-8 border-2 border-primary/30 dark:border-gray-700 hover:border-primary dark:hover:border-primary transition-all duration-300 hover:shadow-xl">
-          <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/20 dark:bg-primary/10 rounded-full mb-4">
-              <span className="text-2xl">👤</span>
-              <span className="text-sm font-semibold text-gray-900 dark:text-primary">Profile Picture</span>
-            </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-gradient-to-br from-yellow-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 rounded-xl p-4 border-2 border-primary/30 dark:border-gray-700 hover:border-primary dark:hover:border-primary transition-all duration-300">
+          <div className="text-center mb-4">
+            <span className="text-sm font-semibold text-gray-900 dark:text-primary">Profile Picture</span>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
               This will be displayed on your profile and posts
             </p>
           </div>
@@ -393,50 +390,45 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               currentImage={formData.profilePicture}
               onImageChange={(imageUrl) => setFormData({ ...formData, profilePicture: imageUrl })}
               type="profile"
-              className="w-48 h-48"
+              className="w-40 h-40"
             />
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-gray-50 to-yellow-50 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-8 border-2 border-gray-300 dark:border-gray-700 hover:border-primary dark:hover:border-primary transition-all duration-300 hover:shadow-xl">
-          <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-4">
-              <span className="text-2xl">🎨</span>
-              <span className="text-sm font-semibold text-gray-900 dark:text-gray-300">Banner Image</span>
-            </div>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+        <div className="bg-gradient-to-br from-gray-50 to-yellow-50 dark:from-gray-900 dark:to-gray-800 rounded-xl p-4 border-2 border-gray-300 dark:border-gray-700 hover:border-primary dark:hover:border-primary transition-all duration-300">
+          <div className="text-center mb-4">
+            <span className="text-sm font-semibold text-gray-900 dark:text-gray-300">Banner Image</span>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
               A wide banner image for your profile header
             </p>
           </div>
-          <ImageUpload
-            currentImage={formData.bannerImage}
-            onImageChange={(imageUrl) => setFormData({ ...formData, bannerImage: imageUrl })}
-            type="banner"
-            className="h-48"
-          />
+          <div className="w-full">
+            <ImageUpload
+              currentImage={formData.bannerImage}
+              onImageChange={(imageUrl) => setFormData({ ...formData, bannerImage: imageUrl })}
+              type="banner"
+              className="w-full"
+            />
+          </div>
         </div>
       </div>
     </div>
   )
 
   const renderBasicInfo = () => (
-    <div className="space-y-6">
-      <div className="text-center mb-12">
-        <div className="w-20 h-20 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-green-500/50">
-          <span className="text-5xl">✨</span>
-        </div>
-        <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">
+    <div className="space-y-4">
+      <div className="text-center mb-6">
+        <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
           Tell Us About Yourself
         </h3>
-        <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+        <p className="text-sm text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
           Share your basic information to help others connect with you
         </p>
       </div>
 
-      <div className="space-y-6 max-w-3xl mx-auto">
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border-2 border-gray-200 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-300 shadow-lg">
-          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
-            <span className="text-lg">👤</span>
+      <div className="space-y-3 max-w-3xl mx-auto">
+        <div>
+          <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
             Full Name <span className="text-red-500">*</span>
           </label>
           <input
@@ -444,28 +436,26 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             placeholder="Enter your full name"
-            className="w-full px-5 py-4 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400 text-lg font-medium"
+            className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400 text-sm"
           />
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border-2 border-gray-200 dark:border-gray-700 hover:border-primary dark:hover:border-primary transition-all duration-300 shadow-lg">
-          <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
-            <span className="text-lg">📝</span>
+        <div>
+          <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
             Bio
           </label>
           <textarea
             value={formData.bio}
             onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-            rows={5}
+            rows={4}
             placeholder="Tell us about yourself, your experience, and what makes you unique..."
-            className="w-full px-5 py-4 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-gray-900 dark:text-white resize-none placeholder:text-gray-400"
+            className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-gray-900 dark:text-white resize-none placeholder:text-gray-400 text-sm"
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border-2 border-gray-200 dark:border-gray-700 hover:border-green-400 dark:hover:border-green-500 transition-all duration-300 shadow-lg">
-            <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
-              <span className="text-lg">📍</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
               Location
             </label>
             <input
@@ -473,12 +463,11 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
               placeholder="City, Country"
-              className="w-full px-5 py-4 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400"
+              className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400 text-sm"
             />
           </div>
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border-2 border-gray-200 dark:border-gray-700 hover:border-orange-400 dark:hover:border-orange-500 transition-all duration-300 shadow-lg">
-            <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
-              <span className="text-lg">🌐</span>
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
               Website
             </label>
             <input
@@ -486,7 +475,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               value={formData.website}
               onChange={(e) => setFormData({ ...formData, website: e.target.value })}
               placeholder="https://yourwebsite.com"
-              className="w-full px-5 py-4 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400"
+              className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400 text-sm"
             />
           </div>
         </div>
@@ -495,73 +484,66 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   )
 
   const renderSkills = () => (
-    <div className="space-y-6">
-      <div className="text-center mb-12">
-        <div className="w-20 h-20 bg-gradient-to-br from-yellow-500 to-orange-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-yellow-500/50">
-          <span className="text-5xl">🎯</span>
-        </div>
-        <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">
+    <div className="space-y-4">
+      <div className="text-center mb-6">
+        <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
           Showcase Your Skills
         </h3>
-        <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+        <p className="text-sm text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
           Add your technical and professional skills to highlight your expertise
         </p>
       </div>
 
       <div className="max-w-3xl mx-auto">
-        <div className="bg-gradient-to-r from-yellow-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl p-6 border-2 border-primary/30 dark:border-gray-700 shadow-lg mb-8">
-          <div className="flex gap-3">
+        <div className="bg-gradient-to-r from-yellow-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 rounded-xl p-3 border-2 border-primary/30 dark:border-gray-700 mb-4">
+          <div className="flex gap-2">
             <input
               type="text"
               value={newSkill}
               onChange={(e) => setNewSkill(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
               placeholder="Add a skill (e.g., React, Python, Design)"
-              className="flex-1 px-5 py-4 bg-white dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400 text-lg"
+              className="flex-1 px-3 py-2 bg-white dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400 text-sm"
             />
             <button
               onClick={addSkill}
-              className="px-8 py-4 bg-primary hover:bg-primary/90 text-black rounded-xl transition-all duration-200 font-bold shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
+              className="px-4 py-2 bg-primary hover:bg-primary/90 text-black rounded-lg transition-all duration-200 font-semibold text-sm flex items-center gap-1"
             >
-              <Plus size={20} />
+              <Plus size={16} />
               Add
             </button>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-8 border-2 border-gray-200 dark:border-gray-700 shadow-lg min-h-[300px]">
+        <div className="bg-white dark:bg-gray-800 rounded-xl p-4 border-2 border-gray-200 dark:border-gray-700 min-h-[200px]">
           {formData.skills.length > 0 ? (
             <>
-              <div className="flex items-center justify-between mb-6">
-                <h4 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                  <span className="text-2xl">✨</span>
+              <div className="flex items-center justify-between mb-4">
+                <h4 className="text-sm font-bold text-gray-900 dark:text-white">
                   Your Skills ({formData.skills.length})
                 </h4>
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2">
                 {formData.skills.map((skill: string, index: number) => (
                   <span
                     key={index}
-                    className="group flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-primary/20 to-yellow-100 dark:from-primary/10 dark:to-yellow-900/20 text-gray-900 dark:text-primary rounded-full text-sm font-bold border-2 border-primary/30 dark:border-primary/50 hover:from-primary/30 hover:to-yellow-200 dark:hover:from-primary/20 dark:hover:to-yellow-800/30 hover:scale-105 transition-all duration-200 cursor-pointer shadow-md hover:shadow-lg"
+                    className="group flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-primary/20 to-yellow-100 dark:from-primary/10 dark:to-yellow-900/20 text-gray-900 dark:text-primary rounded-full text-xs font-semibold border-2 border-primary/30 dark:border-primary/50 hover:from-primary/30 hover:to-yellow-200 dark:hover:from-primary/20 dark:hover:to-yellow-800/30 transition-all duration-200 cursor-pointer"
                   >
                     {skill}
                     <button
                       onClick={() => removeSkill(skill)}
-                      className="text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 hover:scale-125 transition-all duration-200 bg-white dark:bg-gray-800 rounded-full p-1"
+                      className="text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 transition-all duration-200 bg-white dark:bg-gray-800 rounded-full p-0.5"
                     >
-                      <X size={14} />
+                      <X size={12} />
                     </button>
                   </span>
                 ))}
               </div>
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="w-24 h-24 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 rounded-full flex items-center justify-center mb-6">
-                <span className="text-6xl">🎯</span>
-              </div>
-              <h4 className="text-xl font-bold text-gray-900 dark:text-white mb-2">No skills added yet</h4>
-              <p className="text-gray-600 dark:text-gray-400">Start adding your skills to showcase your expertise</p>
+            <div className="flex flex-col items-center justify-center py-8 text-center">
+              <h4 className="text-sm font-bold text-gray-900 dark:text-white mb-1">No skills added yet</h4>
+              <p className="text-xs text-gray-600 dark:text-gray-400">Start adding your skills to showcase your expertise</p>
             </div>
           )}
         </div>
@@ -570,15 +552,12 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   )
 
   const renderExperience = () => (
-    <div className="space-y-6">
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span className="text-2xl">💼</span>
-        </div>
-        <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
+    <div className="space-y-4">
+      <div className="text-center mb-4">
+        <h2 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">
           Professional Experience
         </h2>
-        <p className="text-text_secondary-light dark:text-text_secondary-dark">
+        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
           Add your work experience (optional - you can skip this step)
         </p>
       </div>
@@ -602,9 +581,9 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         ))}
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div>
-          <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+          <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
             Title
           </label>
           <input
@@ -612,12 +591,12 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             value={newExperience.title}
             onChange={(e) => setNewExperience({ ...newExperience, title: e.target.value })}
             placeholder="Ex: Retail Sales Manager"
-            className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+            className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
           />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
               Company
             </label>
             <input
@@ -625,17 +604,17 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               value={newExperience.company}
               onChange={(e) => setNewExperience({ ...newExperience, company: e.target.value })}
               placeholder="Ex: Microsoft"
-              className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+              className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
               Employment type
             </label>
             <select
               value={newExperience.employmentType}
               onChange={(e) => setNewExperience({ ...newExperience, employmentType: e.target.value })}
-              className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+              className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark text-sm"
             >
               <option value="">Please select</option>
               <option value="Full-time">Full-time</option>
@@ -652,22 +631,22 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             id="currentlyWorking"
             checked={newExperience.isCurrentlyWorking}
             onChange={(e) => setNewExperience({ ...newExperience, isCurrentlyWorking: e.target.checked, endMonth: '', endYear: '' })}
-            className="w-4 h-4 rounded border-border-light dark:border-border-dark focus:ring-2 focus:ring-primary"
+            className="w-4 h-4 rounded border-border-light dark:border-border-dark focus:ring-2 focus:ring-primary accent-primary"
           />
-          <label htmlFor="currentlyWorking" className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">
+          <label htmlFor="currentlyWorking" className="text-xs font-medium text-text_primary-light dark:text-text_primary-dark">
             I am currently working in this role
           </label>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
               Start date
             </label>
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={newExperience.startMonth}
                 onChange={(e) => setNewExperience({ ...newExperience, startMonth: e.target.value })}
-                className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                className="px-2 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark text-xs"
               >
                 <option value="">Month</option>
                 {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(month => (
@@ -677,7 +656,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               <select
                 value={newExperience.startYear}
                 onChange={(e) => setNewExperience({ ...newExperience, startYear: e.target.value })}
-                className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                className="px-2 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark text-xs"
               >
                 <option value="">Year</option>
                 {Array.from({ length: 50 }, (_, i) => new Date().getFullYear() - i).map(year => (
@@ -687,7 +666,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
               End date
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -695,7 +674,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 value={newExperience.endMonth}
                 onChange={(e) => setNewExperience({ ...newExperience, endMonth: e.target.value })}
                 disabled={newExperience.isCurrentlyWorking}
-                className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-2 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-xs"
               >
                 <option value="">Month</option>
                 {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(month => (
@@ -706,7 +685,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 value={newExperience.endYear}
                 onChange={(e) => setNewExperience({ ...newExperience, endYear: e.target.value })}
                 disabled={newExperience.isCurrentlyWorking}
-                className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-2 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-xs"
               >
                 <option value="">Year</option>
                 {Array.from({ length: 50 }, (_, i) => new Date().getFullYear() - i).map(year => (
@@ -717,16 +696,16 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           </div>
         </div>
         <div>
-          <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+          <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
             Description
           </label>
           <textarea
             value={newExperience.description}
             onChange={(e) => setNewExperience({ ...newExperience, description: e.target.value })}
             placeholder="List your major duties and successes"
-            rows={4}
+            rows={3}
             maxLength={2000}
-            className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark resize-y placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+            className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark resize-y placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
           />
           <div className="text-right text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">
             {newExperience.description.length}/2,000
@@ -736,7 +715,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       <button
         onClick={addExperience}
         disabled={!newExperience.title || !newExperience.company || !newExperience.startYear}
-        className="mt-4 px-6 py-3 bg-gradient-to-r from-accent to-accent/90 text-black rounded-xl hover:from-accent/90 hover:to-accent transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="mt-3 px-4 py-2 bg-primary hover:bg-primary/90 text-black rounded-lg transition-all duration-200 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Add Experience
       </button>
@@ -744,15 +723,12 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   )
 
   const renderEducation = () => (
-    <div className="space-y-6">
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span className="text-2xl">🎓</span>
-        </div>
-        <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
+    <div className="space-y-4">
+      <div className="text-center mb-4">
+        <h2 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">
           Education
         </h2>
-        <p className="text-text_secondary-light dark:text-text_secondary-dark">
+        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
           Add your educational background (optional - you can skip this step)
         </p>
       </div>
@@ -776,9 +752,9 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         ))}
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div>
-          <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+          <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
             School <span className="text-red-500">*</span>
           </label>
           <input
@@ -786,12 +762,12 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             value={newEducation.school}
             onChange={(e) => setNewEducation({ ...newEducation, school: e.target.value })}
             placeholder="Ex: Boston University"
-            className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+            className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
           />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
               Degree
             </label>
             <input
@@ -799,11 +775,11 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               value={newEducation.degree}
               onChange={(e) => setNewEducation({ ...newEducation, degree: e.target.value })}
               placeholder="Ex: Bachelor's"
-              className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+              className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
               Field of study
             </label>
             <input
@@ -811,20 +787,20 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               value={newEducation.fieldOfStudy}
               onChange={(e) => setNewEducation({ ...newEducation, fieldOfStudy: e.target.value })}
               placeholder="Ex: Business"
-              className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+              className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
             />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
               Start date
             </label>
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={newEducation.startMonth}
                 onChange={(e) => setNewEducation({ ...newEducation, startMonth: e.target.value })}
-                className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                className="px-2 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark text-xs"
               >
                 <option value="">Month</option>
                 {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(month => (
@@ -834,7 +810,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               <select
                 value={newEducation.startYear}
                 onChange={(e) => setNewEducation({ ...newEducation, startYear: e.target.value })}
-                className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                className="px-2 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark text-xs"
               >
                 <option value="">Year</option>
                 {Array.from({ length: 50 }, (_, i) => new Date().getFullYear() - i).map(year => (
@@ -844,14 +820,14 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
               End date (or expected)
             </label>
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={newEducation.endMonth}
                 onChange={(e) => setNewEducation({ ...newEducation, endMonth: e.target.value })}
-                className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                className="px-2 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark text-xs"
               >
                 <option value="">Month</option>
                 {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(month => (
@@ -861,7 +837,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               <select
                 value={newEducation.endYear}
                 onChange={(e) => setNewEducation({ ...newEducation, endYear: e.target.value })}
-                className="px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark"
+                className="px-2 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark text-xs"
               >
                 <option value="">Year</option>
                 {Array.from({ length: 50 }, (_, i) => new Date().getFullYear() - i).map(year => (
@@ -872,7 +848,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           </div>
         </div>
         <div>
-          <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+          <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
             Grade
           </label>
           <input
@@ -880,14 +856,14 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             value={newEducation.grade}
             onChange={(e) => setNewEducation({ ...newEducation, grade: e.target.value })}
             placeholder="Grade"
-            className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+            className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
           />
         </div>
       </div>
       <button
         onClick={addEducation}
         disabled={!newEducation.school || !newEducation.startYear}
-        className="mt-4 px-6 py-3 bg-gradient-to-r from-accent to-accent/90 text-black rounded-xl hover:from-accent/90 hover:to-accent transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="mt-3 px-4 py-2 bg-primary hover:bg-primary/90 text-black rounded-lg transition-all duration-200 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Add Education
       </button>
@@ -895,15 +871,12 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   )
 
   const renderContributions = () => (
-    <div className="space-y-6">
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span className="text-2xl">💻</span>
-        </div>
-        <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
+    <div className="space-y-4">
+      <div className="text-center mb-4">
+        <h2 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">
           Open Source Contributions
         </h2>
-        <p className="text-text_secondary-light dark:text-text_secondary-dark">
+        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
           Share your open source contributions (optional - you can skip this step)
         </p>
       </div>
@@ -928,10 +901,10 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         ))}
       </div>
 
-      <div className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
               Project name
             </label>
             <input
@@ -939,11 +912,11 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               value={newContribution.name}
               onChange={(e) => setNewContribution({ ...newContribution, name: e.target.value })}
               placeholder="Project name"
-              className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+              className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+            <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
               GitHub URL
             </label>
             <input
@@ -951,35 +924,24 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               value={newContribution.url}
               onChange={(e) => setNewContribution({ ...newContribution, url: e.target.value })}
               placeholder="GitHub URL"
-              className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+              className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
             />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
-              Stars
-            </label>
-            <input
-              type="number"
-              value={newContribution.stars}
-              onChange={(e) => setNewContribution({ ...newContribution, stars: parseInt(e.target.value) || 0 })}
-              placeholder="Stars"
-              className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
-            />
-          </div>
-          <div className="flex items-end">
-            <button
-              onClick={addContribution}
-              disabled={!newContribution.name || !newContribution.description}
-              className="w-full px-4 py-3 bg-gradient-to-r from-accent to-accent/90 text-black rounded-xl hover:from-accent/90 hover:to-accent transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Add Contribution
-            </button>
           </div>
         </div>
         <div>
-          <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+          <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
+            Stars
+          </label>
+          <input
+            type="number"
+            value={newContribution.stars}
+            onChange={(e) => setNewContribution({ ...newContribution, stars: parseInt(e.target.value) || 0 })}
+            placeholder="Stars"
+            className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
             Contribution description
           </label>
           <textarea
@@ -987,23 +949,27 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             onChange={(e) => setNewContribution({ ...newContribution, description: e.target.value })}
             placeholder="Contribution description"
             rows={3}
-            className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark resize-none placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+            className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark resize-none placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
           />
         </div>
+        <button
+          onClick={addContribution}
+          disabled={!newContribution.name || !newContribution.description}
+          className="w-full px-4 py-2 bg-primary hover:bg-primary/90 text-black rounded-lg transition-all duration-200 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Add Contribution
+        </button>
       </div>
     </div>
   )
 
   const renderProjects = () => (
-    <div className="space-y-6">
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-          <span className="text-2xl">🚀</span>
-        </div>
-        <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
+    <div className="space-y-4">
+      <div className="text-center mb-4">
+        <h2 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">
           Projects
         </h2>
-        <p className="text-text_secondary-light dark:text-text_secondary-dark">
+        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
           Showcase your projects (optional - you can skip this step)
         </p>
       </div>
@@ -1027,9 +993,9 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         ))}
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div>
-          <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+          <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
             Project name <span className="text-red-500">*</span>
           </label>
           <input
@@ -1037,60 +1003,60 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             value={newProject.name}
             onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
             placeholder="Project name"
-            className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+            className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
           />
         </div>
         <div>
-          <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+          <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
             Description
           </label>
           <textarea
             value={newProject.description}
             onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
             placeholder="Describe your project"
-            rows={4}
+            rows={3}
             maxLength={2000}
-            className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark resize-y placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+            className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark resize-y placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
           />
           <div className="text-right text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">
             {newProject.description.length}/2,000
           </div>
         </div>
         <div>
-          <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+          <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
             Skills
           </label>
-          <div className="flex gap-2 mb-3">
+          <div className="flex gap-2 mb-2">
             <input
               type="text"
               value={newProjectSkill}
               onChange={(e) => setNewProjectSkill(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addProjectSkill(newProjectSkill), setNewProjectSkill(''))}
               placeholder="Add a skill"
-              className="flex-1 px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+              className="flex-1 px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
             />
             <button
               type="button"
               onClick={() => { addProjectSkill(newProjectSkill); setNewProjectSkill('') }}
-              className="px-4 py-3 border border-primary text-primary rounded-xl hover:bg-primary/10 transition-all duration-200 font-medium flex items-center gap-2"
+              className="px-3 py-2 border-2 border-primary text-primary rounded-lg hover:bg-primary/10 transition-all duration-200 font-medium text-sm flex items-center gap-1"
             >
-              <Plus size={16} />
-              Add skill
+              <Plus size={14} />
+              Add
             </button>
           </div>
           <div className="flex flex-wrap gap-2">
             {newProject.skills.map((skill, idx) => (
-              <span key={idx} className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-medium flex items-center gap-2">
+              <span key={idx} className="px-2 py-1 bg-primary/20 text-primary rounded-full text-xs font-medium flex items-center gap-1">
                 {skill}
                 <button onClick={() => removeProjectSkill(skill)} className="hover:text-primary/70">
-                  <X size={14} />
+                  <X size={12} />
                 </button>
               </span>
             ))}
           </div>
         </div>
         <div>
-          <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+          <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
             Project URL
           </label>
           <input
@@ -1098,14 +1064,14 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             value={newProject.url}
             onChange={(e) => setNewProject({ ...newProject, url: e.target.value })}
             placeholder="https://yourproject.com"
-            className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+            className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
           />
         </div>
       </div>
       <button
         onClick={addProject}
         disabled={!newProject.name || !newProject.description}
-        className="mt-4 px-6 py-3 bg-gradient-to-r from-accent to-accent/90 text-black rounded-xl hover:from-accent/90 hover:to-accent transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="mt-3 px-4 py-2 bg-primary hover:bg-primary/90 text-black rounded-lg transition-all duration-200 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Add Project
       </button>
@@ -1179,15 +1145,12 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   const renderResume = () => {
     return (
-      <div className="space-y-6">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-            <FileText className="text-primary" size={32} />
-          </div>
-          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
+      <div className="space-y-4">
+        <div className="text-center mb-4">
+          <h2 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">
             Upload Resume
           </h2>
-          <p className="text-text_secondary-light dark:text-text_secondary-dark">
+          <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
             Upload your resume or CV (optional - you can skip this step)
           </p>
         </div>
@@ -1295,7 +1258,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-yellow-500/10 rounded-full blur-3xl animate-pulse delay-500"></div>
       </div>
 
-      <div className="min-h-screen flex items-center justify-center py-4 md:py-8 px-2 md:px-4 relative z-10">
+      <div className="min-h-screen flex items-center justify-center py-2 md:py-4 px-2 md:px-4 relative z-10">
         <div className="w-full max-w-5xl mx-auto">
           {/* Welcome Badge */}
           <div className="text-center mb-6 animate-fade-in">
@@ -1306,9 +1269,9 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           </div>
 
           {/* Main Card */}
-          <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 dark:border-gray-700/50 overflow-hidden">
+          <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 dark:border-gray-700/50 overflow-hidden">
             {/* Progress Steps */}
-            <div className="bg-gradient-to-r from-yellow-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 px-4 md:px-8 py-4 md:py-6 border-b border-gray-200 dark:border-gray-700">
+            <div className="bg-gradient-to-r from-yellow-50 to-gray-50 dark:from-gray-800 dark:to-gray-900 px-3 md:px-6 py-3 md:py-4 border-b border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between mb-4 overflow-x-auto scrollbar-hide">
                 {[1, 2, 3, 4, 5, 6, 7].map((step) => (
                   <div key={step} className="flex items-center flex-shrink-0">
@@ -1332,15 +1295,15 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               </div>
               <div className="flex items-center justify-between">
                 <div className="flex-1 min-w-0">
-                  <h2 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white truncate">
+                  <h2 className="text-lg md:text-xl lg:text-2xl font-bold text-gray-900 dark:text-white truncate">
                     {getStepTitle()}
                   </h2>
-                  <p className="text-xs md:text-sm text-gray-600 dark:text-gray-400 mt-1">
+                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
                     Step {currentStep} of {TOTAL_STEPS} • {Math.round((currentStep / TOTAL_STEPS) * 100)}% Complete
                   </p>
                 </div>
                 <div className="hidden md:block text-right ml-4 flex-shrink-0">
-                  <div className="text-2xl md:text-3xl font-bold text-primary">
+                  <div className="text-xl md:text-2xl font-bold text-primary">
                     {Math.round((currentStep / TOTAL_STEPS) * 100)}%
                   </div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">Progress</div>
@@ -1349,14 +1312,14 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             </div>
 
             {/* Content - Scrollable */}
-            <div className="overflow-y-auto overscroll-contain p-4 md:p-8 lg:p-12 scrollbar-hide bg-gradient-to-b from-transparent to-gray-50/50 dark:to-gray-800/50" style={{ maxHeight: 'calc(90vh - 280px)', minHeight: '400px' }}>
+            <div className="overflow-y-auto overscroll-contain p-3 md:p-4 lg:p-6 scrollbar-hide bg-gradient-to-b from-transparent to-gray-50/50 dark:to-gray-800/50" style={{ maxHeight: 'calc(100vh - 240px)', minHeight: '300px' }}>
               <div className="animate-fade-in w-full max-w-4xl mx-auto">
                 {renderStep()}
               </div>
             </div>
 
             {/* Footer - Always Visible */}
-            <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 border-t border-gray-200 dark:border-gray-700 px-4 md:px-8 py-4 md:py-6">
+            <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 border-t border-gray-200 dark:border-gray-700 px-3 md:px-6 py-3 md:py-4">
               <div className="flex flex-col sm:flex-row justify-between items-center gap-3 md:gap-4">
                 <button
                   onClick={handleBack}

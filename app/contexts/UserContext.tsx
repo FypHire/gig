@@ -1,6 +1,6 @@
 'use client'
 
-import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react'
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef, ReactNode } from 'react'
 import { useAuthInfo } from '@propelauth/react'
 import { User, ProfessionalDetails, UserRole, Organization } from '../types/user'
 import { userApi, ApiError } from '../utils/api'
@@ -32,6 +32,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [currentAccountType, setCurrentAccountType] = useState<'user' | 'professional' | null>(null)
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [currentOrganization, setCurrentOrganization] = useState<Organization | null>(null)
+  const isRefreshingOrgs = useRef(false)
+  const hasLoadedOrgs = useRef(false)
 
   // Memoize auth info to prevent infinite loops
   const memoizedAuthInfo = useMemo(() => {
@@ -72,11 +74,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
             
             setUser(userWithCurrentType)
             setCurrentAccountType(shouldBeProfessional ? 'professional' : 'user')
-            
-            // Load organizations after user is set
-            setTimeout(() => {
-              refreshOrganizations()
-            }, 100)
+            hasLoadedOrgs.current = false // Reset to allow loading orgs for this user
           } catch (error) {
             // User doesn't exist, create new user
             if (error instanceof ApiError && error.status === 404) {
@@ -89,11 +87,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
               })
               setUser(newUser.user)
               setCurrentAccountType('user')
-              
-              // Load organizations for new user
-              setTimeout(() => {
-                refreshOrganizations()
-              }, 100)
+              hasLoadedOrgs.current = false // Reset to allow loading orgs for this user
             } else {
               console.error('Error loading user:', error)
               // Fallback to basic user data
@@ -131,6 +125,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
         setUser(null)
         setHasManuallySwitched(false) // Reset on logout
         setCurrentAccountType(null)
+        hasLoadedOrgs.current = false // Reset org loading flag on logout
+        setOrganizations([])
+        setCurrentOrganization(null)
       }
       setLoading(false)
     }
@@ -221,37 +218,40 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const refreshOrganizations = async () => {
-    if (user) {
-      try {
-        console.log('Refreshing organizations for user:', user._id, user.email)
-        const response = await fetch(`/api/organizations/user-orgs?userId=${user._id}`)
-        if (response.ok) {
-          const data = await response.json()
-          console.log('Organizations API response:', data)
-          setOrganizations(data.organizations || [])
-          
-          // Set current organization if not already set
-          if (!currentOrganization && data.organizations?.length > 0) {
-            // Try to find the user's owned organization first
-            const ownedOrg = data.organizations.find((org: Organization) => org.isOwner)
-            if (ownedOrg) {
-              console.log('Setting current organization to owned org:', ownedOrg)
-              setCurrentOrganization(ownedOrg)
-            } else {
-              // Otherwise, use the first organization
-              console.log('Setting current organization to first org:', data.organizations[0])
-              setCurrentOrganization(data.organizations[0])
-            }
-          }
-        } else {
-          console.error('Failed to fetch organizations:', response.status, response.statusText)
-        }
-      } catch (error) {
-        console.error('Error refreshing organizations:', error)
+  const refreshOrganizations = useCallback(async () => {
+    if (!user || isRefreshingOrgs.current) return
+    
+    isRefreshingOrgs.current = true
+    try {
+      const response = await fetch(`/api/organizations/user-orgs?userId=${user._id}`)
+      if (response.ok) {
+        const data = await response.json()
+        setOrganizations(data.organizations || [])
+        hasLoadedOrgs.current = true
+        
+        // Set current organization if not already set (using functional update to avoid dependency)
+        setCurrentOrganization(prev => {
+          if (prev || !data.organizations?.length) return prev
+          // Try to find the user's owned organization first
+          const ownedOrg = data.organizations.find((org: Organization) => org.isOwner)
+          return ownedOrg || data.organizations[0]
+        })
+      } else {
+        console.error('Failed to fetch organizations:', response.status, response.statusText)
       }
+    } catch (error) {
+      console.error('Error refreshing organizations:', error)
+    } finally {
+      isRefreshingOrgs.current = false
     }
-  }
+  }, [user?._id])
+  
+  // Load organizations when user is set (only once)
+  useEffect(() => {
+    if (user && !hasLoadedOrgs.current && !isRefreshingOrgs.current) {
+      refreshOrganizations()
+    }
+  }, [user?._id, refreshOrganizations])
 
   const switchToOrganization = async (orgId: string) => {
     const org = organizations.find(o => o.orgId === orgId)

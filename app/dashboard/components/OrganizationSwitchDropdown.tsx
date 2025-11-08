@@ -37,22 +37,15 @@ export default function OrganizationSwitchDropdown({ isSidebarCollapsed = false 
     }
   }, [])
 
-  // Refresh organizations when component mounts
+  // Refresh organizations when component mounts (only once)
+  const hasTriedRefresh = useRef(false)
   useEffect(() => {
-    if (isProfessional && organizations.length === 0) {
+    if (isProfessional && organizations.length === 0 && !hasTriedRefresh.current) {
+      hasTriedRefresh.current = true
       refreshOrganizations()
     }
-  }, [isProfessional, organizations.length, refreshOrganizations])
+  }, [isProfessional, organizations.length])
 
-  // Debug logging
-  useEffect(() => {
-    console.log('OrganizationSwitchDropdown - organizations:', organizations)
-    console.log('OrganizationSwitchDropdown - currentOrganization:', currentOrganization)
-    console.log('OrganizationSwitchDropdown - organizations count:', organizations.length)
-    if (organizations.length > 0) {
-      console.log('OrganizationSwitchDropdown - organization names:', organizations.map(org => org.name))
-    }
-  }, [organizations, currentOrganization])
 
   const handleOrganizationSwitch = async (orgId: string) => {
     await switchToOrganization(orgId)

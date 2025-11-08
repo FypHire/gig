@@ -17,6 +17,8 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
   const [newProjectSkill, setNewProjectSkill] = useState('')
   const [newExperienceSkill, setNewExperienceSkill] = useState('')
   const [isUploadingResume, setIsUploadingResume] = useState(false)
+  const [resumeText, setResumeText] = useState('')
+  const [isAnalyzingText, setIsAnalyzingText] = useState(false)
   const resumeFileInputRef = useRef<HTMLInputElement>(null)
   const [newExperience, setNewExperience] = useState({
     title: '',
@@ -236,25 +238,85 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
       return
     }
 
-      try {
-        setIsUploadingResume(true)
+    try {
+      setIsUploadingResume(true)
 
-        // For now, we'll use a data URL as the resume URL
-        // In a real app, you'd upload to a cloud service like Cloudinary, AWS S3, etc.
-        const resumeUrl = await uploadResumeFile(file)
-        const newResume = {
-          url: resumeUrl,
-          uploadedAt: new Date().toISOString(),
-          fileName: file.name
-        }
-        setFormData({ ...formData, resumes: [...(formData.resumes || []), newResume] })
-      } catch (error) {
-        console.error('Error uploading resume:', error)
-        alert('Failed to upload resume. Please try again.')
-      } finally {
-        setIsUploadingResume(false)
+      // Upload the resume file
+      const resumeUrl = await uploadResumeFile(file)
+      const newResume = {
+        url: resumeUrl,
+        uploadedAt: new Date().toISOString(),
+        fileName: file.name
       }
+      
+      // Update form data with new resume
+      setFormData({ ...formData, resumes: [...(formData.resumes || []), newResume] })
+
+      // Show success message
+      alert(`✅ Resume uploaded successfully!\n\n🤖 AI is analyzing your resume to enhance your profile...\n\nThis may take a few seconds.`)
+
+      // Trigger AI analysis in the background (don't wait for it)
+      if (profile._id) {
+        console.log('✅ Profile ID found:', profile._id)
+        analyzeResumeInBackground(profile._id, resumeUrl, file)
+          .then(() => {
+            console.log('✅ Resume analysis completed successfully')
+            alert('🎉 AI analysis complete! Your profile has been enhanced with extracted skills and summary.')
+          })
+          .catch(err => {
+            console.error('❌ Resume analysis failed:', err)
+            console.error('Error details:', err.message)
+            // Don't block the upload if analysis fails
+            alert('⚠️ Resume uploaded but AI analysis failed. You can still use your resume.')
+          })
+      } else {
+        console.error('❌ No profile ID found! Profile:', profile)
+        alert('⚠️ Cannot analyze resume: Profile ID not found. Please refresh the page and try again.')
+      }
+    } catch (error) {
+      console.error('Error uploading resume:', error)
+      alert('Failed to upload resume. Please try again.')
+    } finally {
+      setIsUploadingResume(false)
     }
+  }
+
+  // Analyze resume in background with AI
+  const analyzeResumeInBackground = async (userId: string, resumeUrl: string, file: File) => {
+    try {
+      console.log('🤖 Starting AI analysis for resume:', file.name)
+      console.log('📤 Sending request to /api/resume/analyze')
+      console.log('📋 User ID:', userId)
+      console.log('📄 Resume URL length:', resumeUrl.length)
+      
+      // For PDF files, we send to AI for analysis
+      const response = await fetch('/api/resume/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId,
+          resumeUrl,
+          resumeText: '' // Backend will extract text from PDF
+        })
+      })
+
+      console.log('📥 Response status:', response.status)
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ error: 'Unknown error' }))
+        console.error('❌ API Error:', error)
+        throw new Error(error.error || 'Analysis failed')
+      }
+
+      const data = await response.json()
+      console.log('✅ AI Analysis Result:', data)
+      
+      return data.analysis
+    } catch (error) {
+      console.error('❌ Background analysis error:', error)
+      throw error
+    }
+  }
 
   const uploadResumeFile = async (file: File): Promise<string> => {
     // This is a mock implementation
@@ -523,9 +585,94 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                   </div>
                 </div>
 
-              <div className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20">
+              {/* OR Paste Resume Text */}
+              <div className="mt-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="flex-1 h-px bg-border-light/50 dark:bg-border-dark/50"></div>
+                  <span className="text-sm text-text_secondary-light dark:text-text_secondary-dark font-medium px-3 bg-surface-light dark:bg-surface-dark rounded-full">OR Paste Text</span>
+                  <div className="flex-1 h-px bg-border-light/50 dark:bg-border-dark/50"></div>
+                </div>
+                
+                <div className="space-y-3">
+                  <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark">
+                    📝 Paste Your Resume Text (Works 100%!)
+                  </label>
+                  <textarea
+                    value={resumeText}
+                    onChange={(e) => setResumeText(e.target.value)}
+                    placeholder="Paste your resume text here for instant AI analysis...
+
+Example:
+John Doe - Senior Software Engineer
+
+SKILLS: JavaScript, React, Node.js, Python, AWS
+
+EXPERIENCE:
+Senior Software Engineer at Tech Corp (2020-Present)
+- Led team of 5 developers
+- Built scalable applications
+
+EDUCATION: BS Computer Science, 2018"
+                    className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark resize-none font-mono text-sm"
+                    rows={8}
+                  />
+                  <button
+                    onClick={async () => {
+                      if (!resumeText.trim()) {
+                        alert('Please paste your resume text first')
+                        return
+                      }
+                      if (!profile._id) {
+                        alert('Profile ID not found. Please refresh and try again.')
+                        return
+                      }
+                      
+                      setIsAnalyzingText(true)
+                      try {
+                        const response = await fetch('/api/resume/analyze', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            userId: profile._id,
+                            resumeText: resumeText.trim(),
+                            resumeUrl: ''
+                          })
+                        })
+                        
+                        if (response.ok) {
+                          alert('🎉 AI analysis complete! Your profile has been enhanced with skills and summary.')
+                          setResumeText('')
+                        } else {
+                          const error = await response.json()
+                          alert(`Analysis failed: ${error.details || error.error}`)
+                        }
+                      } catch (error) {
+                        console.error('Analysis error:', error)
+                        alert('Failed to analyze resume. Please try again.')
+                      } finally {
+                        setIsAnalyzingText(false)
+                      }
+                    }}
+                    disabled={isAnalyzingText || !resumeText.trim()}
+                    className="w-full px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    {isAnalyzingText ? (
+                      <>
+                        <div className="w-5 h-5 border-2 border-black/30 border-t-black rounded-full animate-spin"></div>
+                        Analyzing with AI...
+                      </>
+                    ) : (
+                      <>
+                        🤖 Analyze with AI
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20 mt-4">
                 <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                  <strong className="text-text_primary-light dark:text-text_primary-dark">Tip:</strong> You can upload multiple resumes. The latest one will be shown in your portfolio. Make sure your resume is up-to-date and highlights your relevant skills and experience.
+                  <strong className="text-text_primary-light dark:text-text_primary-dark">Tip:</strong> Pasting text gives better AI analysis results! You can also upload PDF files which will be stored in your portfolio.
                 </p>
               </div>
             </div>

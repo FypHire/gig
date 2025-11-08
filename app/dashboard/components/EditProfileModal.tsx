@@ -1,8 +1,29 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { X, Upload, Plus, Trash2, Camera, Image as ImageIcon, FileText } from 'lucide-react'
 import ImageUpload from './ImageUpload'
+
+// Load PDF.js from CDN (avoids all Node.js compatibility issues)
+declare global {
+  interface Window {
+    pdfjsLib: any
+  }
+}
+
+// Load PDF.js script from CDN
+if (typeof window !== 'undefined' && !window.pdfjsLib) {
+  const script = document.createElement('script')
+  script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
+  script.async = true
+  document.head.appendChild(script)
+  
+  script.onload = () => {
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+    }
+  }
+}
 
 interface EditProfileModalProps {
   profile: any
@@ -17,8 +38,6 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
   const [newProjectSkill, setNewProjectSkill] = useState('')
   const [newExperienceSkill, setNewExperienceSkill] = useState('')
   const [isUploadingResume, setIsUploadingResume] = useState(false)
-  const [resumeText, setResumeText] = useState('')
-  const [isAnalyzingText, setIsAnalyzingText] = useState(false)
   const resumeFileInputRef = useRef<HTMLInputElement>(null)
   const [newExperience, setNewExperience] = useState({
     title: '',
@@ -281,22 +300,69 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
     }
   }
 
+  // Extract text from PDF on client-side using CDN-loaded PDF.js
+  const extractTextFromPDF = async (file: File): Promise<string> => {
+    try {
+      console.log('📄 Extracting text from PDF on client-side...')
+      
+      // Wait for PDF.js to load from CDN
+      let attempts = 0
+      while (!window.pdfjsLib && attempts < 50) {
+        console.log('⏳ Waiting for PDF.js to load from CDN...')
+        await new Promise(resolve => setTimeout(resolve, 100))
+        attempts++
+      }
+      
+      if (!window.pdfjsLib) {
+        throw new Error('PDF.js failed to load from CDN')
+      }
+      
+      const arrayBuffer = await file.arrayBuffer()
+      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise
+      
+      console.log('📊 PDF loaded, pages:', pdf.numPages)
+      
+      let fullText = ''
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i)
+        const textContent = await page.getTextContent()
+        const pageText = textContent.items.map((item: any) => item.str).join(' ')
+        fullText += pageText + '\n'
+      }
+      
+      console.log('✅ Text extracted, length:', fullText.length)
+      console.log('📝 Preview:', fullText.substring(0, 200))
+      
+      return fullText
+    } catch (error) {
+      console.error('❌ PDF extraction failed:', error)
+      throw new Error(`Failed to extract text from PDF: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    }
+  }
+
   // Analyze resume in background with AI
   const analyzeResumeInBackground = async (userId: string, resumeUrl: string, file: File) => {
     try {
       console.log('🤖 Starting AI analysis for resume:', file.name)
+      
+      // Extract text from PDF on client-side
+      let resumeText = ''
+      if (file.type === 'application/pdf') {
+        resumeText = await extractTextFromPDF(file)
+      }
+      
       console.log('📤 Sending request to /api/resume/analyze')
       console.log('📋 User ID:', userId)
-      console.log('📄 Resume URL length:', resumeUrl.length)
+      console.log('📝 Text length:', resumeText.length)
       
-      // For PDF files, we send to AI for analysis
+      // Send extracted text to AI for analysis
       const response = await fetch('/api/resume/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userId,
-          resumeUrl,
-          resumeText: '' // Backend will extract text from PDF
+          resumeText,  // Send extracted text
+          resumeUrl: ''  // No need to send URL anymore
         })
       })
 
@@ -585,94 +651,9 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                   </div>
                 </div>
 
-              {/* OR Paste Resume Text */}
-              <div className="mt-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="flex-1 h-px bg-border-light/50 dark:bg-border-dark/50"></div>
-                  <span className="text-sm text-text_secondary-light dark:text-text_secondary-dark font-medium px-3 bg-surface-light dark:bg-surface-dark rounded-full">OR Paste Text</span>
-                  <div className="flex-1 h-px bg-border-light/50 dark:bg-border-dark/50"></div>
-                </div>
-                
-                <div className="space-y-3">
-                  <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark">
-                    📝 Paste Your Resume Text (Works 100%!)
-                  </label>
-                  <textarea
-                    value={resumeText}
-                    onChange={(e) => setResumeText(e.target.value)}
-                    placeholder="Paste your resume text here for instant AI analysis...
-
-Example:
-John Doe - Senior Software Engineer
-
-SKILLS: JavaScript, React, Node.js, Python, AWS
-
-EXPERIENCE:
-Senior Software Engineer at Tech Corp (2020-Present)
-- Led team of 5 developers
-- Built scalable applications
-
-EDUCATION: BS Computer Science, 2018"
-                    className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark resize-none font-mono text-sm"
-                    rows={8}
-                  />
-                  <button
-                    onClick={async () => {
-                      if (!resumeText.trim()) {
-                        alert('Please paste your resume text first')
-                        return
-                      }
-                      if (!profile._id) {
-                        alert('Profile ID not found. Please refresh and try again.')
-                        return
-                      }
-                      
-                      setIsAnalyzingText(true)
-                      try {
-                        const response = await fetch('/api/resume/analyze', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({
-                            userId: profile._id,
-                            resumeText: resumeText.trim(),
-                            resumeUrl: ''
-                          })
-                        })
-                        
-                        if (response.ok) {
-                          alert('🎉 AI analysis complete! Your profile has been enhanced with skills and summary.')
-                          setResumeText('')
-                        } else {
-                          const error = await response.json()
-                          alert(`Analysis failed: ${error.details || error.error}`)
-                        }
-                      } catch (error) {
-                        console.error('Analysis error:', error)
-                        alert('Failed to analyze resume. Please try again.')
-                      } finally {
-                        setIsAnalyzingText(false)
-                      }
-                    }}
-                    disabled={isAnalyzingText || !resumeText.trim()}
-                    className="w-full px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                  >
-                    {isAnalyzingText ? (
-                      <>
-                        <div className="w-5 h-5 border-2 border-black/30 border-t-black rounded-full animate-spin"></div>
-                        Analyzing with AI...
-                      </>
-                    ) : (
-                      <>
-                        🤖 Analyze with AI
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20 mt-4">
+              <div className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20">
                 <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                  <strong className="text-text_primary-light dark:text-text_primary-dark">Tip:</strong> Pasting text gives better AI analysis results! You can also upload PDF files which will be stored in your portfolio.
+                  <strong className="text-text_primary-light dark:text-text_primary-dark">Tip:</strong> Upload your resume and AI will automatically analyze it to enhance your profile with skills and professional summary.
                 </p>
               </div>
             </div>

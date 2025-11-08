@@ -1,8 +1,29 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { X, Upload, Plus, Trash2, Camera, Image as ImageIcon, FileText } from 'lucide-react'
 import ImageUpload from './ImageUpload'
+
+// Load PDF.js from CDN (avoids all Node.js compatibility issues)
+declare global {
+  interface Window {
+    pdfjsLib: any
+  }
+}
+
+// Load PDF.js script from CDN
+if (typeof window !== 'undefined' && !window.pdfjsLib) {
+  const script = document.createElement('script')
+  script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
+  script.async = true
+  document.head.appendChild(script)
+  
+  script.onload = () => {
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+    }
+  }
+}
 
 interface EditProfileModalProps {
   profile: any
@@ -236,25 +257,132 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
       return
     }
 
-      try {
-        setIsUploadingResume(true)
+    try {
+      setIsUploadingResume(true)
 
-        // For now, we'll use a data URL as the resume URL
-        // In a real app, you'd upload to a cloud service like Cloudinary, AWS S3, etc.
-        const resumeUrl = await uploadResumeFile(file)
-        const newResume = {
-          url: resumeUrl,
-          uploadedAt: new Date().toISOString(),
-          fileName: file.name
-        }
-        setFormData({ ...formData, resumes: [...(formData.resumes || []), newResume] })
-      } catch (error) {
-        console.error('Error uploading resume:', error)
-        alert('Failed to upload resume. Please try again.')
-      } finally {
-        setIsUploadingResume(false)
+      // Upload the resume file
+      const resumeUrl = await uploadResumeFile(file)
+      const newResume = {
+        url: resumeUrl,
+        uploadedAt: new Date().toISOString(),
+        fileName: file.name
       }
+      
+      // Update form data with new resume
+      setFormData({ ...formData, resumes: [...(formData.resumes || []), newResume] })
+
+      // Show success message
+      alert(`✅ Resume uploaded successfully!\n\n🤖 AI is analyzing your resume to enhance your profile...\n\nThis may take a few seconds.`)
+
+      // Trigger AI analysis in the background (don't wait for it)
+      if (profile._id) {
+        console.log('✅ Profile ID found:', profile._id)
+        analyzeResumeInBackground(profile._id, resumeUrl, file)
+          .then(() => {
+            console.log('✅ Resume analysis completed successfully')
+            alert('🎉 AI analysis complete! Your profile has been enhanced with extracted skills and summary.')
+          })
+          .catch(err => {
+            console.error('❌ Resume analysis failed:', err)
+            console.error('Error details:', err.message)
+            // Don't block the upload if analysis fails
+            alert('⚠️ Resume uploaded but AI analysis failed. You can still use your resume.')
+          })
+      } else {
+        console.error('❌ No profile ID found! Profile:', profile)
+        alert('⚠️ Cannot analyze resume: Profile ID not found. Please refresh the page and try again.')
+      }
+    } catch (error) {
+      console.error('Error uploading resume:', error)
+      alert('Failed to upload resume. Please try again.')
+    } finally {
+      setIsUploadingResume(false)
     }
+  }
+
+  // Extract text from PDF on client-side using CDN-loaded PDF.js
+  const extractTextFromPDF = async (file: File): Promise<string> => {
+    try {
+      console.log('📄 Extracting text from PDF on client-side...')
+      
+      // Wait for PDF.js to load from CDN
+      let attempts = 0
+      while (!window.pdfjsLib && attempts < 50) {
+        console.log('⏳ Waiting for PDF.js to load from CDN...')
+        await new Promise(resolve => setTimeout(resolve, 100))
+        attempts++
+      }
+      
+      if (!window.pdfjsLib) {
+        throw new Error('PDF.js failed to load from CDN')
+      }
+      
+      const arrayBuffer = await file.arrayBuffer()
+      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise
+      
+      console.log('📊 PDF loaded, pages:', pdf.numPages)
+      
+      let fullText = ''
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i)
+        const textContent = await page.getTextContent()
+        const pageText = textContent.items.map((item: any) => item.str).join(' ')
+        fullText += pageText + '\n'
+      }
+      
+      console.log('✅ Text extracted, length:', fullText.length)
+      console.log('📝 Preview:', fullText.substring(0, 200))
+      
+      return fullText
+    } catch (error) {
+      console.error('❌ PDF extraction failed:', error)
+      throw new Error(`Failed to extract text from PDF: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    }
+  }
+
+  // Analyze resume in background with AI
+  const analyzeResumeInBackground = async (userId: string, resumeUrl: string, file: File) => {
+    try {
+      console.log('🤖 Starting AI analysis for resume:', file.name)
+      
+      // Extract text from PDF on client-side
+      let resumeText = ''
+      if (file.type === 'application/pdf') {
+        resumeText = await extractTextFromPDF(file)
+      }
+      
+      console.log('📤 Sending request to /api/resume/analyze')
+      console.log('📋 User ID:', userId)
+      console.log('📝 Text length:', resumeText.length)
+      
+      // Send extracted text to AI for analysis
+      const response = await fetch('/api/resume/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId,
+          resumeText,  // Send extracted text
+          resumeUrl: ''  // No need to send URL anymore
+        })
+      })
+
+      console.log('📥 Response status:', response.status)
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ error: 'Unknown error' }))
+        console.error('❌ API Error:', error)
+        throw new Error(error.error || 'Analysis failed')
+      }
+
+      const data = await response.json()
+      console.log('✅ AI Analysis Result:', data)
+      
+      return data.analysis
+    } catch (error) {
+      console.error('❌ Background analysis error:', error)
+      throw error
+    }
+  }
 
   const uploadResumeFile = async (file: File): Promise<string> => {
     // This is a mock implementation
@@ -525,7 +653,7 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
 
               <div className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20">
                 <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                  <strong className="text-text_primary-light dark:text-text_primary-dark">Tip:</strong> You can upload multiple resumes. The latest one will be shown in your portfolio. Make sure your resume is up-to-date and highlights your relevant skills and experience.
+                  <strong className="text-text_primary-light dark:text-text_primary-dark">Tip:</strong> Upload your resume and AI will automatically analyze it to enhance your profile with skills and professional summary.
                 </p>
               </div>
             </div>

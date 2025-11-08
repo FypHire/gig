@@ -40,6 +40,13 @@ export interface IUser extends Document {
     uploadedAt: Date
     fileName?: string
   }>
+  // AI-generated fields from resume analysis
+  aiSummary?: string
+  aiTags?: string[]
+  aiSkills?: string[]
+  aiExperience?: string
+  aiEducation?: string[]
+  lastResumeAnalysis?: Date
 }
 
 const UserSchema = new Schema<IUser>({
@@ -130,7 +137,28 @@ const UserSchema = new Schema<IUser>({
       type: String,
       default: ''
     }
-  }]
+  }],
+  // AI-generated fields from resume analysis
+  aiSummary: {
+    type: String,
+    default: ''
+  },
+  aiTags: [{
+    type: String
+  }],
+  aiSkills: [{
+    type: String
+  }],
+  aiExperience: {
+    type: String,
+    default: ''
+  },
+  aiEducation: [{
+    type: String
+  }],
+  lastResumeAnalysis: {
+    type: Date
+  }
 }, {
   timestamps: true
 })

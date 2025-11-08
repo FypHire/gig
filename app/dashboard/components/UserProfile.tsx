@@ -235,6 +235,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
 
   // Use real user data from context
   const profile = user ? {
+    _id: user._id,
     name: user.name || 'Unknown User',
     username: user.email?.split('@')[0] || 'unknown',
     email: user.email || '',
@@ -583,6 +584,45 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                     >
                       Edit Profile
                     </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* AI-Generated Professional Summary */}
+            {(user as any)?.aiSummary && (
+              <div className="bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-2xl border border-blue-200/50 dark:border-blue-800/50 p-6 shadow-lg">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <span className="text-2xl">🤖</span>
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark mb-2 flex items-center gap-2">
+                      AI-Generated Professional Summary
+                      <span className="text-xs font-normal px-2 py-1 bg-blue-500/20 text-blue-700 dark:text-blue-300 rounded-full">
+                        Auto-generated
+                      </span>
+                    </h3>
+                    <p className="text-text_primary-light dark:text-text_primary-dark leading-relaxed mb-3">
+                      {(user as any).aiSummary}
+                    </p>
+                    {(user as any)?.aiSkills && (user as any).aiSkills.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        {(user as any).aiSkills.slice(0, 10).map((skill: string, index: number) => (
+                          <span
+                            key={index}
+                            className="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-full text-xs font-medium"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {(user as any)?.lastResumeAnalysis && (
+                      <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-3">
+                        Last analyzed: {new Date((user as any).lastResumeAnalysis).toLocaleDateString()}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

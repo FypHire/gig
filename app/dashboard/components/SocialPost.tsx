@@ -459,10 +459,110 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
             </div>
           )}
 
-          {/* Image if exists */}
-          {post.image && (
-            <div className="mb-2 rounded-xl overflow-hidden border border-border-light/50 dark:border-border-dark/50">
-              <img src={post.image} alt="Post" className="w-full h-auto" />
+          {/* Media (Images/Videos) */}
+          {(post.image || (post.images && post.images.length > 0)) && (
+            <div className="mb-2 rounded-xl overflow-hidden border border-border-light/50 dark:border-border-dark/50 max-w-[500px]">
+              {(() => {
+                const mediaItems = post.images || (post.image ? [post.image] : [])
+                const mediaCount = mediaItems.length
+
+                if (mediaCount === 1) {
+                  const media = mediaItems[0]
+                  const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
+                  
+                  return isVideo ? (
+                    <video 
+                      controls 
+                      className="w-full max-h-[320px] object-contain bg-black rounded-lg"
+                      preload="metadata"
+                    >
+                      <source src={media} />
+                      Your browser does not support the video tag.
+                    </video>
+                  ) : (
+                    <img 
+                      src={media} 
+                      alt="Post" 
+                      className="w-full max-h-[400px] object-cover rounded-lg"
+                    />
+                  )
+                } else if (mediaCount === 2) {
+                  return (
+                    <div className="grid grid-cols-2 gap-0.5">
+                      {mediaItems.map((media: string, idx: number) => {
+                        const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
+                        return isVideo ? (
+                          <video 
+                            key={idx}
+                            controls 
+                            className="w-full h-[200px] object-cover bg-black"
+                            preload="metadata"
+                          >
+                            <source src={media} />
+                          </video>
+                        ) : (
+                          <img 
+                            key={idx}
+                            src={media} 
+                            alt={`Post ${idx + 1}`} 
+                            className="w-full h-[200px] object-cover"
+                          />
+                        )
+                      })}
+                    </div>
+                  )
+                } else if (mediaCount === 3) {
+                  return (
+                    <div className="grid grid-cols-2 gap-0.5">
+                      {mediaItems.map((media: string, idx: number) => {
+                        const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
+                        return isVideo ? (
+                          <video 
+                            key={idx}
+                            controls 
+                            className={`w-full object-cover bg-black ${idx === 0 ? 'row-span-2 h-[400px]' : 'h-[198px]'}`}
+                            preload="metadata"
+                          >
+                            <source src={media} />
+                          </video>
+                        ) : (
+                          <img 
+                            key={idx}
+                            src={media} 
+                            alt={`Post ${idx + 1}`} 
+                            className={`w-full object-cover ${idx === 0 ? 'row-span-2 h-[400px]' : 'h-[198px]'}`}
+                          />
+                        )
+                      })}
+                    </div>
+                  )
+                } else if (mediaCount >= 4) {
+                  return (
+                    <div className="grid grid-cols-2 gap-0.5">
+                      {mediaItems.slice(0, 4).map((media: string, idx: number) => {
+                        const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
+                        return isVideo ? (
+                          <video 
+                            key={idx}
+                            controls 
+                            className="w-full h-[180px] object-cover bg-black"
+                            preload="metadata"
+                          >
+                            <source src={media} />
+                          </video>
+                        ) : (
+                          <img 
+                            key={idx}
+                            src={media} 
+                            alt={`Post ${idx + 1}`} 
+                            className="w-full h-[180px] object-cover"
+                          />
+                        )
+                      })}
+                    </div>
+                  )
+                }
+              })()}
             </div>
           )}
 

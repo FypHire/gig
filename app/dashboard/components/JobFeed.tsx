@@ -45,11 +45,11 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
     const loadData = async () => {
       try {
         setLoading(true)
-        
+
         // Load jobs
         const jobsResponse = await jobApi.getJobs({ isActive: true, limit: jobsLimit })
         setJobs(jobsResponse.jobs)
-        
+
         // Load social posts
         const postsResponse = await postsApi.getPosts({ type: 'social', limit: postsLimit })
         // Transform posts to match SocialPost interface
@@ -76,7 +76,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
           description: post.description
         }))
         setSocialPosts(transformedPosts)
-        
+
       } catch (error) {
         console.error('Error loading data:', error)
         toast?.('Failed to load data', 'error')
@@ -139,7 +139,14 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
     return () => window.removeEventListener('jobPosted', handleJobPosted)
   }, [])
 
-  const handleCreatePost = async (content: string, postType: 'post' | 'job' | 'gig' = 'post', commentsEnabled: boolean = true) => {
+  const handleCreatePost = async (
+    content: string,
+    postType: 'post' | 'job' | 'gig' = 'post',
+    commentsEnabled: boolean = true,
+    images?: string[],
+    location?: string,
+    scheduledDate?: string
+  ) => {
     if (!user) {
       toast?.('Please log in to create posts', 'error')
       return
@@ -151,9 +158,12 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
         content,
         postType,
         commentsEnabled,
-        type: 'social'
+        type: 'social',
+        images,
+        location,
+        scheduledDate
       })
-      
+
       // Transform the new post to match SocialPost interface
       const transformedNewPost = {
         id: newPost.post._id,
@@ -202,9 +212,9 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
   const searchUsers = async () => {
     try {
       setUsersLoading(true)
-      const response = await userApi.getUsers({ 
-        search: searchQuery, 
-        limit: 20 
+      const response = await userApi.getUsers({
+        search: searchQuery,
+        limit: 20
       })
       setUsers(response.users)
     } catch (error) {
@@ -227,7 +237,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
     try {
       setSemanticLoading(true)
       const params = await analyzeSearchQuery(searchQuery)
-      
+
       if (params) {
         setSemanticSearchParams(params)
         setIsSemanticSearch(true)
@@ -274,7 +284,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
     // Apply semantic search filtering and ranking for both jobs and social posts
     filteredJobs = filterJobsBySemanticParams(jobs, semanticSearchParams)
     filteredJobs = rankJobsByRelevance(filteredJobs, semanticSearchParams)
-    
+
     filteredSocialPosts = filterSocialPostsBySemanticParams(socialPosts, semanticSearchParams)
     filteredSocialPosts = rankSocialPostsByRelevance(filteredSocialPosts, semanticSearchParams)
   } else {
@@ -283,7 +293,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
       // Apply search filter
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase()
-        const matchesSearch = 
+        const matchesSearch =
           job.title.toLowerCase().includes(query) ||
           (job.company && job.company.toLowerCase().includes(query)) ||
           (job.location && job.location.toLowerCase().includes(query)) ||
@@ -291,7 +301,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
           (job.skillsRequired && job.skillsRequired.some((skill: string) => skill.toLowerCase().includes(query))) ||
           (job.tags && job.tags.some((tag: string) => tag.toLowerCase().includes(query))) ||
           job.jobType.toLowerCase().includes(query)
-        
+
         if (!matchesSearch) return false
       }
 
@@ -309,18 +319,18 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
     setIsSemanticSearch(false)
     setSemanticSearchParams(null)
   }
-  
+
   const handleRefresh = async () => {
     try {
       setJobsLoading(true)
       toast?.('Refreshing feed...', 'info')
-      
+
       // Reload jobs and posts
       const [jobsResponse, postsResponse] = await Promise.all([
         jobApi.getJobs({ isActive: true, limit: jobsLimit }),
         postsApi.getPosts({ type: 'social', limit: postsLimit })
       ])
-      
+
       setJobs(jobsResponse.jobs)
       // Transform posts to match SocialPost interface
       const transformedPosts = postsResponse.posts.map((post: any) => ({
@@ -375,8 +385,8 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                 )}
               </div>
               <p className="text-sm md:text-base text-text_secondary-light dark:text-text_secondary-dark">
-                {isProfessional 
-                  ? "Discover opportunities and connect with talent" 
+                {isProfessional
+                  ? "Discover opportunities and connect with talent"
                   : "Discover your next career opportunity"
                 }
               </p>
@@ -386,8 +396,8 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
             <div className="text-xs md:text-sm text-text_secondary-light dark:text-text_secondary-dark bg-surface-light dark:bg-surface-dark px-2 md:px-3 py-1 md:py-2 rounded-lg border border-border-light/50 dark:border-border-dark/50">
               {filteredJobs.length} opportunities
             </div>
-            <button 
-              onClick={handleRefresh} 
+            <button
+              onClick={handleRefresh}
               disabled={jobsLoading}
               className="p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors duration-200 border border-border-light/50 dark:border-border-dark/50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -414,10 +424,10 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
         {/* Search Bar */}
         <div className="relative mb-6">
           <div className={`relative flex items-center transition-all duration-200 border rounded-xl 
-              ${isSearchFocused 
-                ? 'ring-2 ring-primary/40 border-primary' 
-                : 'border-border-light/50 dark:border-border-dark/50'
-              } bg-background-light dark:bg-background-dark`}
+              ${isSearchFocused
+              ? 'ring-2 ring-primary/40 border-primary'
+              : 'border-border-light/50 dark:border-border-dark/50'
+            } bg-background-light dark:bg-background-dark`}
           >
             <div className="flex items-center pl-4 pr-2">
               <Search size={18} className="text-text_secondary-light dark:text-text_secondary-dark" />
@@ -446,11 +456,10 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                   <button
                     onClick={handleSemanticSearch}
                     disabled={semanticLoading}
-                    className={`mr-2 p-2 rounded-lg transition-all duration-200 ${
-                      isSemanticSearch 
-                        ? 'bg-primary text-black' 
-                        : 'text-primary hover:bg-primary/10'
-                    } disabled:opacity-50`}
+                    className={`mr-2 p-2 rounded-lg transition-all duration-200 ${isSemanticSearch
+                      ? 'bg-primary text-black'
+                      : 'text-primary hover:bg-primary/10'
+                      } disabled:opacity-50`}
                     title="AI Semantic Search"
                   >
                     {semanticLoading ? (
@@ -497,9 +506,9 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                     >
                       <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                         {searchUser.profilePicture ? (
-                          <img 
-                            src={searchUser.profilePicture} 
-                            alt={searchUser.name} 
+                          <img
+                            src={searchUser.profilePicture}
+                            alt={searchUser.name}
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -527,7 +536,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
               ) : null}
             </div>
           )}
-          
+
           {/* Search Suggestions */}
           {isSearchFocused && !searchQuery && (
             <div className="absolute top-full left-0 right-0 mt-2 bg-surface-light dark:bg-surface-dark border border-border-light dark:border-border-dark rounded-xl shadow-xl p-3 z-20">
@@ -546,7 +555,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
             </div>
           )}
         </div>
-        
+
         {/* Filters */}
         {(
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -569,11 +578,10 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                 <button
                   key={key}
                   onClick={() => setFilter(key)}
-                  className={`flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-lg text-xs md:text-sm font-medium flex-shrink-0 transition-all duration-200 ${
-                    filter === key 
-                      ? 'bg-primary text-black shadow-md shadow-primary/20' 
-                      : 'text-text_secondary-light dark:text-text_secondary-dark hover:bg-background-light dark:hover:bg-surface-dark hover:text-primary border border-border-light/50 dark:border-border-dark/50'
-                  }`}
+                  className={`flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-lg text-xs md:text-sm font-medium flex-shrink-0 transition-all duration-200 ${filter === key
+                    ? 'bg-primary text-black shadow-md shadow-primary/20'
+                    : 'text-text_secondary-light dark:text-text_secondary-dark hover:bg-background-light dark:hover:bg-surface-dark hover:text-primary border border-border-light/50 dark:border-border-dark/50'
+                    }`}
                 >
                   <Icon size={14} className="md:hidden" />
                   <Icon size={16} className="hidden md:block" />
@@ -612,9 +620,9 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                           {searchUser.profilePicture ? (
-                            <img 
-                              src={searchUser.profilePicture} 
-                              alt={searchUser.name} 
+                            <img
+                              src={searchUser.profilePicture}
+                              alt={searchUser.name}
                               className="w-full h-full object-cover"
                             />
                           ) : (
@@ -785,7 +793,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
 
       <div className="p-4 text-center">
         {(jobs.length >= jobsLimit || socialPosts.length >= postsLimit) ? (
-          <button 
+          <button
             onClick={async () => {
               const newJobsLimit = jobsLimit + 20
               const newPostsLimit = postsLimit + 10
@@ -796,14 +804,14 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                   jobApi.getJobs({ isActive: true, limit: newJobsLimit }),
                   postsApi.getPosts({ type: 'social', limit: newPostsLimit })
                 ])
-                
+
                 const newJobsCount = jobsResponse.jobs.length - jobs.length
                 const newPostsCount = postsResponse.posts.length - socialPosts.length
-                
+
                 // Update jobs
                 setJobs(jobsResponse.jobs)
                 setJobsLimit(newJobsLimit)
-                
+
                 // Transform and update social posts
                 const transformedPosts = postsResponse.posts.map((post: any) => ({
                   id: post._id,
@@ -828,7 +836,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                 }))
                 setSocialPosts(transformedPosts)
                 setPostsLimit(newPostsLimit)
-                
+
                 const totalNew = newJobsCount + newPostsCount
                 if (totalNew > 0) {
                   toast?.(`Loaded ${totalNew} more posts (${newJobsCount} jobs, ${newPostsCount} social)`, 'success')

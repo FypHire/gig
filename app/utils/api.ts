@@ -250,6 +250,8 @@ export const postsApi = {
     type?: 'social' | 'job'
     postType?: 'post' | 'job' | 'gig'
     commentsEnabled?: boolean
+    location?: string
+    scheduledDate?: string
   }) {
     const response = await fetch(`${API_BASE_URL}/api/posts`, {
       method: 'POST',

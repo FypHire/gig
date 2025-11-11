@@ -1,11 +1,14 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
-import { Image, Smile, Calendar, MapPin, X, Briefcase, Zap } from 'lucide-react'
+import React, { useState, useEffect, useRef } from 'react'
+import { Image, Smile, Calendar, MapPin, X, Briefcase, Zap, Upload } from 'lucide-react'
 import { useUser } from '../../contexts/UserContext'
+import data from '@emoji-mart/data'
+import Picker from '@emoji-mart/react'
+import Cropper from 'react-easy-crop'
 
 interface CreatePostProps {
-  onPost: (content: string, postType?: 'post' | 'job' | 'gig', commentsEnabled?: boolean, images?: string[]) => void
+  onPost: (content: string, postType?: 'post' | 'job' | 'gig', commentsEnabled?: boolean, images?: string[], location?: string, scheduledDate?: string) => void
 }
 
 const placeholders = [
@@ -25,6 +28,20 @@ export default function CreatePost({ onPost }: CreatePostProps) {
   const [placeholderIndex, setPlaceholderIndex] = useState(0)
   const [charIndex, setCharIndex] = useState(0)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [images, setImages] = useState<string[]>([])
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const [location, setLocation] = useState('')
+  const [showLocationInput, setShowLocationInput] = useState(false)
+  const [scheduledDate, setScheduledDate] = useState('')
+  const [showDatePicker, setShowDatePicker] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [showCropModal, setShowCropModal] = useState(false)
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null)
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null)
+  const [crop, setCrop] = useState({ x: 0, y: 0 })
+  const [zoom, setZoom] = useState(1)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const emojiPickerRef = useRef<HTMLDivElement>(null)
 
   // Typewriter effect for placeholder
   useEffect(() => {
@@ -56,13 +73,152 @@ export default function CreatePost({ onPost }: CreatePostProps) {
     return () => clearTimeout(timeout)
   }, [charIndex, isDeleting, placeholderIndex])
 
+  // Close emoji picker when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (emojiPickerRef.current && !emojiPickerRef.current.contains(event.target as Node)) {
+        setShowEmojiPicker(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+
+    setUploading(true)
+    try {
+      for (let i = 0; i < Math.min(files.length, 4 - images.length); i++) {
+        const file = files[i]
+        
+        // Check if it's a video
+        if (file.type.startsWith('video/')) {
+          // For videos, just convert to base64 without cropping
+          const reader = new FileReader()
+          const base64 = await new Promise<string>((resolve) => {
+            reader.onloadend = () => resolve(reader.result as string)
+            reader.readAsDataURL(file)
+          })
+          setImages(prev => [...prev, base64])
+        } else if (file.type.startsWith('image/')) {
+          // For images, show crop modal
+          const reader = new FileReader()
+          const base64 = await new Promise<string>((resolve) => {
+            reader.onloadend = () => resolve(reader.result as string)
+            reader.readAsDataURL(file)
+          })
+          setImageToCrop(base64)
+          setShowCropModal(true)
+          break // Only crop one image at a time
+        }
+      }
+    } catch (error) {
+      console.error('Error uploading media:', error)
+      alert('Failed to upload media')
+    } finally {
+      setUploading(false)
+    }
+    
+    // Reset input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
+  const createImage = (url: string): Promise<HTMLImageElement> =>
+    new Promise((resolve, reject) => {
+      const image = new Image()
+      image.addEventListener('load', () => resolve(image))
+      image.addEventListener('error', (error) => reject(error))
+      image.src = url
+    })
+
+  const getCroppedImg = async (imageSrc: string, pixelCrop: any): Promise<string> => {
+    const image = await createImage(imageSrc)
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+
+    if (!ctx) {
+      throw new Error('No 2d context')
+    }
+
+    canvas.width = pixelCrop.width
+    canvas.height = pixelCrop.height
+
+    ctx.drawImage(
+      image,
+      pixelCrop.x,
+      pixelCrop.y,
+      pixelCrop.width,
+      pixelCrop.height,
+      0,
+      0,
+      pixelCrop.width,
+      pixelCrop.height
+    )
+
+    return canvas.toDataURL('image/jpeg', 0.9)
+  }
+
+  const handleCropComplete = async () => {
+    if (!imageToCrop) {
+      alert('No image to crop')
+      return
+    }
+
+    if (!croppedAreaPixels) {
+      alert('Please wait for the crop area to be calculated')
+      return
+    }
+
+    try {
+      const croppedImage = await getCroppedImg(imageToCrop, croppedAreaPixels)
+      setImages(prev => [...prev, croppedImage])
+      setShowCropModal(false)
+      setImageToCrop(null)
+      setCroppedAreaPixels(null)
+      setCrop({ x: 0, y: 0 })
+      setZoom(1)
+    } catch (error) {
+      console.error('Error cropping image:', error)
+      alert('Failed to crop image. Please try again.')
+    }
+  }
+
+  const handleSkipCrop = () => {
+    if (imageToCrop) {
+      setImages(prev => [...prev, imageToCrop])
+    }
+    setShowCropModal(false)
+    setImageToCrop(null)
+    setCroppedAreaPixels(null)
+    setCrop({ x: 0, y: 0 })
+    setZoom(1)
+  }
+
+  const removeImage = (index: number) => {
+    setImages(images.filter((_, i) => i !== index))
+  }
+
+  const handleEmojiSelect = (emoji: any) => {
+    setContent(content + emoji.native)
+    setShowEmojiPicker(false)
+  }
+
   const handlePost = () => {
     if (content.trim()) {
-      onPost(content, postType, commentsEnabled)
+      onPost(content, postType, commentsEnabled, images, location || undefined, scheduledDate || undefined)
       setContent('')
+      setImages([])
+      setLocation('')
+      setScheduledDate('')
       setIsExpanded(false)
       setPostType('post')
       setCommentsEnabled(true)
+      setShowLocationInput(false)
+      setShowDatePicker(false)
     }
   }
 
@@ -149,19 +305,146 @@ export default function CreatePost({ onPost }: CreatePostProps) {
                 </label>
               </div>
 
+              {/* Media Previews */}
+              {images.length > 0 && (
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  {images.map((media, index) => {
+                    const isVideo = media.startsWith('data:video')
+                    return (
+                      <div key={index} className="relative group">
+                        {isVideo ? (
+                          <video 
+                            src={media} 
+                            className="w-full h-32 object-cover rounded-lg bg-black"
+                            controls
+                          />
+                        ) : (
+                          <img 
+                            src={media} 
+                            alt={`Upload ${index + 1}`} 
+                            className="w-full h-32 object-cover rounded-lg"
+                          />
+                        )}
+                        <button
+                          onClick={() => removeImage(index)}
+                          className="absolute top-1 right-1 p-1 bg-black/70 rounded-full text-white hover:bg-black transition-colors"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
+              {/* Location Input */}
+              {showLocationInput && (
+                <div className="mb-3">
+                  <div className="flex items-center gap-2 p-2 bg-background-light dark:bg-background-dark rounded-lg border border-border-light dark:border-border-dark">
+                    <MapPin size={16} className="text-primary" />
+                    <input
+                      type="text"
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      placeholder="Add location..."
+                      className="flex-1 bg-transparent text-sm focus:outline-none text-text_primary-light dark:text-text_primary-dark"
+                    />
+                    <button
+                      onClick={() => {
+                        setShowLocationInput(false)
+                        setLocation('')
+                      }}
+                      className="text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Date Picker */}
+              {showDatePicker && (
+                <div className="mb-3">
+                  <div className="flex items-center gap-2 p-2 bg-background-light dark:bg-background-dark rounded-lg border border-border-light dark:border-border-dark">
+                    <Calendar size={16} className="text-primary" />
+                    <input
+                      type="datetime-local"
+                      value={scheduledDate}
+                      onChange={(e) => setScheduledDate(e.target.value)}
+                      min={new Date().toISOString().slice(0, 16)}
+                      className="flex-1 bg-transparent text-sm focus:outline-none text-text_primary-light dark:text-text_primary-dark"
+                    />
+                    <button
+                      onClick={() => {
+                        setShowDatePicker(false)
+                        setScheduledDate('')
+                      }}
+                      className="text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Bottom Actions */}
               <div className="flex items-center justify-between mt-3 pt-3 border-t border-border-light/50 dark:border-border-dark/50">
-                <div className="flex items-center gap-1">
-                  <button className="p-2 rounded-full text-primary hover:bg-primary/10 transition-colors">
-                    <Image size={18} />
+                <div className="flex items-center gap-1 relative">
+                  {/* Media Upload */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                  <button 
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={images.length >= 4 || uploading}
+                    className="p-2 rounded-full text-primary hover:bg-primary/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Add images (max 4)"
+                  >
+                    {uploading ? <Upload size={18} className="animate-pulse" /> : <Image size={18} />}
                   </button>
-                  <button className="p-2 rounded-full text-primary hover:bg-primary/10 transition-colors">
-                    <Smile size={18} />
-                  </button>
-                  <button className="p-2 rounded-full text-primary hover:bg-primary/10 transition-colors">
+
+                  {/* Emoji Picker */}
+                  <div className="relative" ref={emojiPickerRef}>
+                    <button 
+                      onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                      className="p-2 rounded-full text-primary hover:bg-primary/10 transition-colors"
+                      title="Add emoji"
+                    >
+                      <Smile size={18} />
+                    </button>
+                    {showEmojiPicker && (
+                      <div className="absolute bottom-full left-0 mb-2 z-50">
+                        <Picker 
+                          data={data} 
+                          onEmojiSelect={handleEmojiSelect}
+                          theme="auto"
+                          previewPosition="none"
+                          skinTonePosition="none"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Schedule Post */}
+                  <button 
+                    onClick={() => setShowDatePicker(!showDatePicker)}
+                    className={`p-2 rounded-full transition-colors ${showDatePicker ? 'text-primary bg-primary/10' : 'text-primary hover:bg-primary/10'}`}
+                    title="Schedule post"
+                  >
                     <Calendar size={18} />
                   </button>
-                  <button className="p-2 rounded-full text-primary hover:bg-primary/10 transition-colors">
+
+                  {/* Location */}
+                  <button 
+                    onClick={() => setShowLocationInput(!showLocationInput)}
+                    className={`p-2 rounded-full transition-colors ${showLocationInput ? 'text-primary bg-primary/10' : 'text-primary hover:bg-primary/10'}`}
+                    title="Add location"
+                  >
                     <MapPin size={18} />
                   </button>
                 </div>
@@ -172,7 +455,7 @@ export default function CreatePost({ onPost }: CreatePostProps) {
                   </span>
                   <button
                     onClick={handlePost}
-                    disabled={!content.trim() || content.length > maxChars}
+                    disabled={!content.trim() || content.length > maxChars || uploading}
                     className="px-4 py-1.5 bg-primary text-black text-sm font-bold rounded-full hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     {postType === 'post' ? 'Post' : postType === 'job' ? 'Post Job' : 'Post Gig'}
@@ -183,6 +466,89 @@ export default function CreatePost({ onPost }: CreatePostProps) {
           )}
         </div>
       </div>
+
+      {/* Crop Modal */}
+      {showCropModal && imageToCrop && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white">Crop Image</h3>
+              <button
+                onClick={() => {
+                  setShowCropModal(false)
+                  setImageToCrop(null)
+                }}
+                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div className="relative h-[400px] bg-gray-900">
+              <Cropper
+                image={imageToCrop}
+                crop={crop}
+                zoom={zoom}
+                aspect={16 / 9}
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={(_, croppedAreaPixels) => {
+                  console.log('Crop complete:', croppedAreaPixels)
+                  setCroppedAreaPixels(croppedAreaPixels)
+                }}
+                onCropAreaChange={(croppedArea, croppedAreaPixels) => {
+                  console.log('Crop area changed:', croppedAreaPixels)
+                }}
+              />
+            </div>
+
+            <div className="p-4 space-y-4">
+              <div>
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                  Zoom
+                </label>
+                <input
+                  type="range"
+                  min={1}
+                  max={3}
+                  step={0.1}
+                  value={zoom}
+                  onChange={(e) => setZoom(Number(e.target.value))}
+                  className="w-full"
+                />
+              </div>
+
+              <div className="flex gap-2 justify-between">
+                <button
+                  onClick={handleSkipCrop}
+                  className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                >
+                  Skip Crop
+                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      setShowCropModal(false)
+                      setImageToCrop(null)
+                      setCroppedAreaPixels(null)
+                    }}
+                    className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleCropComplete}
+                    disabled={!croppedAreaPixels}
+                    className="px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Apply Crop
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

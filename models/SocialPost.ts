@@ -21,6 +21,8 @@ export interface ISocialPost extends Document {
   type: 'social' | 'job'
   postType?: 'post' | 'job' | 'gig'
   commentsEnabled?: boolean
+  location?: string
+  scheduledDate?: string
 }
 
 const CommentSchema = new Schema<IComment>({
@@ -80,6 +82,13 @@ const SocialPostSchema = new Schema<ISocialPost>({
   commentsEnabled: {
     type: Boolean,
     default: true
+  },
+  location: {
+    type: String,
+    trim: true
+  },
+  scheduledDate: {
+    type: Date
   }
 }, {
   timestamps: true

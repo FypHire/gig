@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { X, ChevronRight, ChevronLeft, Check, Upload, Camera, Image as ImageIcon, Plus, Trash2, FileText } from 'lucide-react'
+import { X, ChevronRight, ChevronLeft, Check, Upload, Camera, Image as ImageIcon, Plus, Trash2, FileText, Sparkles } from 'lucide-react'
 import ImageUpload from './ImageUpload'
 import { useUser } from '../../contexts/UserContext'
 import { profileApi } from '../../utils/api'
@@ -502,7 +502,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               value={newSkill}
               onChange={(e) => setNewSkill(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
-              placeholder="Add a skill (e.g., React, Python, Design)"
+              placeholder="Type to search or add a custom skill..."
               className="flex-1 px-3 py-2 bg-white dark:bg-gray-900 border-2 border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-gray-900 dark:text-white placeholder:text-gray-400 text-sm"
             />
             <button
@@ -513,6 +513,58 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               Add
             </button>
           </div>
+        </div>
+
+        {/* Suggested Skills */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl p-4 border-2 border-gray-200 dark:border-gray-700 mb-4">
+          <h4 className="text-sm font-bold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+            <Sparkles size={16} className="text-primary" />
+            Popular Skills - Click to Add
+          </h4>
+          <div className="flex flex-wrap gap-2">
+            {[
+              // Programming Languages
+              'JavaScript', 'Python', 'Java', 'C++', 'C#', 'TypeScript', 'PHP', 'Ruby', 'Go', 'Rust', 'Swift', 'Kotlin',
+              // Frontend
+              'React', 'Vue.js', 'Angular', 'Next.js', 'HTML', 'CSS', 'Tailwind CSS', 'Bootstrap', 'jQuery',
+              // Backend
+              'Node.js', 'Express.js', 'Django', 'Flask', 'Spring Boot', 'ASP.NET', 'Laravel', 'Ruby on Rails',
+              // Mobile
+              'React Native', 'Flutter', 'iOS Development', 'Android Development',
+              // Databases
+              'MongoDB', 'PostgreSQL', 'MySQL', 'Redis', 'Firebase', 'SQL', 'NoSQL',
+              // DevOps & Cloud
+              'AWS', 'Azure', 'Google Cloud', 'Docker', 'Kubernetes', 'CI/CD', 'Jenkins', 'Git', 'GitHub',
+              // Data & AI
+              'Machine Learning', 'Data Science', 'TensorFlow', 'PyTorch', 'Pandas', 'NumPy', 'Data Analysis',
+              // Design
+              'UI/UX Design', 'Figma', 'Adobe XD', 'Photoshop', 'Illustrator', 'Sketch', 'Graphic Design',
+              // Other
+              'REST API', 'GraphQL', 'Agile', 'Scrum', 'Project Management', 'Testing', 'Debugging'
+            ]
+              .filter(skill => !formData.skills.includes(skill))
+              .filter(skill => newSkill.trim() === '' || skill.toLowerCase().includes(newSkill.toLowerCase()))
+              .slice(0, 30)
+              .map((skill, index) => (
+                <button
+                  key={index}
+                  onClick={() => {
+                    if (!formData.skills.includes(skill)) {
+                      setFormData({ ...formData, skills: [...formData.skills, skill] })
+                      setNewSkill('')
+                    }
+                  }}
+                  className="px-3 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-xs font-medium hover:bg-primary hover:text-black dark:hover:bg-primary dark:hover:text-black transition-all duration-200 border border-gray-300 dark:border-gray-600"
+                >
+                  + {skill}
+                </button>
+              ))}
+          </div>
+          {newSkill.trim() !== '' && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+              Showing skills matching "{newSkill}"
+            </p>
+          )}
         </div>
 
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 border-2 border-gray-200 dark:border-gray-700 min-h-[200px]">

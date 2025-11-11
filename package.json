@@ -10,6 +10,8 @@
     "seed": "node scripts/seed.js"
   },
   "dependencies": {
+    "@emoji-mart/data": "^1.2.1",
+    "@emoji-mart/react": "^1.1.1",
     "@propelauth/node": "^2.1.33",
     "@propelauth/react": "^1.0.0",
     "@types/mongoose": "^5.11.97",

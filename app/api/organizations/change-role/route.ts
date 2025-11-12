@@ -42,10 +42,10 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error('Error changing user role:', error);
     return NextResponse.json(
-      { 
+      {
         success: false,
         error: 'Failed to change user role',
-        details: error.message 
+        details: error.message
       },
       { status: 500 }
     );

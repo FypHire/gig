@@ -111,17 +111,15 @@ export default function CollegeManagement() {
   }
 
   return (
-    <div className="p-6 bg-background-light dark:bg-background-dark min-h-screen">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
-            College Management
-          </h1>
-          <p className="text-text_secondary-light dark:text-text_secondary-dark">
-            Manage colleges database for user profiles
-          </p>
-        </div>
+    <div className="max-w-7xl mx-auto">
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
+          College Database
+        </h2>
+        <p className="text-text_secondary-light dark:text-text_secondary-dark">
+          Manage colleges available for user profiles and education sections
+        </p>
+      </div>
 
         {/* Filters */}
         <div className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 mb-6 border border-border-light dark:border-border-dark">
@@ -277,7 +275,6 @@ export default function CollegeManagement() {
             </>
           )}
         </div>
-      </div>
 
       {/* Add College Modal */}
       {showAddModal && (

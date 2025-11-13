@@ -1,10 +1,11 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { CheckCircle, XCircle, Eye, Building, User, Mail, Globe, FileText, Clock, Shield, Loader2 } from 'lucide-react'
+import { CheckCircle, XCircle, Eye, Building, User, Mail, Globe, FileText, Clock, Shield, Loader2, Building2, Users } from 'lucide-react'
 import { ProfessionalDetails } from '../../types/user'
 import { professionalApi, ApiError } from '../../utils/api'
 import { useUser } from '../../contexts/UserContext'
+import CollegeManagement from './CollegeManagement'
 
 export default function AdminPanel() {
   const { user } = useUser()
@@ -12,6 +13,7 @@ export default function AdminPanel() {
   const [selectedVerification, setSelectedVerification] = useState<any>(null)
   const [isProcessing, setIsProcessing] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [activeSection, setActiveSection] = useState<'verifications' | 'colleges'>('verifications')
   const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'rejected'>('pending')
   const [stats, setStats] = useState({
     pending: 0,
@@ -176,14 +178,45 @@ export default function AdminPanel() {
               Admin Panel
             </h1>
             <p className="text-text_secondary-light dark:text-text_secondary-dark">
-              Manage professional account verifications
+              Manage platform settings and verifications
             </p>
           </div>
         </div>
+
+        {/* Section Navigation */}
+        <div className="flex gap-2 bg-surface-light dark:bg-surface-dark p-1 rounded-lg w-fit">
+          <button
+            onClick={() => setActiveSection('verifications')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${
+              activeSection === 'verifications'
+                ? 'bg-primary text-black'
+                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+            }`}
+          >
+            <Users size={18} />
+            Professional Verifications
+          </button>
+          <button
+            onClick={() => setActiveSection('colleges')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${
+              activeSection === 'colleges'
+                ? 'bg-primary text-black'
+                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+            }`}
+          >
+            <Building2 size={18} />
+            College Management
+          </button>
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      {/* Render based on active section */}
+      {activeSection === 'colleges' ? (
+        <CollegeManagement />
+      ) : (
+        <>
+          {/* Stats */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <div className="bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl p-6">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-warning/10 rounded-lg">
@@ -508,6 +541,8 @@ export default function AdminPanel() {
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   )
 }

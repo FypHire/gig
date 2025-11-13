@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { X, Upload, Plus, Trash2, Camera, Image as ImageIcon, FileText } from 'lucide-react'
 import ImageUpload from './ImageUpload'
+import CollegeAutocomplete from './CollegeAutocomplete'
 
 // Load PDF.js from CDN (avoids all Node.js compatibility issues)
 declare global {
@@ -1119,12 +1120,11 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
                   School <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="text"
+                <CollegeAutocomplete
                   value={newEducation.school}
-                  onChange={(e) => setNewEducation({ ...newEducation, school: e.target.value })}
+                  onChange={(value) => setNewEducation({ ...newEducation, school: value })}
                   placeholder="Ex: Boston University"
-                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
+                  className="w-full"
                 />
               </div>
               <div>

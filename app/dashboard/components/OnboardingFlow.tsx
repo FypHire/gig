@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { X, ChevronRight, ChevronLeft, Check, Upload, Camera, Image as ImageIcon, Plus, Trash2, FileText, Sparkles } from 'lucide-react'
 import ImageUpload from './ImageUpload'
+import CollegeAutocomplete from './CollegeAutocomplete'
 import { useUser } from '../../contexts/UserContext'
 import { profileApi } from '../../utils/api'
 
@@ -809,12 +810,10 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           <label className="block text-xs font-semibold text-text_primary-light dark:text-text_primary-dark mb-1.5">
             School <span className="text-red-500">*</span>
           </label>
-          <input
-            type="text"
+          <CollegeAutocomplete
             value={newEducation.school}
-            onChange={(e) => setNewEducation({ ...newEducation, school: e.target.value })}
+            onChange={(value) => setNewEducation({ ...newEducation, school: value })}
             placeholder="Ex: Boston University"
-            className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border-2 border-border-light/50 dark:border-border-dark/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark text-sm"
           />
         </div>
         <div className="grid grid-cols-2 gap-3">

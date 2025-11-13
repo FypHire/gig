@@ -272,21 +272,28 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
       setFormData({ ...formData, resumes: [...(formData.resumes || []), newResume] })
 
       // Show success message
-      alert(`✅ Resume uploaded successfully!\n\n🤖 AI is analyzing your resume to enhance your profile...\n\nThis may take a few seconds.`)
+      alert(`✅ Resume uploaded successfully!\n\n🤖 AI is analyzing your resume and generating your portfolio...\n\nThis may take a few seconds.`)
 
-      // Trigger AI analysis in the background (don't wait for it)
+      // Trigger AI analysis and portfolio generation in the background
       if (profile._id) {
         console.log('✅ Profile ID found:', profile._id)
-        analyzeResumeInBackground(profile._id, resumeUrl, file)
-          .then(() => {
+        
+        // Run both analysis and portfolio generation
+        Promise.all([
+          analyzeResumeInBackground(profile._id, resumeUrl, file),
+          generatePortfolioInBackground(profile._id, resumeUrl, file)
+        ])
+          .then(([analysis, portfolio]) => {
             console.log('✅ Resume analysis completed successfully')
-            alert('🎉 AI analysis complete! Your profile has been enhanced with extracted skills and summary.')
+            console.log('✅ Portfolio generation completed successfully')
+            alert('🎉 AI analysis complete! Your profile and portfolio have been automatically generated from your resume.')
+            // Refresh the page to show updated data
+            window.location.reload()
           })
           .catch(err => {
-            console.error('❌ Resume analysis failed:', err)
+            console.error('❌ Resume processing failed:', err)
             console.error('Error details:', err.message)
-            // Don't block the upload if analysis fails
-            alert('⚠️ Resume uploaded but AI analysis failed. You can still use your resume.')
+            alert('⚠️ Resume uploaded but AI processing failed. You can still use your resume.')
           })
       } else {
         console.error('❌ No profile ID found! Profile:', profile)
@@ -380,6 +387,50 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
       return data.analysis
     } catch (error) {
       console.error('❌ Background analysis error:', error)
+      throw error
+    }
+  }
+
+  // Generate portfolio in background with AI
+  const generatePortfolioInBackground = async (userId: string, resumeUrl: string, file: File) => {
+    try {
+      console.log('🎨 Starting portfolio generation for resume:', file.name)
+      
+      // Extract text from PDF on client-side
+      let resumeText = ''
+      if (file.type === 'application/pdf') {
+        resumeText = await extractTextFromPDF(file)
+      }
+      
+      console.log('📤 Sending request to /api/resume/generate-portfolio')
+      console.log('📋 User ID:', userId)
+      console.log('📝 Text length:', resumeText.length)
+      
+      // Send extracted text to AI for portfolio generation
+      const response = await fetch('/api/resume/generate-portfolio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId,
+          resumeText,
+          resumeUrl: ''
+        })
+      })
+
+      console.log('📥 Response status:', response.status)
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ error: 'Unknown error' }))
+        console.error('❌ API Error:', error)
+        throw new Error(error.error || 'Portfolio generation failed')
+      }
+
+      const data = await response.json()
+      console.log('✅ Portfolio Generation Result:', data)
+      
+      return data.portfolio
+    } catch (error) {
+      console.error('❌ Portfolio generation error:', error)
       throw error
     }
   }
@@ -617,6 +668,63 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                       </div>
                     </div>
                   ))}
+                  
+                  {/* Generate Portfolio Button */}
+                  <button
+                    onClick={async () => {
+                      if (!profile._id || !formData.resumes || formData.resumes.length === 0) {
+                        alert('Please upload a resume first')
+                        return
+                      }
+                      
+                      const confirmed = confirm('🤖 Generate your portfolio automatically from your resume?\n\nThis will populate your Projects, Experience, and Education sections.')
+                      if (!confirmed) return
+                      
+                      try {
+                        setIsUploadingResume(true)
+                        const latestResume = formData.resumes[formData.resumes.length - 1]
+                        
+                        // Extract text from PDF
+                        let resumeText = ''
+                        if (latestResume.url.startsWith('data:application/pdf')) {
+                          const base64Data = latestResume.url.split(',')[1]
+                          const response = await fetch(latestResume.url)
+                          const blob = await response.blob()
+                          const file = new File([blob], latestResume.fileName || 'resume.pdf', { type: 'application/pdf' })
+                          resumeText = await extractTextFromPDF(file)
+                        }
+                        
+                        // Generate portfolio
+                        const portfolioResponse = await fetch('/api/resume/generate-portfolio', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            userId: profile._id,
+                            resumeText,
+                            resumeUrl: latestResume.url
+                          })
+                        })
+                        
+                        if (!portfolioResponse.ok) {
+                          throw new Error('Portfolio generation failed')
+                        }
+                        
+                        const data = await portfolioResponse.json()
+                        alert('🎉 Portfolio generated successfully! Refreshing page...')
+                        window.location.reload()
+                      } catch (error) {
+                        console.error('Portfolio generation error:', error)
+                        alert('❌ Failed to generate portfolio. Please try again.')
+                      } finally {
+                        setIsUploadingResume(false)
+                      }
+                    }}
+                    disabled={isUploadingResume}
+                    className="w-full px-4 py-3 bg-gradient-to-r from-primary to-primary/80 text-black font-semibold rounded-xl hover:shadow-lg hover:scale-[1.02] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    <span>🤖</span>
+                    <span>{isUploadingResume ? 'Generating...' : 'Generate Portfolio from Resume'}</span>
+                  </button>
                 </div>
               )}
 

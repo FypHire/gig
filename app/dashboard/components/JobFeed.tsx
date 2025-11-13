@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useRef } from 'react'
-import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter, User, Users, MessageCircle, Sparkles } from 'lucide-react'
+import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter, User, Users, MessageCircle, Sparkles, Calendar } from 'lucide-react'
 import JobCard from './JobCard'
 import CreatePost from './CreatePost'
 import SocialPost from './SocialPost'
@@ -37,6 +37,15 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
   const [semanticLoading, setSemanticLoading] = useState(false)
   const [jobsLimit, setJobsLimit] = useState(20)
   const [postsLimit, setPostsLimit] = useState(10)
+  
+  // Advanced filters
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
+  const [postTypeFilters, setPostTypeFilters] = useState({
+    jobs: true,
+    gigs: true,
+    posts: true
+  })
+  const [timeFilter, setTimeFilter] = useState('all') // 'all', '1h', '24h', '7d', '30d'
 
 
 
@@ -276,6 +285,30 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [isSearchFocused, searchQuery])
 
+  // Helper function to check time filter
+  const matchesTimeFilter = (createdAt: Date | string) => {
+    if (timeFilter === 'all') return true
+    
+    const postDate = new Date(createdAt)
+    const now = new Date()
+    const diffMs = now.getTime() - postDate.getTime()
+    const diffHours = diffMs / (1000 * 60 * 60)
+    const diffDays = diffHours / 24
+    
+    switch (timeFilter) {
+      case '1h':
+        return diffHours <= 1
+      case '24h':
+        return diffHours <= 24
+      case '7d':
+        return diffDays <= 7
+      case '30d':
+        return diffDays <= 30
+      default:
+        return true
+    }
+  }
+
   // Use semantic search if enabled, otherwise use regular filtering
   let filteredJobs = jobs
   let filteredSocialPosts = socialPosts
@@ -312,6 +345,26 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
       return true
     })
   }
+  
+  // Apply post type filters
+  filteredJobs = filteredJobs.filter(job => {
+    const jobType = job.jobType?.toLowerCase()
+    if (jobType === 'gig' || jobType === 'freelance') {
+      return postTypeFilters.gigs
+    }
+    return postTypeFilters.jobs
+  })
+  
+  filteredSocialPosts = filteredSocialPosts.filter(post => {
+    const postType = post.postType?.toLowerCase()
+    if (postType === 'gig') return postTypeFilters.gigs
+    if (postType === 'job') return postTypeFilters.jobs
+    return postTypeFilters.posts
+  })
+  
+  // Apply time filters
+  filteredJobs = filteredJobs.filter(job => matchesTimeFilter(job.createdAt))
+  filteredSocialPosts = filteredSocialPosts.filter(post => matchesTimeFilter(post.createdAt))
 
   const clearSearch = () => {
     setSearchQuery('')
@@ -558,38 +611,139 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
 
         {/* Filters */}
         {(
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="flex items-center gap-2">
-              <Filter size={16} className="text-text_secondary-light dark:text-text_secondary-dark" />
-              <span className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">Filters:</span>
-              {isSemanticSearch && semanticSearchParams && (
-                <div className="flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary text-xs font-medium rounded-full">
-                  <Sparkles size={12} />
-                  <span>AI Search Active</span>
-                </div>
-              )}
-            </div>
-            <div className="flex gap-2 overflow-x-auto pb-1 flex-1">
-              {[
-                { key: 'all', label: 'All', icon: Home },
-                { key: 'high-match', label: 'Top Match', icon: Star },
-                { key: 'remote', label: 'Remote', icon: Globe }
-              ].map(({ key, label, icon: Icon }) => (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex items-center gap-2">
+                <Filter size={16} className="text-text_secondary-light dark:text-text_secondary-dark" />
+                <span className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">Filters:</span>
+                {isSemanticSearch && semanticSearchParams && (
+                  <div className="flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary text-xs font-medium rounded-full">
+                    <Sparkles size={12} />
+                    <span>AI Search Active</span>
+                  </div>
+                )}
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1 flex-1">
+                {[
+                  { key: 'all', label: 'All', icon: Home },
+                  { key: 'high-match', label: 'Top Match', icon: Star },
+                  { key: 'remote', label: 'Remote', icon: Globe }
+                ].map(({ key, label, icon: Icon }) => (
+                  <button
+                    key={key}
+                    onClick={() => setFilter(key)}
+                    className={`flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-lg text-xs md:text-sm font-medium flex-shrink-0 transition-all duration-200 ${filter === key
+                      ? 'bg-primary text-black shadow-md shadow-primary/20'
+                      : 'text-text_secondary-light dark:text-text_secondary-dark hover:bg-background-light dark:hover:bg-surface-dark hover:text-primary border border-border-light/50 dark:border-border-dark/50'
+                      }`}
+                  >
+                    <Icon size={14} className="md:hidden" />
+                    <Icon size={16} className="hidden md:block" />
+                    <span className="hidden sm:inline">{label}</span>
+                    <span className="sm:hidden">{label.split(' ')[0]}</span>
+                  </button>
+                ))}
                 <button
-                  key={key}
-                  onClick={() => setFilter(key)}
-                  className={`flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-lg text-xs md:text-sm font-medium flex-shrink-0 transition-all duration-200 ${filter === key
+                  onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                  className={`flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-lg text-xs md:text-sm font-medium flex-shrink-0 transition-all duration-200 ${showAdvancedFilters
                     ? 'bg-primary text-black shadow-md shadow-primary/20'
                     : 'text-text_secondary-light dark:text-text_secondary-dark hover:bg-background-light dark:hover:bg-surface-dark hover:text-primary border border-border-light/50 dark:border-border-dark/50'
                     }`}
                 >
-                  <Icon size={14} className="md:hidden" />
-                  <Icon size={16} className="hidden md:block" />
-                  <span className="hidden sm:inline">{label}</span>
-                  <span className="sm:hidden">{label.split(' ')[0]}</span>
+                  <Filter size={16} />
+                  <span>Advanced</span>
                 </button>
-              ))}
+              </div>
             </div>
+            
+            {/* Advanced Filters Panel */}
+            {showAdvancedFilters && (
+              <div className="bg-background-light dark:bg-background-dark rounded-lg p-4 border border-border-light/50 dark:border-border-dark/50 animate-in slide-in-from-top-2 duration-200">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Post Type Filters */}
+                  <div>
+                    <h4 className="text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-3 flex items-center gap-2">
+                      <Briefcase size={14} />
+                      Content Type
+                    </h4>
+                    <div className="space-y-2">
+                      {[
+                        { key: 'jobs', label: 'Jobs', icon: '💼' },
+                        { key: 'gigs', label: 'Gigs', icon: '⚡' },
+                        { key: 'posts', label: 'Posts', icon: '💭' }
+                      ].map(({ key, label, icon }) => (
+                        <label
+                          key={key}
+                          className="flex items-center gap-2 cursor-pointer group"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={postTypeFilters[key as keyof typeof postTypeFilters]}
+                            onChange={(e) => setPostTypeFilters({
+                              ...postTypeFilters,
+                              [key]: e.target.checked
+                            })}
+                            className="w-4 h-4 rounded border-border-light dark:border-border-dark text-primary focus:ring-2 focus:ring-primary/50 cursor-pointer"
+                          />
+                          <span className="text-sm text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors">
+                            {icon} {label}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  {/* Time Filters */}
+                  <div>
+                    <h4 className="text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-3 flex items-center gap-2">
+                      <Calendar size={14} />
+                      Posted Within
+                    </h4>
+                    <div className="space-y-2">
+                      {[
+                        { key: 'all', label: 'All Time' },
+                        { key: '1h', label: 'Last Hour' },
+                        { key: '24h', label: 'Last 24 Hours' },
+                        { key: '7d', label: 'Last 7 Days' },
+                        { key: '30d', label: 'Last 30 Days' }
+                      ].map(({ key, label }) => (
+                        <label
+                          key={key}
+                          className="flex items-center gap-2 cursor-pointer group"
+                        >
+                          <input
+                            type="radio"
+                            name="timeFilter"
+                            checked={timeFilter === key}
+                            onChange={() => setTimeFilter(key)}
+                            className="w-4 h-4 border-border-light dark:border-border-dark text-primary focus:ring-2 focus:ring-primary/50 cursor-pointer"
+                          />
+                          <span className="text-sm text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors">
+                            {label}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Filter Summary */}
+                <div className="mt-4 pt-4 border-t border-border-light/50 dark:border-border-dark/50 flex items-center justify-between">
+                  <div className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                    Showing: {filteredJobs.length} jobs, {filteredSocialPosts.length} posts
+                  </div>
+                  <button
+                    onClick={() => {
+                      setPostTypeFilters({ jobs: true, gigs: true, posts: true })
+                      setTimeFilter('all')
+                    }}
+                    className="text-xs text-primary hover:text-primary/80 font-medium transition-colors"
+                  >
+                    Reset Filters
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

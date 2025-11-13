@@ -19,6 +19,11 @@ A modern, Gen Z-focused job search and networking platform built with Next.js, T
 - **Professional Users**: Post jobs, manage company profiles, and access advanced features
 - **Admin Users**: Full platform management capabilities
 
+### AI-Powered Features
+- **Resume Analysis**: Automatically extract skills, experience, and education from uploaded resumes
+- **Portfolio Generation**: AI automatically builds your portfolio sections from your resume
+- **Semantic Search**: Natural language job search with AI understanding (see SEMANTIC_SEARCH_GUIDE.md)
+
 ### Key Components
 
 #### 🎯 Twitter-Style Feed
@@ -412,8 +417,11 @@ The application now uses real MongoDB data through API routes:
    - Posts → `fetch('/api/posts')`
    - User profiles → `fetch('/api/users/:id')`
    - Professional verification → `fetch('/api/professionals/verify')`
+   - Resume analysis → `fetch('/api/resume/analyze')`
+   - Portfolio generation → `fetch('/api/resume/generate-portfolio')`
 4. **Authentication**: Integrated with PropelAuth
 5. **Real-time features**: Ready for WebSocket implementation
+6. **AI Integration**: OpenRouter API for resume parsing and portfolio generation
 
 ## 🔮 Roadmap
 

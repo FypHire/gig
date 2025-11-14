@@ -15,7 +15,7 @@ interface CompanyProfileProps {
   onPostNewJob?: () => void
 }
 
-type TabType = 'about' | 'posts' | 'products' | 'team' | 'chats'
+type TabType = 'about' | 'posts' | 'products' | 'team'
 
 export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
   const { user, professionalDetails, updateUser, currentOrganization, organizations } = useUser()
@@ -48,6 +48,8 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
   const [saving, setSaving] = useState(false)
   const [loadingPosts, setLoadingPosts] = useState(false)
   const [loadingProducts, setLoadingProducts] = useState(false)
+  const [showImageViewer, setShowImageViewer] = useState(false)
+  const [viewerImage, setViewerImage] = useState<{ url: string; type: 'profile' | 'banner' } | null>(null)
   const { showSuccess, showError } = useModal()
   const { addToast } = useToast()
 
@@ -391,215 +393,255 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
   const orgBanner = organization?.bannerImage
 
   return (
-    <div className="max-w-6xl mx-auto p-4 sm:p-6">
-      {/* Banner Section */}
-      <div className="relative mb-4 rounded-2xl overflow-hidden shadow-2xl">
-        <div className="h-80 bg-gradient-to-r from-primary/20 via-accent/20 to-primary/20 dark:from-primary/10 dark:via-accent/10 dark:to-primary/10 relative group">
+    <div className="w-full max-w-6xl mx-auto">
+      {/* Profile Banner */}
+      <div className="relative group">
+        {/* Banner Image */}
+        <div
+          className="h-48 md:h-64 bg-gradient-to-br from-primary/30 via-accent/20 to-primary/40 rounded-t-xl overflow-hidden relative cursor-pointer"
+          onClick={() => {
+            if (orgBanner) {
+              setViewerImage({ url: orgBanner, type: 'banner' })
+              setShowImageViewer(true)
+            }
+          }}
+        >
           {orgBanner ? (
-            <img 
-              src={orgBanner} 
-              alt="Organization Banner" 
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-              onError={(e) => {
-                // Fallback to gradient if image fails to load
-                e.currentTarget.style.display = 'none'
-              }}
-            />
+            <>
+              <img src={orgBanner} alt="Banner" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                <div className="px-4 py-2 bg-white/90 dark:bg-black/90 rounded-lg text-sm font-medium text-gray-900 dark:text-white">
+                  Click to view full size
+                </div>
+              </div>
+            </>
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-primary/40 via-accent/30 to-primary/40 dark:from-primary/20 dark:via-accent/15 dark:to-primary/20 flex items-center justify-center">
-              <div className="text-center">
-                <ImageIcon size={48} className="mx-auto mb-2 text-primary/50 dark:text-primary/30" />
-                <p className="text-text_secondary-light dark:text-text_secondary-dark text-sm">
-                  {isEditing ? 'Click to upload banner image' : 'No banner image'}
-                </p>
-              </div>
+            <div className="w-full h-full bg-gradient-to-br from-primary/40 via-accent/30 to-primary/50 flex items-center justify-center relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-pulse"></div>
+              <div className="text-6xl opacity-60 animate-bounce">🏢</div>
+              <div className="absolute top-4 right-4 w-20 h-20 bg-white/10 rounded-full blur-xl animate-pulse"></div>
+              <div className="absolute bottom-4 left-4 w-16 h-16 bg-accent/20 rounded-full blur-lg animate-pulse delay-1000"></div>
             </div>
           )}
-          
-          {/* Banner Upload Overlay - Only show in edit mode */}
-          {isEditing && (
-            <div className="absolute inset-0 bg-black/40 dark:bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center cursor-pointer z-10">
-              <div className="bg-white/10 dark:bg-white/5 backdrop-blur-md rounded-xl p-4 border border-white/20 hover:bg-white/20 dark:hover:bg-white/10 transition-colors">
-                <div className="flex flex-col items-center gap-2">
-                  <Camera size={32} className="text-white" />
-                  <span className="text-white text-sm font-medium">Change Banner</span>
-                </div>
-              </div>
-              <div className="absolute inset-0">
-                <ImageUpload
-                  currentImage={orgBanner}
-                  onImageChange={handleBannerImageChange}
-                  type="banner"
-                  className="w-full h-full opacity-0"
-                />
-              </div>
-            </div>
-          )}
+          {/* Overlay gradient */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent"></div>
         </div>
-        
-        {/* Profile Picture Overlay */}
-        <div className="absolute -bottom-20 left-8 z-10">
-          <div className="relative group">
-            <div className="w-48 h-48 rounded-2xl border-4 border-background-light dark:border-background-dark bg-surface-light dark:bg-surface-dark overflow-hidden shadow-2xl transition-all duration-300 group-hover:shadow-primary/20 ring-4 ring-background-light/50 dark:ring-background-dark/50">
-              {orgProfilePic ? (
-                <img 
-                  src={orgProfilePic} 
-                  alt="Organization Logo" 
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                  loading="eager"
-                  decoding="async"
-                  onError={(e) => {
-                    // Fallback to initial if image fails to load
-                    const target = e.currentTarget
-                    target.style.display = 'none'
-                    // Show fallback
-                    const parent = target.parentElement
-                    if (parent) {
-                      const fallback = parent.querySelector('.profile-fallback') as HTMLElement
-                      if (fallback) fallback.style.display = 'flex'
-                    }
-                  }}
-                />
-              ) : null}
-              {(!orgProfilePic || orgProfilePic === '') && (
-                <div className="w-full h-full profile-fallback bg-gradient-to-br from-primary/30 via-accent/25 to-primary/30 dark:from-primary/20 dark:via-accent/15 dark:to-primary/20 flex items-center justify-center">
-                  <div className="text-center">
-                    <span className="text-primary dark:text-primary font-bold text-6xl block mb-2 drop-shadow-lg">
-                      {orgName.charAt(0).toUpperCase()}
-                    </span>
-                    {orgName.length > 1 && (
-                      <span className="text-primary/70 dark:text-primary/50 font-semibold text-lg block">
-                        {orgName.charAt(1).toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-              
-              {/* Profile Picture Upload Overlay - Only show in edit mode */}
-              {isEditing && (
-                <div className="absolute inset-0 bg-black/60 dark:bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center cursor-pointer rounded-2xl z-10">
-                  <div className="bg-white/10 dark:bg-white/5 backdrop-blur-md rounded-lg p-3 border border-white/20 hover:bg-white/20 dark:hover:bg-white/10 transition-colors">
-                    <div className="flex flex-col items-center gap-1">
-                      <Camera size={24} className="text-white" />
-                      <span className="text-white text-xs font-medium">Change</span>
-                    </div>
-                  </div>
-                  <div className="absolute inset-0 rounded-2xl">
-                    <ImageUpload
-                      currentImage={orgProfilePic}
-                      onImageChange={handleProfilePictureChange}
-                      type="profile"
-                      className="w-full h-full opacity-0"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-            
-            {/* Camera icon badge for edit mode - Always visible when editing */}
-            {isEditing && (
-              <div className="absolute -bottom-2 -right-2 bg-primary text-black rounded-full p-3 shadow-xl hover:bg-primary/90 transition-all duration-300 hover:scale-110 cursor-pointer z-20 border-4 border-background-light dark:border-background-dark">
-                <ImageUpload
-                  currentImage={orgProfilePic}
-                  onImageChange={handleProfilePictureChange}
-                  type="profile"
-                  className="w-full h-full opacity-0 absolute inset-0 rounded-full"
-                />
-                <Camera size={20} />
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
 
-      {/* Header Section */}
-      <div className="mt-28 mb-6">
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-3xl font-bold text-text_primary-light dark:text-text_primary-dark">
-                {orgName}
-              </h1>
-              {professionalDetails?.status === 'approved' && (
-                <div className="flex items-center gap-1 px-2 py-1 bg-green-500/10 rounded-full">
-                  <CheckCircle size={14} className="text-green-500" />
-                  <span className="text-xs font-medium text-green-500">Verified</span>
-                </div>
-              )}
-              {currentOrganization && (
-                <div className="flex items-center gap-1 px-2 py-1 bg-blue-500/10 rounded-full">
-                  <span className="text-xs font-medium text-blue-500">
-                    {currentOrganization.role}
-                  </span>
+        {/* Profile Info Overlay */}
+        <div className="absolute -bottom-16 left-4 md:left-6">
+          <div className="relative group">
+            <div
+              className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-surface-light dark:border-surface-dark overflow-hidden bg-gradient-to-br from-primary to-accent shadow-2xl transition-all duration-300 group-hover:scale-105 group-hover:shadow-primary/25 cursor-pointer"
+              onClick={() => {
+                if (orgProfilePic) {
+                  setViewerImage({ url: orgProfilePic, type: 'profile' })
+                  setShowImageViewer(true)
+                }
+              }}
+            >
+              {orgProfilePic ? (
+                <>
+                  <img src={orgProfilePic} alt="Profile" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" />
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                    <div className="text-white text-xs font-medium">View</div>
+                  </div>
+                </>
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-white text-2xl md:text-3xl font-bold bg-gradient-to-br from-primary to-accent">
+                  {orgName.charAt(0).toUpperCase()}
                 </div>
               )}
             </div>
-            
-            {organization?.location && (
-              <div className="flex items-center gap-2 text-text_secondary-light dark:text-text_secondary-dark mb-2">
-                <MapPin size={16} />
-                <span>{organization.location}</span>
-              </div>
-            )}
-            
-            {organization?.industry && (
-              <div className="flex items-center gap-2 text-text_secondary-light dark:text-text_secondary-dark mb-2">
-                <Briefcase size={16} />
-                <span>{organization.industry}</span>
+            {/* Verified badge indicator */}
+            {professionalDetails?.status === 'approved' && (
+              <div className="absolute -bottom-1 -right-1 w-6 h-6 md:w-8 md:h-8 bg-green-500 rounded-full border-4 border-surface-light dark:border-surface-dark flex items-center justify-center">
+                <CheckCircle size={14} className="text-white" />
               </div>
             )}
           </div>
-          
-          {!isEditing && (
-            <button 
-              onClick={() => setIsEditing(true)} 
-              className="btn-primary flex items-center gap-2"
+        </div>
+
+        {/* Edit Button */}
+        {!isEditing && (
+          <div className="absolute top-4 left-4">
+            <button
+              onClick={() => setIsEditing(true)}
+              className="px-4 py-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-full text-sm font-medium hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 flex items-center gap-2 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
             >
               <Edit3 size={16} />
               Edit Profile
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
-      {/* Tabs */}
-      <div className="border-b border-border-light/50 dark:border-border-dark/50 mb-6">
-        <div className="flex gap-1 overflow-x-auto scrollbar-hide">
+      {/* Profile Content */}
+      <div className="bg-surface-light dark:bg-surface-dark rounded-b-xl border-x border-b border-border-light/50 dark:border-border-dark/50">
+        {/* Profile Header */}
+        <div className="pt-20 pb-6 px-4 md:px-6 border-b border-border-light/50 dark:border-border-dark/50">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+            <div className="flex-1">
+              <div className="flex items-center gap-3 mb-2">
+                <h1 className="text-2xl md:text-3xl font-bold text-text_primary-light dark:text-text_primary-dark bg-gradient-to-r from-text_primary-light to-primary dark:from-text_primary-dark dark:to-primary bg-clip-text text-transparent">
+                  {orgName}
+                </h1>
+                {professionalDetails?.status === 'approved' && (
+                  <div className="px-2 py-1 bg-accent/20 text-accent text-xs font-semibold rounded-full border border-accent/30">
+                    Verified
+                  </div>
+                )}
+                {currentOrganization && (
+                  <div className="px-2 py-1 bg-blue-500/20 text-blue-500 text-xs font-semibold rounded-full border border-blue-500/30">
+                    {currentOrganization.role}
+                  </div>
+                )}
+              </div>
+
+              {(organization?.about || company.description) && (
+                <p className="text-text_primary-light dark:text-text_primary-dark mt-3 leading-relaxed text-base mb-4">
+                  {organization?.about || company.description}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-6 mt-4 text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                {organization?.location && (
+                  <div className="flex items-center gap-2 hover:text-primary transition-colors duration-200 cursor-pointer group">
+                    <div className="p-1.5 bg-surface-light dark:bg-surface-dark rounded-lg group-hover:bg-primary/10 transition-colors duration-200">
+                      <MapPin size={16} className="group-hover:text-primary transition-colors duration-200" />
+                    </div>
+                    <span className="font-medium">{organization.location}</span>
+                  </div>
+                )}
+                {organization?.website && (
+                  <div className="flex items-center gap-2 hover:text-primary transition-colors duration-200 cursor-pointer group">
+                    <div className="p-1.5 bg-surface-light dark:bg-surface-dark rounded-lg group-hover:bg-primary/10 transition-colors duration-200">
+                      <Globe size={16} className="group-hover:text-primary transition-colors duration-200" />
+                    </div>
+                    <a href={organization.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">
+                      {organization.website?.replace('https://', '').replace('http://', '')}
+                    </a>
+                  </div>
+                )}
+                {organization?.industry && (
+                  <div className="flex items-center gap-2 hover:text-primary transition-colors duration-200 cursor-pointer group">
+                    <div className="p-1.5 bg-surface-light dark:bg-surface-dark rounded-lg group-hover:bg-primary/10 transition-colors duration-200">
+                      <Briefcase size={16} className="group-hover:text-primary transition-colors duration-200" />
+                    </div>
+                    <span className="font-medium">{organization.industry}</span>
+                  </div>
+                )}
+                {organization?.foundedYear && (
+                  <div className="flex items-center gap-2 hover:text-primary transition-colors duration-200 cursor-pointer group">
+                    <div className="p-1.5 bg-surface-light dark:bg-surface-dark rounded-lg group-hover:bg-primary/10 transition-colors duration-200">
+                      <Calendar size={16} className="group-hover:text-primary transition-colors duration-200" />
+                    </div>
+                    <span className="font-medium">Founded {organization.foundedYear}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="flex border-b border-border-light/50 dark:border-border-dark/50 bg-background-light/50 dark:bg-background-dark/50">
           {[
             { id: 'about' as TabType, label: 'About', icon: FileText },
             { id: 'posts' as TabType, label: 'Posts', icon: MessageSquare },
             { id: 'products' as TabType, label: 'Products', icon: Package },
-            { id: 'team' as TabType, label: 'Team', icon: Users },
-            { id: 'chats' as TabType, label: 'Chats', icon: MessageSquare }
+            { id: 'team' as TabType, label: 'Team', icon: Users }
           ].map((tab) => {
             const Icon = tab.icon
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-6 py-3 font-medium transition-colors border-b-2 ${
+                className={`flex-1 px-6 py-4 text-sm font-semibold transition-all duration-300 relative group ${
                   activeTab === tab.id
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+                    ? 'text-primary bg-primary/5'
+                    : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark hover:bg-surface-light/50 dark:hover:bg-surface-dark/50'
                 }`}
               >
-                <Icon size={18} />
-                <span>{tab.label}</span>
+                <div className="flex items-center justify-center gap-2">
+                  <Icon size={18} />
+                  <span>{tab.label}</span>
+                </div>
+                {activeTab === tab.id && (
+                  <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-primary to-accent rounded-t-full"></div>
+                )}
+                {activeTab !== tab.id && (
+                  <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-0 h-0.5 bg-primary transition-all duration-300 group-hover:w-8"></div>
+                )}
               </button>
             )
           })}
         </div>
-      </div>
 
-      {/* Tab Content */}
-      {isEditing ? (
+        {/* Tab Content */}
+        <div className="min-h-96 bg-gradient-to-br from-background-light/30 to-surface-light/30 dark:from-background-dark/30 dark:to-surface-dark/30">
+          <div className="p-6">
+
+            {isEditing ? (
         <div className="space-y-8">
+          {/* Profile Picture and Banner Image Upload Section */}
+          <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl p-8 border border-border-light/20 dark:border-border-dark/20 shadow-xl">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                <ImageIcon className="text-primary" size={24} />
+              </div>
+              <h3 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">Profile Images</h3>
+            </div>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 min-h-[400px]">
+              {/* Profile Picture Upload */}
+              <div className="space-y-4">
+                <div className="text-center">
+                  <label className="block text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                    Profile Picture
+                  </label>
+                  <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mb-4">
+                    This will be displayed on your organization profile and posts
+                  </p>
+                </div>
+                <div className="flex justify-center">
+                  <ImageUpload
+                    currentImage={orgProfilePic}
+                    onImageChange={handleProfilePictureChange}
+                    type="profile"
+                    className="w-48 h-48"
+                  />
+                </div>
+              </div>
+
+              {/* Banner Image Upload */}
+              <div className="space-y-4">
+                <div className="text-center">
+                  <label className="block text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
+                    Banner Image
+                  </label>
+                  <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mb-4">
+                    A wide banner image for your organization profile header
+                  </p>
+                </div>
+                <div className="w-full">
+                  <ImageUpload
+                    currentImage={orgBanner}
+                    onImageChange={handleBannerImageChange}
+                    type="banner"
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Organization Information Form */}
-          <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-6">
-            <div className="flex items-center gap-2 mb-6">
-              <FileText size={20} className="text-primary" />
-              <h3 className="text-xl font-semibold text-text_primary-light dark:text-text_primary-dark">Organization Information</h3>
+          <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl p-8 border border-border-light/20 dark:border-border-dark/20 shadow-xl">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                <Building className="text-primary" size={24} />
+              </div>
+              <h3 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">Organization Information</h3>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1016,16 +1058,60 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
             />
           )}
 
-          {/* Chats Tab */}
-          {activeTab === 'chats' && (
-            <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-12 text-center">
-              <MessageSquare size={48} className="mx-auto mb-4 text-text_secondary-light dark:text-text_secondary-dark" />
-              <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">Organization Chats</h2>
-              <p className="text-text_secondary-light dark:text-text_secondary-dark">
-                Chat functionality for organizations is coming soon!
-              </p>
+        </div>
+      )}
+          </div>
+        </div>
+      </div>
+
+      {/* Image Viewer Modal */}
+      {showImageViewer && viewerImage && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 backdrop-blur-sm animate-in fade-in duration-300"
+          onClick={() => {
+            setShowImageViewer(false)
+            setViewerImage(null)
+          }}
+        >
+          <div className="relative w-full h-full flex items-center justify-center p-2 md:p-4">
+            {/* Close Button */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setShowImageViewer(false)
+                setViewerImage(null)
+              }}
+              className="absolute top-4 right-4 z-10 p-3 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full transition-all duration-200 hover:scale-110 group"
+            >
+              <X size={24} className="text-white" />
+            </button>
+
+            {/* Image Type Label */}
+            <div className="absolute top-4 left-4 z-10 px-4 py-2 bg-white/10 backdrop-blur-md rounded-full text-white text-sm font-medium">
+              {viewerImage.type === 'profile' ? '👤 Profile Picture' : '🖼️ Banner Image'}
             </div>
-          )}
+
+            {/* Image Container */}
+            <div
+              className="relative w-full h-full flex items-center justify-center animate-in zoom-in-95 duration-300"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={viewerImage.url}
+                alt={viewerImage.type === 'profile' ? 'Profile Picture' : 'Banner Image'}
+                className={`${
+                  viewerImage.type === 'profile'
+                    ? 'max-w-[90vw] max-h-[90vh] rounded-2xl'
+                    : 'w-[95vw] h-[95vh] rounded-xl'
+                } object-contain shadow-2xl`}
+              />
+            </div>
+
+            {/* Click outside hint */}
+            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 px-4 py-2 bg-white/10 backdrop-blur-md rounded-full text-white text-sm font-medium">
+              Click anywhere to close
+            </div>
+          </div>
         </div>
       )}
 

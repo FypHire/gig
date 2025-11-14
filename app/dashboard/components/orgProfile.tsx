@@ -440,22 +440,39 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
         {/* Profile Picture Overlay */}
         <div className="absolute -bottom-20 left-8 z-10">
           <div className="relative group">
-            <div className="w-40 h-40 rounded-2xl border-4 border-background-light dark:border-background-dark bg-surface-light dark:bg-surface-dark overflow-hidden shadow-2xl transition-all duration-300 group-hover:shadow-primary/20">
+            <div className="w-48 h-48 rounded-2xl border-4 border-background-light dark:border-background-dark bg-surface-light dark:bg-surface-dark overflow-hidden shadow-2xl transition-all duration-300 group-hover:shadow-primary/20 ring-4 ring-background-light/50 dark:ring-background-dark/50">
               {orgProfilePic ? (
                 <img 
                   src={orgProfilePic} 
                   alt="Organization Logo" 
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                  loading="eager"
+                  decoding="async"
                   onError={(e) => {
-                // Fallback to initial if image fails to load
-                e.currentTarget.style.display = 'none'
-              }}
+                    // Fallback to initial if image fails to load
+                    const target = e.currentTarget
+                    target.style.display = 'none'
+                    // Show fallback
+                    const parent = target.parentElement
+                    if (parent) {
+                      const fallback = parent.querySelector('.profile-fallback') as HTMLElement
+                      if (fallback) fallback.style.display = 'flex'
+                    }
+                  }}
                 />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/20 dark:from-primary/10 dark:to-accent/10 flex items-center justify-center">
-                  <span className="text-primary dark:text-primary font-bold text-5xl">
-                    {orgName.charAt(0).toUpperCase()}
-                  </span>
+              ) : null}
+              {(!orgProfilePic || orgProfilePic === '') && (
+                <div className="w-full h-full profile-fallback bg-gradient-to-br from-primary/30 via-accent/25 to-primary/30 dark:from-primary/20 dark:via-accent/15 dark:to-primary/20 flex items-center justify-center">
+                  <div className="text-center">
+                    <span className="text-primary dark:text-primary font-bold text-6xl block mb-2 drop-shadow-lg">
+                      {orgName.charAt(0).toUpperCase()}
+                    </span>
+                    {orgName.length > 1 && (
+                      <span className="text-primary/70 dark:text-primary/50 font-semibold text-lg block">
+                        {orgName.charAt(1).toUpperCase()}
+                      </span>
+                    )}
+                  </div>
                 </div>
               )}
               
@@ -497,7 +514,7 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
       </div>
 
       {/* Header Section */}
-      <div className="mt-24 mb-6">
+      <div className="mt-28 mb-6">
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <div className="flex items-center gap-3 mb-2">
@@ -846,11 +863,25 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
                       className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-6"
                     >
                       <div className="flex items-start gap-4 mb-4">
-                        <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden ring-2 ring-primary/20">
                           {orgProfilePic ? (
-                            <img src={orgProfilePic} alt={orgName} className="w-12 h-12 rounded-full object-cover" />
-                          ) : (
-                            <span className="text-primary font-bold text-lg">{orgName.charAt(0)}</span>
+                            <img 
+                              src={orgProfilePic} 
+                              alt={orgName} 
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none'
+                                const parent = e.currentTarget.parentElement
+                                if (parent) {
+                                  const fallback = parent.querySelector('.post-profile-fallback') as HTMLElement
+                                  if (fallback) fallback.style.display = 'flex'
+                                }
+                              }}
+                            />
+                          ) : null}
+                          {(!orgProfilePic || orgProfilePic === '') && (
+                            <span className="text-primary font-bold text-lg post-profile-fallback">{orgName.charAt(0)}</span>
                           )}
                         </div>
                         <div className="flex-1">

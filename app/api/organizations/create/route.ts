@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../../lib/mongodb'
 import User from '../../../../models/User'
+import Organization from '../../../../models/Organization'
 // Removed duplicate service import - using direct PropelAuth calls
 
 // POST /api/organizations/create - Create PropelAuth organization for approved professional
@@ -107,58 +108,48 @@ export async function POST(request: NextRequest) {
         console.warn('Failed to add user to organization, but organization was created:', addUserError);
       }
       
-      // Update user with organization ID from PropelAuth
-      console.log('Updating user record with organization details:', {
-        userId,
-        orgId,
-        organizationName
+      // Create Organization document in database
+      const organization = await Organization.create({
+        organizationId: orgId,
+        name: organizationName,
+        website: user.professionalDetails?.companyWebsite,
+        email: user.professionalDetails?.companyEmail,
+        status: 'active',
+        ownerId: userId
       });
       
-      // Get current user and update the entire professionalDetails object
-      const currentUser = await User.findById(userId);
-      console.log('Current user professionalDetails before update:', currentUser?.professionalDetails);
+      console.log('Organization document created in database:', organization);
       
+      // Update user with organization ID reference only (no organizationName or organizationStatus)
+      console.log('Updating user record with organization ID reference:', {
+        userId,
+        orgId
+      });
+      
+      // Get current user and update only organizationId in professionalDetails
+      const currentUser = await User.findById(userId);
       const currentProfessionalDetails = currentUser?.professionalDetails || {};
       const updatedProfessionalDetails = {
         ...currentProfessionalDetails,
-        organizationId: orgId,
-        organizationName: organizationName,
-        organizationStatus: 'active'
+        organizationId: orgId // Only store the reference ID
       };
       
-      console.log('Updated professionalDetails object:', updatedProfessionalDetails);
-      
-      console.log('Attempting to update user with organization details:', {
-        userId,
-        orgId,
-        organizationName,
-        updatedProfessionalDetails
-      });
-      
-      console.log('Attempting to update with complete professionalDetails object:', updatedProfessionalDetails);
-      
-      // Use findOneAndUpdate with the complete object - this WILL work
-      const updateResult = await User.findOneAndUpdate(
+      // Update user with organization ID reference
+      await User.findOneAndUpdate(
         { _id: userId },
         {
           $set: {
-            professionalDetails: updatedProfessionalDetails
+            'professionalDetails.organizationId': orgId
           }
         },
         { new: true, runValidators: false }
       );
       
-      console.log('Update operation result:', updateResult);
-      
-      // Fetch the updated user to verify
-      const updatedUser = await User.findById(userId).select('professionalDetails');
-      console.log('Updated user professionalDetails after update:', updatedUser?.professionalDetails);
-      console.log('Verification - organizationId in database:', updatedUser?.professionalDetails?.organizationId);
-      console.log('User updated with PropelAuth organization ID:', orgId)
+      console.log('User updated with organization ID reference:', orgId)
       
       return NextResponse.json({
         success: true,
-        message: 'Organization created successfully in PropelAuth',
+        message: 'Organization created successfully',
         data: {
           organizationId: orgId,
           organizationName: organizationName,
@@ -167,7 +158,8 @@ export async function POST(request: NextRequest) {
         organization: {
           id: orgId,
           name: orgData.name,
-          status: 'active'
+          status: 'active',
+          _id: organization._id
         }
       })
       

@@ -10,7 +10,8 @@ export interface IComment extends Document {
 
 export interface ISocialPost extends Document {
   _id: string
-  postedBy: mongoose.Types.ObjectId
+  postedBy: mongoose.Types.ObjectId // User who created the post
+  postedByOrganization?: mongoose.Types.ObjectId // Organization that posted (if posted by org)
   content: string
   images?: string[]
   hashtags?: string[]
@@ -49,6 +50,11 @@ const SocialPostSchema = new Schema<ISocialPost>({
     type: Schema.Types.ObjectId,
     ref: 'User',
     required: true
+  },
+  postedByOrganization: {
+    type: Schema.Types.ObjectId,
+    ref: 'Organization',
+    index: true
   },
   content: {
     type: String,
@@ -96,6 +102,7 @@ const SocialPostSchema = new Schema<ISocialPost>({
 
 // Create indexes for better performance
 SocialPostSchema.index({ postedBy: 1 })
+SocialPostSchema.index({ postedByOrganization: 1 })
 SocialPostSchema.index({ type: 1 })
 SocialPostSchema.index({ createdAt: -1 })
 SocialPostSchema.index({ content: 'text' })

@@ -138,7 +138,15 @@ export default function OrganizationSwitchDropdown({ isSidebarCollapsed = false 
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute bottom-full left-0 right-0 mb-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50 max-h-64 overflow-y-auto custom-scrollbar">
+        <div 
+          className="absolute bottom-full left-0 right-0 mb-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50 scrollbar-thin" 
+          style={{ 
+            maxHeight: '300px', 
+            overflowY: 'auto', 
+            overflowX: 'hidden',
+            WebkitOverflowScrolling: 'touch'
+          }}
+        >
           {/* User Account Option - Always show when in professional mode */}
           {isProfessional && (
             <button

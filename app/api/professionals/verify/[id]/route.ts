@@ -84,48 +84,10 @@ export async function PUT(
           const orgData = await orgResponse.json()
           console.log('Organization created successfully:', orgData)
           
-          // Update user with organization details from the response
-          if (orgData.data?.organizationId) {
-            const currentProfessionalDetails = user.professionalDetails || {};
-            const updatedProfessionalDetails = {
-              ...currentProfessionalDetails,
-              organizationId: orgData.data.organizationId,
-              organizationName: orgData.data.organizationName || user.professionalDetails.companyName,
-              organizationStatus: 'active'
-            };
-            
-            // Update the user record with organization details
-            console.log('Updating user with organization details:', {
-              userId: user._id,
-              organizationId: orgData.data.organizationId,
-              organizationName: orgData.data.organizationName,
-              updatedProfessionalDetails
-            });
-            
-            console.log('Attempting to update with complete professionalDetails object:', updatedProfessionalDetails);
-            
-            // Use findOneAndUpdate with the complete object - this WILL work
-            const updateResult = await User.findOneAndUpdate(
-              { _id: user._id },
-              {
-                $set: {
-                  professionalDetails: updatedProfessionalDetails
-                }
-              },
-              { new: true, runValidators: false }
-            );
-            
-            console.log('Database update result:', updateResult);
-            
-            // Verify the update worked by fetching the user again
-            const updatedUser = await User.findById(user._id).select('professionalDetails');
-            console.log('Verification - Updated user professionalDetails:', updatedUser?.professionalDetails);
-            
-            console.log('User updated with organization details:', {
-              organizationId: orgData.data.organizationId,
-              organizationName: orgData.data.organizationName
-            });
-          }
+          // Organization document is created in the organizations/create route
+          // User's professionalDetails.organizationId is also updated there
+          // No need to update here as the organization/create API handles it
+          console.log('Organization and user reference updated by organizations/create API')
         } else {
           const errorText = await orgResponse.text()
           console.error('Failed to create organization:', errorText)

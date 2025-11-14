@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../../lib/mongodb'
 import User from '../../../../models/User'
+import Organization from '../../../../models/Organization'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,6 +42,14 @@ export async function GET(request: NextRequest) {
       )
     }
     
+    // Fetch organization data from Organization model if organizationId exists
+    let organization = null
+    if (user.professionalDetails?.organizationId) {
+      organization = await Organization.findOne({ 
+        organizationId: user.professionalDetails.organizationId 
+      }).lean() as any
+    }
+    
     // Debug: Check if user has organization details
     console.log('Professional details API - User found:', {
       _id: user._id,
@@ -48,14 +57,14 @@ export async function GET(request: NextRequest) {
       email: user.email,
       hasProfessionalDetails: !!user.professionalDetails,
       organizationId: user.professionalDetails?.organizationId,
-      organizationStatus: user.professionalDetails?.organizationStatus
+      hasOrganization: !!organization
     })
     
     // Return professional details if they exist
     if (user.professionalDetails) {
       console.log('Professional details API - user.professionalDetails:', user.professionalDetails);
       console.log('Professional details API - organizationId:', user.professionalDetails.organizationId);
-      console.log('Professional details API - organizationStatus:', user.professionalDetails.organizationStatus);
+      console.log('Professional details API - organization from DB:', organization);
       
       return NextResponse.json({
         success: true,
@@ -69,10 +78,10 @@ export async function GET(request: NextRequest) {
           submittedAt: user.professionalDetails.submittedAt,
           reviewedAt: user.professionalDetails.reviewedAt,
           reviewedBy: user.professionalDetails.reviewedBy,
-          // Include organization details
+          // Include organization details from Organization model
           organizationId: user.professionalDetails.organizationId,
-          organizationName: user.professionalDetails.organizationName,
-          organizationStatus: user.professionalDetails.organizationStatus
+          organizationName: organization?.name,
+          organizationStatus: organization?.status
         },
         isProfessional: user.isProfessional,
         user: {

@@ -18,9 +18,7 @@ export interface IUser extends Document {
     submittedAt?: string
     reviewedAt?: string
     reviewedBy?: string
-    organizationId?: string
-    organizationName?: string
-    organizationStatus?: string
+    organizationId?: string // Reference to Organization model
   }
   createdAt: string
   profilePicture?: string
@@ -89,9 +87,7 @@ const UserSchema = new Schema<IUser>({
     submittedAt: String,
     reviewedAt: String,
     reviewedBy: String,
-    organizationId: String,
-    organizationName: String,
-    organizationStatus: String
+    organizationId: String // Reference to Organization.organizationId (PropelAuth org ID)
   },
   profilePicture: String,
   bannerImage: String,
@@ -167,6 +163,7 @@ const UserSchema = new Schema<IUser>({
 UserSchema.index({ email: 1 })
 UserSchema.index({ isProfessional: 1 })
 UserSchema.index({ 'professionalDetails.status': 1 })
+UserSchema.index({ 'professionalDetails.organizationId': 1 })
 
 // DELETE the old model from cache if it exists
 if (mongoose.models.User) {

@@ -180,8 +180,15 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
 
       {/* User Profile & Controls - Conditional visibility for a cleaner collapse */}
       <div
-        className={`border-t border-border-light dark:border-border-dark pt-3 mt-3 transition-all duration-300 overflow-hidden ${isSidebarCollapsed ? 'h-0 opacity-0 p-0' : 'h-auto opacity-100'
+        className={`border-t border-border-light dark:border-border-dark pt-3 mt-3 transition-all duration-300 flex-shrink-0 ${isSidebarCollapsed ? 'h-0 opacity-0 p-0 overflow-hidden' : 'opacity-100 scrollbar-thin'
           }`}
+        style={!isSidebarCollapsed ? { 
+          maxHeight: '200px', 
+          overflowY: 'auto', 
+          overflowX: 'hidden', 
+          minHeight: '0',
+          WebkitOverflowScrolling: 'touch'
+        } : {}}
       >
         <div className="flex items-center gap-3 p-2 min-w-0">
           <UserCircle className="text-accent-light dark:text-accent-dark bg-accent-light/10 dark:bg-transparent p-1 rounded-full flex-shrink-0" size={20} />

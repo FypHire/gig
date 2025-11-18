@@ -15,7 +15,7 @@ interface UserContextType {
   organizations: Organization[]
   currentOrganization: Organization | null
   switchToProfessional: (professionalDetails?: ProfessionalDetails) => Promise<void>
-  switchToUser: () => void
+  switchToUser: () => Promise<void>
   switchToOrganization: (orgId: string) => Promise<void>
   updateUser: (updates: Partial<User>) => Promise<void>
   refreshUser: () => Promise<void>
@@ -178,19 +178,36 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const switchToUser = () => {
+  const switchToUser = async () => {
     if (user) {
       setHasManuallySwitched(true)
       setCurrentAccountType('user')
       
+      // Clear current organization when switching to user account
+      setCurrentOrganization(null)
+      if (user.email) {
+        localStorage.removeItem(`currentOrg_${user.email}`)
+      }
+      
       // Save the account type preference to localStorage
       localStorage.setItem(`accountType_${user.email}`, 'user')
       
-      setUser({
-        ...user,
-        isProfessional: false
-        // Keep professional details unchanged - don't modify the status
-      })
+      // Refresh user data from backend to ensure we have the latest information
+      try {
+        const { user: refreshedUser } = await userApi.getUserById(user._id)
+        setUser({
+          ...refreshedUser,
+          isProfessional: false
+          // Keep professional details unchanged - don't modify the status
+        })
+      } catch (error) {
+        console.error('Error refreshing user data when switching to user account:', error)
+        // Fallback to local update if refresh fails
+        setUser({
+          ...user,
+          isProfessional: false
+        })
+      }
     }
   }
 

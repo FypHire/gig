@@ -23,7 +23,7 @@ export async function GET(
     const jobsWithApplications = await JobPost.find({
       'applicants.userId': userId
     })
-    .select('title company shortDescription jobType location salary createdAt applicants')
+    .select('title company shortDescription jobType location salary createdAt applicants interviewRounds roundDetails customQuestions')
     .lean()
 
     // Filter to get only the applications for this user
@@ -38,7 +38,12 @@ export async function GET(
         location: job.location,
         salary: job.salary,
         jobCreatedAt: job.createdAt,
-        application: userApplication
+        application: userApplication,
+        jobDetails: {
+          interviewRounds: job.interviewRounds || 0,
+          roundDetails: job.roundDetails || [],
+          customQuestions: job.customQuestions || []
+        }
       }
     })
 

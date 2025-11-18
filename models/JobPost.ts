@@ -22,6 +22,17 @@ export interface IJobPost extends Document {
     coverLetter?: string
     phone?: string
     experience?: string
+    currentRound?: number
+    roundStatuses?: Array<{
+      roundNumber: number
+      roundName: string
+      status: 'pending' | 'shortlisted' | 'rejected' | 'completed'
+      scheduledDate?: string
+      completedDate?: string
+      notes?: string
+    }>
+    nextRoundDate?: string
+    customQuestionAnswers?: { [questionId: string]: string }
   }>
   isActive: boolean
   company?: string
@@ -29,6 +40,18 @@ export interface IJobPost extends Document {
   matchPercentage?: number
   commentsEnabled?: boolean
   applicationCount?: number
+  interviewRounds?: number
+  roundDetails?: Array<{
+    roundNumber: number
+    roundName: string
+    description?: string
+  }>
+  customQuestions?: Array<{
+    questionId: string
+    question: string
+    required: boolean
+    type?: 'text' | 'textarea' | 'number'
+  }>
 }
 
 const JobPostSchema = new Schema<IJobPost>({
@@ -91,7 +114,28 @@ const JobPostSchema = new Schema<IJobPost>({
     resume: String,
     coverLetter: String,
     phone: String,
-    experience: String
+    experience: String,
+    currentRound: {
+      type: Number,
+      default: 0
+    },
+    roundStatuses: [{
+      roundNumber: Number,
+      roundName: String,
+      status: {
+        type: String,
+        enum: ['pending', 'shortlisted', 'rejected', 'completed'],
+        default: 'pending'
+      },
+      scheduledDate: String,
+      completedDate: String,
+      notes: String
+    }],
+    nextRoundDate: String,
+    customQuestionAnswers: {
+      type: Schema.Types.Mixed,
+      default: {}
+    }
   }],
   isActive: {
     type: Boolean,
@@ -110,9 +154,55 @@ const JobPostSchema = new Schema<IJobPost>({
   applicationCount: {
     type: Number,
     default: 0
+  },
+  interviewRounds: {
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 10
+  },
+  roundDetails: {
+    type: [{
+      roundNumber: {
+        type: Number,
+        required: true
+      },
+      roundName: {
+        type: String,
+        required: true
+      },
+      description: {
+        type: String,
+        default: ''
+      }
+    }],
+    default: []
+  },
+  customQuestions: {
+    type: [{
+      questionId: {
+        type: String,
+        required: true
+      },
+      question: {
+        type: String,
+        required: true
+      },
+      required: {
+        type: Boolean,
+        default: false
+      },
+      type: {
+        type: String,
+        enum: ['text', 'textarea', 'number'],
+        default: 'text'
+      }
+    }],
+    default: []
   }
 }, {
-  timestamps: true
+  timestamps: true,
+  strict: true // Ensure strict mode is enabled (default, but explicit)
 })
 
 // Create indexes for better performance
@@ -123,5 +213,11 @@ JobPostSchema.index({ location: 1 })
 JobPostSchema.index({ skillsRequired: 1 })
 JobPostSchema.index({ createdAt: -1 })
 JobPostSchema.index({ title: 'text', shortDescription: 'text', detailedDescription: 'text' })
+
+// In development, delete cached model to pick up schema changes
+// In production, use cached model for better performance
+if (process.env.NODE_ENV === 'development' && mongoose.models.JobPost) {
+  delete mongoose.models.JobPost
+}
 
 export default mongoose.models.JobPost || mongoose.model<IJobPost>('JobPost', JobPostSchema)

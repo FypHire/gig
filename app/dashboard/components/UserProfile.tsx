@@ -50,7 +50,7 @@ interface UserProfileProps {
 }
 
 export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUser, onOpenProfilePopup }: UserProfileProps) {
-  const { user: currentUser, refreshUser } = useUser()
+  const { user: currentUser, refreshUser, currentOrganization } = useUser()
   const [viewingUser, setViewingUser] = useState<any>(null)
   const [isViewingOtherUser, setIsViewingOtherUser] = useState(false)
   const [activeTab, setActiveTab] = useState('posts')
@@ -96,10 +96,11 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             // Transform posts to match expected format
             const transformedPosts = data.posts.map((post: any) => ({
               id: post.id,
-              author: post.postedBy?.name || 'Unknown User',
+              author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
               username: post.postedBy?.email?.split('@')[0] || 'unknown',
               authorId: post.postedBy?._id || post.postedBy,
-              profilePicture: post.postedBy?.profilePicture || '',
+              profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture || '',
+              postedByOrganization: post.postedByOrganization,
               content: post.content,
               postType: post.postType,
               commentsEnabled: post.commentsEnabled,
@@ -131,10 +132,11 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
           const postsResponse = await postsApi.getPosts({ postedBy: currentUser._id })
           const transformedPosts = postsResponse.posts.map((post: any) => ({
             id: post._id,
-            author: post.postedBy?.name || 'Unknown User',
+            author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
             username: post.postedBy?.email?.split('@')[0] || 'unknown',
             authorId: post.postedBy?._id || post.postedBy,
-            profilePicture: post.postedBy?.profilePicture || currentUser.profilePicture || '',
+            profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture || currentUser.profilePicture || '',
+            postedByOrganization: post.postedByOrganization,
             content: post.content,
             postType: post.postType,
             commentsEnabled: post.commentsEnabled,
@@ -235,32 +237,68 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
     )
   }
 
-  // Use real user data from context
-  const profile = user ? {
-    _id: user._id,
-    name: user.name || 'Unknown User',
-    username: user.email?.split('@')[0] || 'unknown',
-    email: user.email || '',
-    bio: user.bio || 'No bio available',
-    location: user.location || 'Location not specified',
-    website: user.website || '',
-    joinedDate: new Date(user.createdAt || Date.now()),
-    profilePicture: user.profilePicture || '',
-    bannerImage: user.bannerImage || '',
-    bioVideoUrl: user.bioVideoUrl || '',
-    skills: user.skills || [],
-    projects: user.projects || [],
-    experience: user.experience || [],
-    education: user.education || [],
-    openSourceContributions: user.openSourceContributions || [],
-    resumes: (user as any)?.resumes || [],
-    isProfessional: user.isProfessional || false,
-    professionalDetails: user.professionalDetails || null,
+  // Determine the profile to display: either the viewed user, or the current user/organization
+  const displayBaseUser = isViewingOtherUser ? viewingUser : currentUser
+
+  // Check if we should display the organization profile
+  const shouldDisplayOrgProfile = !isViewingOtherUser && !!currentOrganization && currentUser?.isProfessional
+
+  // Determine the active profile data source
+  let activeProfileSource: any = displayBaseUser
+  let activeFollowerCount = followerCount
+  let activeFollowingCount = followingCount
+  let activePosts = userPosts
+
+  if (shouldDisplayOrgProfile) {
+    // If in Pro mode AND an organization is selected, use organization details
+    // Use type assertion to access fields that may exist on the actual organization object
+    const org = currentOrganization as any
+    activeProfileSource = {
+      ...displayBaseUser, // Keep user ID, email, etc.
+      _id: org._id || currentOrganization.orgId, // Use orgId as ID
+      name: currentOrganization.name,
+      username: currentOrganization.orgId || currentOrganization.name.toLowerCase().replace(/\s/g, ''),
+      bio: org.about || org.description || 'Professional organization account.',
+      location: org.location || 'Location not specified',
+      website: org.website || '',
+      profilePicture: org.profilePicture || '',
+      bannerImage: org.bannerImage || '',
+      isOrganization: true, // New flag for easy identification
+    }
+    // TODO: Implement actual fetching of organization follower/following counts.
+    activeFollowerCount = org.followers?.length || 0
+    activeFollowingCount = org.following?.length || 0
+    // Posts still load for the user's ID, which should ideally be posts associated with the organization. 
+    // This depends on how posts are linked (to postedByOrganization or postedBy user).
+  }
+
+  // Use the activeProfileSource to build the final profile object for rendering
+  const profile = activeProfileSource ? {
+    _id: activeProfileSource._id,
+    name: activeProfileSource.name || 'Unknown Profile',
+    username: activeProfileSource.username || 'unknown',
+    email: activeProfileSource.email || '',
+    bio: activeProfileSource.bio || 'No bio available',
+    location: activeProfileSource.location || 'Location not specified',
+    website: activeProfileSource.website || '',
+    joinedDate: new Date(activeProfileSource.createdAt || activeProfileSource.joinedDate || Date.now()),
+    profilePicture: activeProfileSource.profilePicture || '',
+    bannerImage: activeProfileSource.bannerImage || '',
+    bioVideoUrl: activeProfileSource.bioVideoUrl || '', // User-specific, likely unused for org
+    skills: activeProfileSource.skills || [], // User-specific, likely unused for org
+    projects: activeProfileSource.projects || [], // User-specific, likely unused for org
+    experience: activeProfileSource.experience || [], // User-specific, likely unused for org
+    education: activeProfileSource.education || [], // User-specific, likely unused for org
+    openSourceContributions: activeProfileSource.openSourceContributions || [], // User-specific, likely unused for org
+    resumes: (activeProfileSource as any)?.resumes || [], // User-specific, likely unused for org
+    isProfessional: activeProfileSource.isProfessional || false,
+    professionalDetails: activeProfileSource.professionalDetails || null,
+    isOrganization: activeProfileSource.isOrganization || false, // Use the new flag
     stats: {
-      following: followingCount,
-      followers: followerCount,
-      posts: userPosts.length,
-      likes: user.likes?.length || 0
+      following: activeFollowingCount,
+      followers: activeFollowerCount,
+      posts: activePosts.length, // Should ideally be org posts count
+      likes: activeProfileSource.likes?.length || 0 // User-specific
     }
   } : {
     name: 'Loading...',
@@ -278,6 +316,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
     experience: [],
     education: [],
     openSourceContributions: [],
+    isOrganization: false,
     stats: { following: 0, followers: 0, posts: 0, likes: 0 }
   }
 
@@ -323,9 +362,20 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
       if (portfolioComplete) {
         localStorage.setItem('onboardingCompleted', 'true')
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating profile:', error)
-      alert('Failed to update profile. Please try again.')
+      
+      // Extract error message from response if available
+      let errorMessage = 'Failed to update profile. Please try again.'
+      if (error?.message) {
+        errorMessage = error.message
+      } else if (error?.error) {
+        errorMessage = error.error
+      } else if (typeof error === 'string') {
+        errorMessage = error
+      }
+      
+      alert(errorMessage)
     }
   }
 
@@ -405,10 +455,10 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                   </div>
                 </div>
 
-                {/* Application Status Progress */}
+                {/* Application Status Progress - Dynamic Rounds */}
                 <div className="mb-4">
                   <div className="space-y-3">
-                    {/* Step 1: Applied */}
+                    {/* Step 1: Applied - Always shown */}
                     <div className="flex items-center gap-3">
                       <div className="w-6 h-6 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">
                         ✓
@@ -423,88 +473,112 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                       </div>
                     </div>
 
-                    {/* Step 2: Under Review */}
-                    <div className="flex items-center gap-3">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'pending' ||
-                        application.application.status === 'reviewed' ||
-                        application.application.status === 'accepted' ||
-                        application.application.status === 'rejected'
-                        ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                    {/* Dynamic Interview Rounds */}
+                    {application.jobDetails?.interviewRounds > 0 && application.jobDetails?.roundDetails ? (
+                      application.jobDetails.roundDetails.map((round: any) => {
+                        const roundStatus = application.application.roundStatuses?.find((r: any) => r.roundNumber === round.roundNumber)
+                        const status = roundStatus?.status || 'pending'
+                        const isCompleted = status === 'completed'
+                        const isShortlisted = status === 'shortlisted'
+                        const isRejected = status === 'rejected'
+                        const isPending = status === 'pending'
+                        
+                        return (
+                          <div key={round.roundNumber} className="flex items-center gap-3">
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                              isCompleted ? 'bg-green-500 text-white' :
+                              isShortlisted ? 'bg-blue-500 text-white' :
+                              isRejected ? 'bg-red-500 text-white' :
+                              'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                            }`}>
+                              {isCompleted ? '✓' : isRejected ? '✕' : round.roundNumber}
+                            </div>
+                            <div className="flex-1">
+                              <span className={`text-sm font-medium ${
+                                isCompleted || isShortlisted || isRejected
+                                  ? 'text-text_primary-light dark:text-text_primary-dark'
+                                  : 'text-text_secondary-light dark:text-text_secondary-dark'
+                              }`}>
+                                {round.roundName || `Round ${round.roundNumber}`}
+                              </span>
+                              <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                                {isCompleted ? `Completed on ${roundStatus?.completedDate ? new Date(roundStatus.completedDate).toLocaleDateString() : 'N/A'}` :
+                                  isShortlisted ? roundStatus?.scheduledDate 
+                                    ? `Scheduled for ${new Date(roundStatus.scheduledDate).toLocaleDateString()} at ${new Date(roundStatus.scheduledDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                                    : 'Shortlisted - Date to be scheduled' :
+                                  isRejected ? 'Not selected for this round' :
+                                  'Pending review'}
+                              </p>
+                            </div>
+                          </div>
+                        )
+                      })
+                    ) : (
+                      /* Fallback: Under Review if no rounds defined */
+                      <div className="flex items-center gap-3">
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                          application.application.status === 'pending' || application.application.status === 'reviewed' ||
+                          application.application.status === 'accepted' || application.application.status === 'rejected'
+                            ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
                         }`}>
-                        {application.application.status === 'pending' ||
-                          application.application.status === 'reviewed' ||
-                          application.application.status === 'accepted' ||
-                          application.application.status === 'rejected' ? '✓' : '2'}
-                      </div>
-                      <div className="flex-1">
-                        <span className={`text-sm font-medium ${application.application.status === 'pending' ||
-                          application.application.status === 'reviewed' ||
-                          application.application.status === 'accepted' ||
-                          application.application.status === 'rejected'
-                          ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
+                          {application.application.status === 'pending' || application.application.status === 'reviewed' ||
+                            application.application.status === 'accepted' || application.application.status === 'rejected' ? '✓' : '2'}
+                        </div>
+                        <div className="flex-1">
+                          <span className={`text-sm font-medium ${
+                            application.application.status === 'pending' || application.application.status === 'reviewed' ||
+                            application.application.status === 'accepted' || application.application.status === 'rejected'
+                              ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
                           }`}>
-                          Under Review
-                        </span>
-                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                          Your application is being reviewed by the hiring team
-                        </p>
+                            Under Review
+                          </span>
+                          <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                            Your application is being reviewed by the hiring team
+                          </p>
+                        </div>
                       </div>
-                    </div>
+                    )}
 
-                    {/* Step 3: In Progress */}
-                    <div className="flex items-center gap-3">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'accepted' ||
-                        application.application.status === 'rejected'
-                        ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                    {/* Final Decision */}
+                    {(application.application.status === 'accepted' || application.application.status === 'rejected') && (
+                      <div className="flex items-center gap-3">
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                          application.application.status === 'accepted'
+                            ? 'bg-green-500 text-white'
+                            : 'bg-red-500 text-white'
                         }`}>
-                        {application.application.status === 'accepted' ||
-                          application.application.status === 'rejected' ? '✓' : '3'}
+                          {application.application.status === 'accepted' ? '✓' : '✕'}
+                        </div>
+                        <div className="flex-1">
+                          <span className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">
+                            {application.application.status === 'accepted' ? 'Congratulations!' : 'Not Selected'}
+                          </span>
+                          <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                            {application.application.status === 'accepted' 
+                              ? 'You have been selected for this position!' 
+                              : 'Thank you for your interest. Keep applying!'}
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex-1">
-                        <span className={`text-sm font-medium ${application.application.status === 'accepted' ||
-                          application.application.status === 'rejected'
-                          ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
-                          }`}>
-                          In Progress
-                        </span>
-                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                          Application is being processed
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Step 4: Final Decision */}
-                    <div className="flex items-center gap-3">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'accepted' ||
-                        application.application.status === 'rejected'
-                        ? application.application.status === 'accepted'
-                          ? 'bg-green-500 text-white'
-                          : 'bg-red-500 text-white'
-                        : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
-                        }`}>
-                        {application.application.status === 'accepted' ? '✓' :
-                          application.application.status === 'rejected' ? '✕' : '4'}
-                      </div>
-                      <div className="flex-1">
-                        <span className={`text-sm font-medium ${application.application.status === 'accepted' ||
-                          application.application.status === 'rejected'
-                          ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
-                          }`}>
-                          {application.application.status === 'accepted' ? 'Congratulations!' :
-                            application.application.status === 'rejected' ? 'Not Selected' : 'Decision Pending'}
-                        </span>
-                        <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                          {application.application.status === 'accepted' ? 'You have been selected for this position!' :
-                            application.application.status === 'rejected' ? 'Thank you for your interest. Keep applying!' :
-                              'Final decision will be communicated soon'}
-                        </p>
-                      </div>
-                    </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Next Action */}
-                {application.application.status === 'interview_scheduled' && (
+                {/* Next Round Notification - Only show if date is in future and round is not completed */}
+                {application.application.nextRoundDate && (() => {
+                  const nextRoundDate = new Date(application.application.nextRoundDate)
+                  const now = new Date()
+                  const isFuture = nextRoundDate > now
+                  
+                  // Check if the round associated with this date is completed
+                  const roundWithDate = application.application.roundStatuses?.find((r: any) => 
+                    r.scheduledDate && new Date(r.scheduledDate).getTime() === nextRoundDate.getTime()
+                  )
+                  const isRoundCompleted = roundWithDate?.status === 'completed'
+                  
+                  // Only show if date is in future and round is not completed
+                  return isFuture && !isRoundCompleted
+                })() && (
                   <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
                     <div className="flex items-center gap-2">
                       <span className="text-blue-600 dark:text-blue-400">📅</span>
@@ -513,7 +587,22 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                       </span>
                     </div>
                     <p className="text-sm text-blue-700 dark:text-blue-400 mt-1">
-                      Technical Interview scheduled for {application.steps.find((s: any) => s.scheduled)?.date ? new Date(application.steps.find((s: any) => s.scheduled)?.date).toLocaleDateString() : 'TBD'}
+                      Your next interview is scheduled for {new Date(application.application.nextRoundDate).toLocaleDateString()} at {new Date(application.application.nextRoundDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  </div>
+                )}
+                
+                {/* Shortlisted but not scheduled */}
+                {application.application.roundStatuses?.some((r: any) => r.status === 'shortlisted' && !r.scheduledDate) && (
+                  <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-yellow-600 dark:text-yellow-400">⏰</span>
+                      <span className="text-sm font-medium text-yellow-800 dark:text-yellow-300">
+                        Interview Scheduled Soon
+                      </span>
+                    </div>
+                    <p className="text-sm text-yellow-700 dark:text-yellow-400 mt-1">
+                      You've been shortlisted! Interview date will be communicated soon.
                     </p>
                   </div>
                 )}
@@ -1083,7 +1172,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                   {profile.name}
                 </h1>
                 <div className="px-2 py-1 bg-accent/20 text-accent text-xs font-semibold rounded-full border border-accent/30">
-                  Verified
+                  {profile.isOrganization ? 'Organization' : 'Verified'}
                 </div>
               </div>
               <p className="text-text_secondary-light dark:text-text_secondary-dark text-lg mb-4">
@@ -1179,9 +1268,10 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
         <div className="flex border-b border-border-light/50 dark:border-border-dark/50 bg-background-light/50 dark:bg-background-dark/50">
           {[
             { id: 'posts', label: 'Posts', count: profile.stats.posts },
-            // Only show applications tab for current user
-            ...(isViewingOtherUser ? [] : [{ id: 'applications', label: 'Applications', count: userApplications.length }]),
-            { id: 'portfolio', label: 'Portfolio', count: null },
+            // Only show applications tab for current user (not for organizations or other users)
+            ...((isViewingOtherUser || profile.isOrganization) ? [] : [{ id: 'applications', label: 'Applications', count: userApplications.length }]),
+            // Only show portfolio tab for current user (not for organizations or other users)
+            ...((isViewingOtherUser || profile.isOrganization) ? [] : [{ id: 'portfolio', label: 'Portfolio', count: null }]),
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1236,8 +1326,10 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
         onClose={() => setIsPostModalOpen(false)}
         onPost={async (newPost) => {
           try {
+            const org = currentOrganization as any
             const response = await postsApi.createPost({
               postedBy: user?._id,
+              postedByOrganizationId: (profile.isOrganization && org?._id) ? org._id : undefined,
               content: newPost.content,
               postType: newPost.postType,
               commentsEnabled: newPost.commentsEnabled,
@@ -1247,8 +1339,11 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             // Add the new post to the user's posts
             const transformedNewPost = {
               id: response.post._id,
-              author: response.post.postedBy?.name || 'Unknown User',
+              author: response.post.postedByOrganization?.name || response.post.postedBy?.name || 'Unknown User',
               username: response.post.postedBy?.email?.split('@')[0] || 'unknown',
+              authorId: response.post.postedBy?._id || response.post.postedBy,
+              profilePicture: response.post.postedByOrganization?.profilePicture || response.post.postedBy?.profilePicture || '',
+              postedByOrganization: response.post.postedByOrganization,
               content: response.post.content,
               postType: response.post.postType,
               commentsEnabled: response.post.commentsEnabled,

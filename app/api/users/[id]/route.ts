@@ -10,15 +10,26 @@ export async function GET(
   try {
     await connectDB()
     
+    // Ensure params.id is a string (handle cases where it might be an object)
+    const userId = typeof params.id === 'string' ? params.id : String(params.id)
+    
+    // Validate that userId is not "[object Object]" or empty
+    if (!userId || userId === '[object Object]' || userId.trim() === '') {
+      return NextResponse.json(
+        { error: 'Invalid user ID' },
+        { status: 400 }
+      )
+    }
+    
     // Try to find user by authId first, then by _id as fallback
-    let user = await User.findOne({ authId: params.id })
+    let user = await User.findOne({ authId: userId })
       .select('-__v')
       .lean()
     
     // If user not found by authId, try by _id (for existing users)
     if (!user) {
-      console.log('User not found with authId, trying _id:', params.id)
-      user = await User.findOne({ _id: params.id })
+      console.log('User not found with authId, trying _id:', userId)
+      user = await User.findOne({ _id: userId })
         .select('-__v')
         .lean()
     }
@@ -48,12 +59,23 @@ export async function PUT(
   try {
     await connectDB()
     
+    // Ensure params.id is a string (handle cases where it might be an object)
+    const userId = typeof params.id === 'string' ? params.id : String(params.id)
+    
+    // Validate that userId is not "[object Object]" or empty
+    if (!userId || userId === '[object Object]' || userId.trim() === '') {
+      return NextResponse.json(
+        { error: 'Invalid user ID' },
+        { status: 400 }
+      )
+    }
+    
     const body = await request.json()
     const { name, bio, isProfessional, professionalDetails } = body
     
     // Try to find user by authId first, then by _id as fallback
     let user = await User.findOneAndUpdate(
-      { authId: params.id },
+      { authId: userId },
       {
         ...(name && { name }),
         ...(bio !== undefined && { bio }),
@@ -65,9 +87,9 @@ export async function PUT(
     
     // If user not found by authId, try by _id (for existing users)
     if (!user) {
-      console.log('User not found with authId, trying _id:', params.id)
+      console.log('User not found with authId, trying _id:', userId)
       user = await User.findOneAndUpdate(
-        { _id: params.id },
+        { _id: userId },
         {
           ...(name && { name }),
           ...(bio !== undefined && { bio }),
@@ -106,13 +128,24 @@ export async function DELETE(
   try {
     await connectDB()
     
+    // Ensure params.id is a string (handle cases where it might be an object)
+    const userId = typeof params.id === 'string' ? params.id : String(params.id)
+    
+    // Validate that userId is not "[object Object]" or empty
+    if (!userId || userId === '[object Object]' || userId.trim() === '') {
+      return NextResponse.json(
+        { error: 'Invalid user ID' },
+        { status: 400 }
+      )
+    }
+    
     // Try to find user by authId first, then by _id as fallback
-    let user = await User.findOneAndDelete({ authId: params.id })
+    let user = await User.findOneAndDelete({ authId: userId })
     
     // If user not found by authId, try by _id (for existing users)
     if (!user) {
-      console.log('User not found with authId, trying _id:', params.id)
-      user = await User.findOneAndDelete({ _id: params.id })
+      console.log('User not found with authId, trying _id:', userId)
+      user = await User.findOneAndDelete({ _id: userId })
     }
     
     if (!user) {

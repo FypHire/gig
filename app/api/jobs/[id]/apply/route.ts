@@ -43,6 +43,22 @@ export async function POST(
       )
     }
     
+    // Initialize round statuses if job has interview rounds
+    const roundStatuses = []
+    if (job.interviewRounds && job.interviewRounds > 0 && job.roundDetails) {
+      for (let i = 1; i <= job.interviewRounds; i++) {
+        const roundDetail = job.roundDetails.find((r: any) => r.roundNumber === i)
+        roundStatuses.push({
+          roundNumber: i,
+          roundName: roundDetail?.roundName || `Round ${i}`,
+          status: 'pending',
+          scheduledDate: null,
+          completedDate: null,
+          notes: null
+        })
+      }
+    }
+
     // Add application to job
     const application = {
       userId,
@@ -53,7 +69,11 @@ export async function POST(
       resume: userDetails.resume || null,
       coverLetter: userDetails.coverLetter || null,
       phone: userDetails.phone || null,
-      experience: userDetails.experience || null
+      experience: userDetails.experience || null,
+      currentRound: 0,
+      roundStatuses: roundStatuses,
+      nextRoundDate: null,
+      customQuestionAnswers: userDetails.customQuestionAnswers || {}
     }
     
     // Use Mongoose with raw query to bypass schema validation

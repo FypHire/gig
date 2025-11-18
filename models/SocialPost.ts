@@ -53,8 +53,7 @@ const SocialPostSchema = new Schema<ISocialPost>({
   },
   postedByOrganization: {
     type: Schema.Types.ObjectId,
-    ref: 'Organization',
-    index: true
+    ref: 'Organization'
   },
   content: {
     type: String,

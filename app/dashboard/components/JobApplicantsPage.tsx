@@ -1,9 +1,18 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { ArrowLeft, Users, Mail, Phone, MapPin, Calendar, FileText, Download, Eye, CheckCircle, XCircle, Clock, Filter, Search } from 'lucide-react'
+import { ArrowLeft, Users, Mail, Phone, MapPin, Calendar, FileText, Download, Eye, CheckCircle, XCircle, Clock, Filter, Search, ChevronRight, Calendar as CalendarIcon, RefreshCw } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { jobApi, userApi } from '../../utils/api'
+
+interface RoundStatus {
+  roundNumber: number
+  roundName: string
+  status: 'pending' | 'shortlisted' | 'rejected' | 'completed'
+  scheduledDate?: string
+  completedDate?: string
+  notes?: string
+}
 
 interface Applicant {
   userId: string
@@ -15,6 +24,10 @@ interface Applicant {
   coverLetter?: string
   phone?: string
   experience?: string
+  currentRound?: number
+  roundStatuses?: RoundStatus[]
+  nextRoundDate?: string
+  customQuestionAnswers?: { [key: string]: string }
 }
 
 interface JobApplicantsPageProps {
@@ -33,6 +46,9 @@ export default function JobApplicantsPage({ jobId, jobTitle, company, onBack }: 
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null)
   const [showDetails, setShowDetails] = useState(false)
+  const [selectedRound, setSelectedRound] = useState<number | null>(null)
+  const [scheduledDate, setScheduledDate] = useState('')
+  const [roundNotes, setRoundNotes] = useState('')
 
   useEffect(() => {
     loadJobApplicants()
@@ -42,18 +58,32 @@ export default function JobApplicantsPage({ jobId, jobTitle, company, onBack }: 
     try {
       setLoading(true)
       
-      // Get job details
-      const jobResponse = await jobApi.getJobById(jobId)
-      setJobDetails(jobResponse.job)
-      
-      // Get applicants for this job
+      // Get applicants for this job (includes job details)
       const applicantsResponse = await fetch(`/api/jobs/${jobId}/applicants`)
       if (applicantsResponse.ok) {
         const data = await applicantsResponse.json()
         if (data.success) {
           setApplicants(data.applicants)
+          // Set job details from the applicants response
+          setJobDetails({
+            title: data.jobTitle,
+            company: data.company,
+            interviewRounds: data.interviewRounds || 0,
+            roundDetails: data.roundDetails || [],
+            customQuestions: data.customQuestions || []
+          })
         }
       }
+      
+      // Also get full job details for any additional info
+      const jobResponse = await jobApi.getJobById(jobId)
+      setJobDetails((prev: any) => ({
+        ...prev,
+        ...jobResponse.job,
+        interviewRounds: jobResponse.job.interviewRounds || prev?.interviewRounds || 0,
+        roundDetails: jobResponse.job.roundDetails || prev?.roundDetails || [],
+        customQuestions: jobResponse.job.customQuestions || prev?.customQuestions || []
+      }))
     } catch (error) {
       console.error('Error loading job applicants:', error)
     } finally {
@@ -64,22 +94,69 @@ export default function JobApplicantsPage({ jobId, jobTitle, company, onBack }: 
   const handleStatusUpdate = async (applicantId: string, newStatus: string) => {
     try {
       // Update applicant status
-      const response = await fetch(`/api/jobs/${jobId}/applicants/${applicantId}`, {
+      const response = await fetch(`/api/jobs/${jobId}/applicants`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus })
+        body: JSON.stringify({ applicantId, status: newStatus })
       })
 
       if (response.ok) {
-        // Update local state
-        setApplicants(applicants.map(applicant => 
-          applicant.userId === applicantId 
-            ? { ...applicant, status: newStatus as any }
-            : applicant
-        ))
+        await loadJobApplicants() // Reload to get updated data
+        // Refresh selected applicant if modal is open
+        if (selectedApplicant) {
+          const updatedApplicantsResponse = await fetch(`/api/jobs/${jobId}/applicants`)
+          if (updatedApplicantsResponse.ok) {
+            const updatedData = await updatedApplicantsResponse.json()
+            if (updatedData.success) {
+              const updatedApplicant = updatedData.applicants.find((a: any) => a.userId === selectedApplicant.userId)
+              if (updatedApplicant) {
+                setSelectedApplicant(updatedApplicant)
+              }
+            }
+          }
+        }
       }
     } catch (error) {
       console.error('Error updating applicant status:', error)
+    }
+  }
+
+  const handleRoundUpdate = async (applicantId: string, roundNumber: number, roundStatus: string, scheduledDate?: string, notes?: string) => {
+    try {
+      const response = await fetch(`/api/jobs/${jobId}/applicants`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          applicantId,
+          roundUpdate: {
+            roundNumber,
+            roundStatus,
+            scheduledDate,
+            notes
+          },
+          nextRoundDate: scheduledDate || undefined
+        })
+      })
+
+      if (response.ok) {
+        await loadJobApplicants()
+        // Refresh selected applicant data
+        const updatedApplicantsResponse = await fetch(`/api/jobs/${jobId}/applicants`)
+        if (updatedApplicantsResponse.ok) {
+          const updatedData = await updatedApplicantsResponse.json()
+          if (updatedData.success) {
+            const updatedApplicant = updatedData.applicants.find((a: any) => a.userId === applicantId)
+            if (updatedApplicant) {
+              setSelectedApplicant(updatedApplicant)
+            }
+          }
+        }
+        setSelectedRound(null)
+        setScheduledDate('')
+        setRoundNotes('')
+      }
+    } catch (error) {
+      console.error('Error updating round status:', error)
     }
   }
 
@@ -150,6 +227,14 @@ export default function JobApplicantsPage({ jobId, jobTitle, company, onBack }: 
               {jobTitle} at {company}
             </p>
           </div>
+          <button
+            onClick={loadJobApplicants}
+            disabled={loading}
+            className="px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors text-sm font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+            Refresh
+          </button>
         </div>
 
         {/* Job Info Card */}
@@ -292,24 +377,6 @@ export default function JobApplicantsPage({ jobId, jobTitle, company, onBack }: 
                     View Details
                   </button>
                   
-                  {applicant.status === 'pending' && (
-                    <div className="flex gap-1">
-                      <button
-                        onClick={() => handleStatusUpdate(applicant.userId, 'accepted')}
-                        className="p-2 bg-green-100 text-green-700 hover:bg-green-200 rounded-lg transition-colors"
-                        title="Accept"
-                      >
-                        <CheckCircle size={16} />
-                      </button>
-                      <button
-                        onClick={() => handleStatusUpdate(applicant.userId, 'rejected')}
-                        className="p-2 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg transition-colors"
-                        title="Reject"
-                      >
-                        <XCircle size={16} />
-                      </button>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
@@ -464,6 +531,255 @@ export default function JobApplicantsPage({ jobId, jobTitle, company, onBack }: 
                   </div>
                 )}
 
+                {/* Interview Rounds Progress - Always show if rounds are defined */}
+                {jobDetails && jobDetails.interviewRounds > 0 && jobDetails.roundDetails && jobDetails.roundDetails.length > 0 ? (
+                  <div className="bg-gradient-to-br from-surface-light/30 to-surface-light/10 dark:from-surface-dark/30 dark:to-surface-dark/10 rounded-2xl p-6 border border-border-light/20 dark:border-border-dark/20">
+                    <div className="flex items-center gap-3 mb-6">
+                      <div className="p-2 bg-primary/10 rounded-lg">
+                        <CalendarIcon size={20} className="text-primary" />
+                      </div>
+                      <h4 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark">
+                        Interview Rounds Progress ({jobDetails.interviewRounds} {jobDetails.interviewRounds === 1 ? 'Round' : 'Rounds'})
+                      </h4>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      {jobDetails.roundDetails.map((round: any, index: number) => {
+                        const roundStatus = selectedApplicant.roundStatuses?.find(r => r.roundNumber === round.roundNumber)
+                        const status = roundStatus?.status || 'pending'
+                        const isCompleted = status === 'completed'
+                        const isShortlisted = status === 'shortlisted'
+                        const isRejected = status === 'rejected'
+                        const isPending = status === 'pending'
+                        
+                        return (
+                          <div key={round.roundNumber} className="border border-border-light/50 dark:border-border-dark/50 rounded-xl p-5 bg-background-light/30 dark:bg-background-dark/30">
+                            <div className="flex items-start justify-between mb-4">
+                              <div className="flex items-center gap-4 flex-1">
+                                <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-base ${
+                                  isCompleted ? 'bg-green-500 text-white' :
+                                  isShortlisted ? 'bg-blue-500 text-white' :
+                                  isRejected ? 'bg-red-500 text-white' :
+                                  'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                                }`}>
+                                  {isCompleted ? '✓' : isRejected ? '✕' : round.roundNumber}
+                                </div>
+                                <div className="flex-1">
+                                  <h5 className="font-semibold text-lg text-text_primary-light dark:text-text_primary-dark mb-1">
+                                    {round.roundName || `Round ${round.roundNumber}`}
+                                  </h5>
+                                  {round.description && (
+                                    <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mb-2">
+                                      {round.description}
+                                    </p>
+                                  )}
+                                  <div className="flex flex-wrap gap-3 mt-2">
+                                    {/* Only show scheduled date if round is not completed */}
+                                    {roundStatus?.scheduledDate && !isCompleted && (
+                                      <div className="flex items-center gap-1 text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                                        <CalendarIcon size={14} />
+                                        <span>Scheduled: {formatDate(roundStatus.scheduledDate)}</span>
+                                      </div>
+                                    )}
+                                    {roundStatus?.completedDate && (
+                                      <div className="flex items-center gap-1 text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                                        <CheckCircle size={14} />
+                                        <span>Completed: {formatDate(roundStatus.completedDate)}</span>
+                                      </div>
+                                    )}
+                                    {!roundStatus && (
+                                      <div className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                                        Not yet started
+                                      </div>
+                                    )}
+                                  </div>
+                                  {roundStatus?.notes && (
+                                    <div className="mt-3 p-3 bg-background-light dark:bg-background-dark rounded-lg border border-border-light/20 dark:border-border-dark/20">
+                                      <p className="text-sm text-text_primary-light dark:text-text_primary-dark">
+                                        <strong className="text-text_secondary-light dark:text-text_secondary-dark">Notes:</strong> {roundStatus.notes}
+                                      </p>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                              <span className={`px-4 py-2 rounded-full text-xs font-semibold ${
+                                isCompleted ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' :
+                                isShortlisted ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400' :
+                                isRejected ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400' :
+                                'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400'
+                              }`}>
+                                {status.charAt(0).toUpperCase() + status.slice(1)}
+                              </span>
+                            </div>
+                            
+                            {selectedRound === round.roundNumber ? (
+                              <div className="mt-4 p-4 bg-background-light dark:bg-background-dark rounded-lg border border-border-light/50 dark:border-border-dark/50 space-y-3">
+                                <div>
+                                  <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                                    Schedule Date & Time
+                                  </label>
+                                  <div className="relative">
+                                    <div className="flex items-center gap-2">
+                                      <div className="flex-1 relative">
+                                        <input
+                                          type="date"
+                                          id={`date-input-${round.roundNumber}`}
+                                          value={scheduledDate ? (scheduledDate.includes('T') ? scheduledDate.split('T')[0] : scheduledDate.substring(0, 10)) : ''}
+                                          onChange={(e) => {
+                                            const date = e.target.value
+                                            const currentTime = scheduledDate && scheduledDate.includes('T') 
+                                              ? scheduledDate.split('T')[1].substring(0, 5) 
+                                              : '09:00'
+                                            setScheduledDate(date ? `${date}T${currentTime}` : '')
+                                          }}
+                                          min={new Date().toISOString().split('T')[0]}
+                                          className="w-full px-4 py-2 pr-12 border border-border-light dark:border-border-dark rounded-lg bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                                        />
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const input = document.getElementById(`date-input-${round.roundNumber}`) as HTMLInputElement
+                                            if (input) {
+                                              if (typeof input.showPicker === 'function') {
+                                                input.showPicker()
+                                              } else {
+                                                input.click()
+                                              }
+                                            }
+                                          }}
+                                          className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark transition-colors"
+                                          tabIndex={-1}
+                                        >
+                                          <Calendar size={18} />
+                                        </button>
+                                      </div>
+                                      <div className="flex-1 relative">
+                                        <input
+                                          type="time"
+                                          id={`time-input-${round.roundNumber}`}
+                                          value={scheduledDate && scheduledDate.includes('T') 
+                                            ? scheduledDate.split('T')[1].substring(0, 5) 
+                                            : ''}
+                                          onChange={(e) => {
+                                            const time = e.target.value
+                                            const currentDate = scheduledDate && scheduledDate.includes('T') 
+                                              ? scheduledDate.split('T')[0] 
+                                              : new Date().toISOString().split('T')[0]
+                                            setScheduledDate(time ? `${currentDate}T${time}` : currentDate)
+                                          }}
+                                          className="w-full px-4 py-2 pr-12 border border-border-light dark:border-border-dark rounded-lg bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                                        />
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const input = document.getElementById(`time-input-${round.roundNumber}`) as HTMLInputElement
+                                            if (input) {
+                                              if (typeof input.showPicker === 'function') {
+                                                input.showPicker()
+                                              } else {
+                                                input.click()
+                                              }
+                                            }
+                                          }}
+                                          className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark transition-colors"
+                                          tabIndex={-1}
+                                        >
+                                          <Clock size={18} />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div>
+                                  <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                                    Notes (Optional)
+                                  </label>
+                                  <textarea
+                                    value={roundNotes}
+                                    onChange={(e) => setRoundNotes(e.target.value)}
+                                    rows={3}
+                                    className="w-full px-4 py-2 border border-border-light dark:border-border-dark rounded-lg bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark resize-none"
+                                    placeholder="Add notes about this round..."
+                                  />
+                                </div>
+                                <div className="flex gap-2">
+                                  <button
+                                    onClick={() => handleRoundUpdate(selectedApplicant.userId, round.roundNumber, 'shortlisted', scheduledDate || undefined, roundNotes || undefined)}
+                                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm font-medium"
+                                  >
+                                    Shortlist & Schedule
+                                  </button>
+                                  <button
+                                    onClick={() => handleRoundUpdate(selectedApplicant.userId, round.roundNumber, 'completed', undefined, roundNotes || undefined)}
+                                    className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm font-medium"
+                                  >
+                                    Mark Complete
+                                  </button>
+                                  <button
+                                    onClick={() => handleRoundUpdate(selectedApplicant.userId, round.roundNumber, 'rejected', undefined, roundNotes || undefined)}
+                                    className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors text-sm font-medium"
+                                  >
+                                    Reject
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setSelectedRound(null)
+                                      setScheduledDate('')
+                                      setRoundNotes('')
+                                    }}
+                                    className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors text-sm font-medium"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <button
+                                onClick={() => {
+                                  setSelectedRound(round.roundNumber)
+                                  setScheduledDate(roundStatus?.scheduledDate ? roundStatus.scheduledDate.substring(0, 16) : '')
+                                  setRoundNotes(roundStatus?.notes || '')
+                                }}
+                                className="mt-3 px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors text-sm font-medium"
+                              >
+                                Update Round
+                              </button>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ) : jobDetails && (
+                  <div className="bg-gradient-to-br from-surface-light/30 to-surface-light/10 dark:from-surface-dark/30 dark:to-surface-dark/10 rounded-2xl p-6 border border-border-light/20 dark:border-border-dark/20">
+                    <div className="text-center py-4 text-text_secondary-light dark:text-text_secondary-dark">
+                      <CalendarIcon size={24} className="mx-auto mb-2 opacity-50" />
+                      <p>No interview rounds defined for this job.</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Custom Questions Answers */}
+                {selectedApplicant.customQuestionAnswers && Object.keys(selectedApplicant.customQuestionAnswers).length > 0 && (
+                  <div className="bg-gradient-to-br from-surface-light/30 to-surface-light/10 dark:from-surface-dark/30 dark:to-surface-dark/10 rounded-2xl p-6 border border-border-light/20 dark:border-border-dark/20">
+                    <h4 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-4">
+                      Application Questions
+                    </h4>
+                    <div className="space-y-4">
+                      {Object.entries(selectedApplicant.customQuestionAnswers).map(([questionId, answer]) => (
+                        <div key={questionId} className="p-4 bg-background-light dark:bg-background-dark rounded-lg border border-border-light/20 dark:border-border-dark/20">
+                          <p className="font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                            {jobDetails?.customQuestions?.find((q: any) => q.questionId === questionId)?.question || 'Question'}
+                          </p>
+                          <p className="text-text_secondary-light dark:text-text_secondary-dark">
+                            {answer as string}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Action Buttons */}
                 <div className="bg-gradient-to-br from-surface-light/30 to-surface-light/10 dark:from-surface-dark/30 dark:to-surface-dark/10 rounded-2xl p-6 border border-border-light/20 dark:border-border-dark/20">
                   <div className="flex items-center justify-between">
@@ -476,30 +792,6 @@ export default function JobApplicantsPage({ jobId, jobTitle, company, onBack }: 
                       </p>
                     </div>
                     <div className="flex gap-3">
-                      {selectedApplicant.status === 'pending' && (
-                        <>
-                          <button
-                            onClick={() => {
-                              handleStatusUpdate(selectedApplicant.userId, 'accepted')
-                              setShowDetails(false)
-                            }}
-                            className="px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 flex items-center gap-2 font-medium shadow-lg hover:shadow-xl transform hover:scale-105"
-                          >
-                            <CheckCircle size={18} />
-                            Accept
-                          </button>
-                          <button
-                            onClick={() => {
-                              handleStatusUpdate(selectedApplicant.userId, 'rejected')
-                              setShowDetails(false)
-                            }}
-                            className="px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-200 flex items-center gap-2 font-medium shadow-lg hover:shadow-xl transform hover:scale-105"
-                          >
-                            <XCircle size={18} />
-                            Reject
-                          </button>
-                        </>
-                      )}
                       <button
                         onClick={() => setShowDetails(false)}
                         className="px-6 py-3 bg-gradient-to-r from-surface-light to-surface-light/80 dark:from-surface-dark dark:to-surface-dark/80 text-text_primary-light dark:text-text_primary-dark rounded-xl hover:from-surface-light/80 hover:to-surface-light/60 dark:hover:from-surface-dark/80 dark:hover:to-surface-dark/60 transition-all duration-200 font-medium border border-border-light dark:border-border-dark"

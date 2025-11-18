@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useRef } from 'react'
-import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter, User, Users, MessageCircle, Sparkles, Calendar } from 'lucide-react'
+import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter, User, Users, MessageCircle, Sparkles, Calendar, Building2 } from 'lucide-react'
 import JobCard from './JobCard'
 import CreatePost from './CreatePost'
 import SocialPost from './SocialPost'
@@ -29,6 +29,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
   const [jobs, setJobs] = useState<any[]>([])
   const [socialPosts, setSocialPosts] = useState<any[]>([])
   const [users, setUsers] = useState<any[]>([])
+  const [organizations, setOrganizations] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [jobsLoading, setJobsLoading] = useState(false)
   const [usersLoading, setUsersLoading] = useState(false)
@@ -64,7 +65,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
         // Transform posts to match SocialPost interface
         const transformedPosts = postsResponse.posts.map((post: any) => ({
           id: post._id,
-          author: post.postedBy?.name || 'Unknown User',
+          author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
           username: post.postedBy?.email?.split('@')[0] || 'unknown',
           authorId: post.postedBy?._id || post.postedBy,
           content: post.content,
@@ -74,7 +75,9 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
           likes: post.likes?.length || 0,
           comments: post.comments?.length || 0,
           image: post.images?.[0],
-          profilePicture: post.postedBy?.profilePicture,
+          // Use organization profile picture if post is from organization, otherwise use user profile picture
+          profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
+          postedByOrganization: post.postedByOrganization,
           hashtags: post.hashtags || [],
           // Job-specific fields
           title: post.title,
@@ -109,7 +112,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
         const postsResponse = await postsApi.getPosts({ type: 'social', limit: 10 })
         const transformedPosts = postsResponse.posts.map((post: any) => ({
           id: post._id,
-          author: post.postedBy?.name || 'Unknown User',
+          author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
           username: post.postedBy?.email?.split('@')[0] || 'unknown',
           authorId: post.postedBy?._id || post.postedBy,
           content: post.content,
@@ -119,7 +122,9 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
           likes: post.likes?.length || 0,
           comments: post.comments?.length || 0,
           image: post.images?.[0],
-          profilePicture: post.postedBy?.profilePicture,
+          // Use organization profile picture if post is from organization, otherwise use user profile picture
+          profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
+          postedByOrganization: post.postedByOrganization,
           hashtags: post.hashtags || [],
           // Job-specific fields
           title: post.title,
@@ -206,7 +211,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
     }
   }
 
-  // Search users with debounce
+  // Search users and organizations with debounce
   useEffect(() => {
     if (searchQuery.trim()) {
       const timeoutId = setTimeout(() => {
@@ -215,20 +220,29 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
       return () => clearTimeout(timeoutId)
     } else {
       setUsers([])
+      setOrganizations([])
     }
   }, [searchQuery])
 
   const searchUsers = async () => {
     try {
       setUsersLoading(true)
-      const response = await userApi.getUsers({
-        search: searchQuery,
-        limit: 20
-      })
-      setUsers(response.users)
+      const [usersResponse, orgsResponse] = await Promise.all([
+        userApi.getUsers({
+          search: searchQuery,
+          limit: 20
+        }),
+        fetch(`/api/organizations?search=${encodeURIComponent(searchQuery)}&limit=10`)
+          .then(res => res.json())
+          .then(data => data.organizations || [])
+          .catch(() => [])
+      ])
+      setUsers(usersResponse.users)
+      setOrganizations(orgsResponse)
     } catch (error) {
       console.error('Error searching users:', error)
       setUsers([])
+      setOrganizations([])
     } finally {
       setUsersLoading(false)
     }
@@ -388,8 +402,9 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
       // Transform posts to match SocialPost interface
       const transformedPosts = postsResponse.posts.map((post: any) => ({
         id: post._id,
-        author: post.postedBy?.name || 'Unknown User',
+        author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
         username: post.postedBy?.email?.split('@')[0] || 'unknown',
+        authorId: post.postedBy?._id || post.postedBy,
         content: post.content,
         postType: post.postType,
         commentsEnabled: post.commentsEnabled,
@@ -397,7 +412,9 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
         likes: post.likes?.length || 0,
         comments: post.comments?.length || 0,
         image: post.images?.[0],
-        profilePicture: post.postedBy?.profilePicture,
+        // Use organization profile picture if post is from organization, otherwise use user profile picture
+        profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
+        postedByOrganization: post.postedByOrganization,
         hashtags: post.hashtags || [],
         // Job-specific fields
         title: post.title,
@@ -829,6 +846,73 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
               </div>
             )}
 
+            {/* Organizations Section */}
+            {organizations.length > 0 && (
+              <div className="border-b border-border-light/50 dark:border-border-dark/50">
+                <div className="p-4 bg-gray-50/50 dark:bg-gray-800/50">
+                  <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark flex items-center gap-2">
+                    <Building2 size={20} />
+                    Organizations ({organizations.length})
+                  </h3>
+                </div>
+                <div className="p-4 space-y-3">
+                  {organizations.slice(0, 3).map((org) => (
+                    <div
+                      key={org._id || org.organizationId}
+                      className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:shadow-md transition-all duration-200"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/40 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                          {org.profilePicture ? (
+                            <img
+                              src={org.profilePicture}
+                              alt={org.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-primary font-bold text-sm">
+                              {org.name?.charAt(0)?.toUpperCase() || 'O'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-gray-900 dark:text-white">
+                            {org.name}
+                          </h4>
+                          {org.industry && (
+                            <p className="text-sm text-gray-500 dark:text-gray-400">
+                              {org.industry}
+                            </p>
+                          )}
+                          {org.location && (
+                            <p className="text-xs text-gray-400 dark:text-gray-500">
+                              📍 {org.location}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => {
+                          // Navigate to organization profile
+                          setActiveTab('organization')
+                        }}
+                        className="px-3 py-1 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium text-xs"
+                      >
+                        View
+                      </button>
+                    </div>
+                  ))}
+                  {organizations.length > 3 && (
+                    <div className="text-center pt-2">
+                      <button className="text-sm text-primary hover:text-primary/80 font-medium">
+                        View all {organizations.length} organizations
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Jobs Section */}
             {filteredJobs.length > 0 && (
               <div className="border-b border-border-light/50 dark:border-border-dark/50">
@@ -969,7 +1053,8 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                 // Transform and update social posts
                 const transformedPosts = postsResponse.posts.map((post: any) => ({
                   id: post._id,
-                  author: post.postedBy?.name || 'Unknown User',
+                  // Use organization name if post is from organization, otherwise use user name
+                  author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
                   username: post.postedBy?.email?.split('@')[0] || 'unknown',
                   authorId: post.postedBy?._id || post.postedBy,
                   content: post.content,
@@ -979,7 +1064,9 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                   likes: post.likes?.length || 0,
                   comments: post.comments?.length || 0,
                   image: post.images?.[0],
-                  profilePicture: post.postedBy?.profilePicture,
+                  // Use organization profile picture if post is from organization, otherwise use user profile picture
+                  profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
+                  postedByOrganization: post.postedByOrganization,
                   hashtags: post.hashtags || [],
                   title: post.title,
                   company: post.company,

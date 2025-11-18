@@ -96,10 +96,20 @@ export async function POST(request: NextRequest) {
       skillsRequired,
       company,
       hashtags,
-      commentsEnabled
+      commentsEnabled,
+      interviewRounds,
+      roundDetails,
+      customQuestions
     } = body
     
-    const jobPost = new JobPost({
+    // Debug: Log what we're receiving
+    console.log('=== Creating Job Post ===')
+    console.log('Interview rounds received:', interviewRounds)
+    console.log('Round details received:', JSON.stringify(roundDetails, null, 2))
+    console.log('Custom questions received:', JSON.stringify(customQuestions, null, 2))
+    
+    // Prepare the job post data
+    const jobPostData: any = {
       postedBy,
       title,
       shortDescription,
@@ -112,14 +122,80 @@ export async function POST(request: NextRequest) {
       company,
       hashtags: hashtags || [],
       commentsEnabled: commentsEnabled !== false
-    })
+    }
     
-    await jobPost.save()
+    // Explicitly set these fields even if they're empty
+    if (interviewRounds !== undefined && interviewRounds !== null) {
+      jobPostData.interviewRounds = interviewRounds
+    } else {
+      jobPostData.interviewRounds = 0
+    }
     
+    if (roundDetails !== undefined && roundDetails !== null && Array.isArray(roundDetails)) {
+      jobPostData.roundDetails = roundDetails
+    } else {
+      jobPostData.roundDetails = []
+    }
+    
+    if (customQuestions !== undefined && customQuestions !== null && Array.isArray(customQuestions)) {
+      jobPostData.customQuestions = customQuestions
+    } else {
+      jobPostData.customQuestions = []
+    }
+    
+    // Debug: Log what we're saving
+    console.log('Job post data before creating:')
+    console.log('  interviewRounds:', jobPostData.interviewRounds)
+    console.log('  roundDetails:', JSON.stringify(jobPostData.roundDetails, null, 2))
+    console.log('  customQuestions:', JSON.stringify(jobPostData.customQuestions, null, 2))
+    console.log('  Full jobPostData:', JSON.stringify(jobPostData, null, 2))
+    
+    let jobPost
+    try {
+      // Use create() instead of new + save() to ensure all fields are saved
+      jobPost = await JobPost.create(jobPostData)
+      console.log('✓ Job post created successfully with ID:', jobPost._id)
+    } catch (createError) {
+      console.error('✗ Error creating job post:', createError)
+      if (createError instanceof Error) {
+        console.error('Error message:', createError.message)
+        console.error('Error stack:', createError.stack)
+      }
+      throw createError
+    }
+    
+    // Debug: Log what was saved (from the document)
+    console.log('=== After Creation ===')
+    console.log('Job post ID:', jobPost._id)
+    console.log('  interviewRounds (from doc):', jobPost.interviewRounds)
+    console.log('  roundDetails (from doc):', JSON.stringify(jobPost.roundDetails, null, 2))
+    console.log('  customQuestions (from doc):', JSON.stringify(jobPost.customQuestions, null, 2))
+    
+    // Verify by fetching from database immediately
+    const verifyJob = await JobPost.findById(jobPost._id).lean() as any
+    console.log('=== Verification from DB (immediate) ===')
+    console.log('  interviewRounds (from DB):', verifyJob?.interviewRounds)
+    console.log('  roundDetails (from DB):', JSON.stringify(verifyJob?.roundDetails, null, 2))
+    console.log('  customQuestions (from DB):', JSON.stringify(verifyJob?.customQuestions, null, 2))
+    console.log('  Full verifyJob keys:', Object.keys(verifyJob || {}))
+    
+    // Fetch again with populate for response
     const populatedJob = await JobPost.findById(jobPost._id)
       .populate('postedBy', 'name email isProfessional')
-      .select('-__v')
-      .lean()
+      .lean() as any
+    
+    // Ensure these fields are always included in the response
+    if (populatedJob) {
+      // Explicitly set these fields from the verified job
+      populatedJob.interviewRounds = verifyJob?.interviewRounds ?? jobPostData.interviewRounds ?? 0
+      populatedJob.roundDetails = verifyJob?.roundDetails ?? jobPostData.roundDetails ?? []
+      populatedJob.customQuestions = verifyJob?.customQuestions ?? jobPostData.customQuestions ?? []
+      
+      console.log('=== Final Response Data ===')
+      console.log('  interviewRounds:', populatedJob.interviewRounds)
+      console.log('  roundDetails:', JSON.stringify(populatedJob.roundDetails, null, 2))
+      console.log('  customQuestions:', JSON.stringify(populatedJob.customQuestions, null, 2))
+    }
     
     return NextResponse.json({
       message: 'Job post created successfully',

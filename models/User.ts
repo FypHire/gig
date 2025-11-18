@@ -19,6 +19,8 @@ export interface IUser extends Document {
     reviewedAt?: string
     reviewedBy?: string
     organizationId?: string // Reference to Organization model
+    organizationName?: string
+    organizationStatus?: string
   }
   createdAt: string
   profilePicture?: string
@@ -87,7 +89,9 @@ const UserSchema = new Schema<IUser>({
     submittedAt: String,
     reviewedAt: String,
     reviewedBy: String,
-    organizationId: String // Reference to Organization.organizationId (PropelAuth org ID)
+    organizationId: String, // Reference to Organization.organizationId (PropelAuth org ID)
+    organizationName: String,
+    organizationStatus: String
   },
   profilePicture: String,
   bannerImage: String,

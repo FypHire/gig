@@ -14,9 +14,9 @@ export async function GET(
     
     const jobId = params.id
     
-    // Find the job and get applicants
+    // Find the job and get applicants with all necessary fields
     const job = await JobPost.findById(jobId)
-      .select('title company applicants')
+      .select('title company applicants interviewRounds roundDetails customQuestions')
       .lean()
     
     if (!job) {
@@ -38,7 +38,11 @@ export async function GET(
       status: applicant.status,
       resume: applicant.resume,
       coverLetter: applicant.coverLetter,
-      experience: applicant.experience
+      experience: applicant.experience,
+      currentRound: applicant.currentRound || 0,
+      roundStatuses: applicant.roundStatuses || [],
+      nextRoundDate: applicant.nextRoundDate || null,
+      customQuestionAnswers: applicant.customQuestionAnswers || {}
     }))
     
     return NextResponse.json({
@@ -46,7 +50,10 @@ export async function GET(
       applicants,
       jobTitle: (job as any).title,
       company: (job as any).company || 'Unknown Company',
-      totalApplicants: applicants.length
+      totalApplicants: applicants.length,
+      interviewRounds: (job as any).interviewRounds || 0,
+      roundDetails: (job as any).roundDetails || [],
+      customQuestions: (job as any).customQuestions || []
     })
   } catch (error) {
     console.error('Error fetching job applicants:', error)
@@ -58,7 +65,7 @@ export async function GET(
   }
 }
 
-// PUT /api/jobs/[id]/applicants/[applicantId] - Update applicant status
+// PUT /api/jobs/[id]/applicants - Update applicant status or round information
 export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -68,11 +75,11 @@ export async function PUT(
     
     const jobId = params.id
     const body = await request.json()
-    const { applicantId, status } = body
+    const { applicantId, status, roundUpdate, nextRoundDate } = body
     
-    if (!applicantId || !status) {
+    if (!applicantId) {
       return NextResponse.json(
-        { error: 'Applicant ID and status are required' },
+        { error: 'Applicant ID is required' },
         { status: 400 }
       )
     }
@@ -98,24 +105,85 @@ export async function PUT(
       )
     }
     
-    job.applicants[applicantIndex].status = status
+    const applicant = job.applicants[applicantIndex]
+    
+    // Update status if provided
+    if (status) {
+      applicant.status = status
+    }
+    
+    // Update round information if provided
+    if (roundUpdate) {
+      const { roundNumber, roundStatus, scheduledDate, notes } = roundUpdate
+      
+      if (!applicant.roundStatuses) {
+        applicant.roundStatuses = []
+      }
+      
+      const roundIndex = applicant.roundStatuses.findIndex(
+        (r: any) => r.roundNumber === roundNumber
+      )
+      
+      if (roundIndex !== -1) {
+        if (roundStatus) applicant.roundStatuses[roundIndex].status = roundStatus
+        if (scheduledDate) applicant.roundStatuses[roundIndex].scheduledDate = scheduledDate
+        if (notes !== undefined) applicant.roundStatuses[roundIndex].notes = notes
+        if (roundStatus === 'completed') {
+          applicant.roundStatuses[roundIndex].completedDate = new Date().toISOString()
+        }
+      } else {
+        // Create new round status entry
+        const roundDetail = (job as any).roundDetails?.find((r: any) => r.roundNumber === roundNumber)
+        applicant.roundStatuses.push({
+          roundNumber,
+          roundName: roundDetail?.roundName || `Round ${roundNumber}`,
+          status: roundStatus || 'pending',
+          scheduledDate: scheduledDate || null,
+          completedDate: roundStatus === 'completed' ? new Date().toISOString() : null,
+          notes: notes || null
+        })
+      }
+      
+      // Update current round
+      if (roundStatus === 'shortlisted' || roundStatus === 'completed') {
+        applicant.currentRound = Math.max(applicant.currentRound || 0, roundNumber)
+      }
+      
+      // Automatically update application status based on round status
+      if (roundStatus === 'completed' || roundStatus === 'shortlisted') {
+        // If any round is completed or shortlisted, update status to 'reviewed'
+        if (applicant.status === 'pending') {
+          applicant.status = 'reviewed'
+        }
+      } else if (roundStatus === 'rejected') {
+        // If a round is rejected, update status to 'rejected'
+        applicant.status = 'rejected'
+      }
+    }
+    
+    // Update next round date
+    if (nextRoundDate !== undefined) {
+      applicant.nextRoundDate = nextRoundDate
+    }
+    
     await job.save()
     
-    errorLogger.logInfo('Applicant status updated', {
+    errorLogger.logInfo('Applicant updated', {
       jobId,
       applicantId,
-      newStatus: status
+      status,
+      roundUpdate
     }, undefined, `/api/jobs/${jobId}/applicants`)
     
     return NextResponse.json({
       success: true,
-      message: 'Applicant status updated successfully'
+      message: 'Applicant updated successfully'
     })
   } catch (error) {
-    console.error('Error updating applicant status:', error)
-    errorLogger.logError('Failed to update applicant status', error, undefined, `/api/jobs/${params.id}/applicants`)
+    console.error('Error updating applicant:', error)
+    errorLogger.logError('Failed to update applicant', error, undefined, `/api/jobs/${params.id}/applicants`)
     return NextResponse.json(
-      { error: 'Failed to update applicant status' },
+      { error: 'Failed to update applicant' },
       { status: 500 }
     )
   }

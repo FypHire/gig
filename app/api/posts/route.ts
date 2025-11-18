@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../lib/mongodb'
 import SocialPost from '../../../models/SocialPost'
+import User from '../../../models/User'
+import Organization from '../../../models/Organization'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,7 +42,8 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit
     
     const posts = await SocialPost.find(query)
-      .populate('postedBy', 'name email isProfessional profilePicture')
+      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails')
+      .populate('postedByOrganization', 'name profilePicture')
       .populate('likes', 'name email')
       .populate('comments.postedBy', 'name email profilePicture')
       .select('-__v')
@@ -49,10 +52,48 @@ export async function GET(request: NextRequest) {
       .sort({ createdAt: -1 })
       .lean()
     
+    // For professional users without postedByOrganization, fetch their organization
+    const organizationIds = new Set<string>()
+    posts.forEach((post: any) => {
+      // If post doesn't have postedByOrganization but user is professional
+      if (!post.postedByOrganization && post.postedBy?.isProfessional && post.postedBy?.professionalDetails?.organizationId) {
+        organizationIds.add(post.postedBy.professionalDetails.organizationId)
+      }
+    })
+    
+    // Fetch all organizations in one query
+    let organizationsMap = new Map()
+    if (organizationIds.size > 0) {
+      const organizations = await Organization.find({
+        organizationId: { $in: Array.from(organizationIds) }
+      }).select('organizationId name profilePicture').lean()
+      
+      organizations.forEach((org: any) => {
+        organizationsMap.set(org.organizationId, org)
+      })
+    }
+    
+    // Add organization data to posts from professional users
+    const enrichedPosts = posts.map((post: any) => {
+      // If post doesn't have postedByOrganization but user is professional
+      if (!post.postedByOrganization && post.postedBy?.isProfessional && post.postedBy?.professionalDetails?.organizationId) {
+        const orgId = post.postedBy.professionalDetails.organizationId
+        const org = organizationsMap.get(orgId)
+        if (org) {
+          post.postedByOrganization = {
+            _id: org._id,
+            name: org.name,
+            profilePicture: org.profilePicture
+          }
+        }
+      }
+      return post
+    })
+    
     const total = await SocialPost.countDocuments(query)
     
     return NextResponse.json({
-      posts,
+      posts: enrichedPosts,
       pagination: {
         page,
         limit,
@@ -77,6 +118,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const {
       postedBy,
+      postedByOrganizationId,
       content,
       images,
       hashtags,
@@ -87,6 +129,7 @@ export async function POST(request: NextRequest) {
     
     const post = new SocialPost({
       postedBy,
+      postedByOrganization: postedByOrganizationId || undefined,
       content,
       images: images || [],
       hashtags: hashtags || [],
@@ -101,9 +144,33 @@ export async function POST(request: NextRequest) {
     await post.save()
     
     const populatedPost = await SocialPost.findById(post._id)
-      .populate('postedBy', 'name email isProfessional profilePicture')
+      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails')
+      .populate('postedByOrganization', 'name profilePicture')
       .select('-__v')
-      .lean()
+      .lean() as any
+    
+    if (!populatedPost) {
+      return NextResponse.json(
+        { error: 'Failed to fetch created post' },
+        { status: 500 }
+      )
+    }
+    
+    // If user is professional and post doesn't have postedByOrganization, fetch organization
+    if (!populatedPost.postedByOrganization && populatedPost.postedBy?.isProfessional && populatedPost.postedBy?.professionalDetails?.organizationId) {
+      const orgId = populatedPost.postedBy.professionalDetails.organizationId
+      const org = await Organization.findOne({ organizationId: orgId })
+        .select('organizationId name profilePicture')
+        .lean()
+      
+      if (org) {
+        populatedPost.postedByOrganization = {
+          _id: org._id,
+          name: org.name,
+          profilePicture: org.profilePicture
+        }
+      }
+    }
     
     return NextResponse.json({
       message: 'Post created successfully',

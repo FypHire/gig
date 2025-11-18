@@ -270,7 +270,18 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
       }
       
       // Update form data with new resume
-      setFormData({ ...formData, resumes: [...(formData.resumes || []), newResume] })
+      const updatedFormData = { ...formData, resumes: [...(formData.resumes || []), newResume] }
+      setFormData(updatedFormData)
+
+      // Auto-save the profile with the new resume
+      try {
+        await onSave(updatedFormData)
+        console.log('✅ Resume saved to profile successfully')
+      } catch (saveError: any) {
+        console.error('❌ Error saving resume to profile:', saveError)
+        // Don't throw here - let the user know but continue with AI analysis
+        alert(`⚠️ Resume uploaded but failed to save to profile: ${saveError?.message || saveError?.error || 'Unknown error'}\n\nPlease try clicking "Save Changes" manually.`)
+      }
 
       // Show success message
       alert(`✅ Resume uploaded successfully!\n\n🤖 AI is analyzing your resume and generating your portfolio...\n\nThis may take a few seconds.`)

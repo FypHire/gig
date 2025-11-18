@@ -73,9 +73,9 @@ export async function PUT(
     const updatedPost = await SocialPost.findById(postId)
       .populate('comments.postedBy', 'name email profilePicture')
       .select('comments')
-      .lean()
+      .lean() as { comments: any[] } | null
 
-    const updatedComment = updatedPost?.comments.find(
+    const updatedComment = updatedPost?.comments?.find(
       (c: any) => c._id.toString() === commentId
     )
 

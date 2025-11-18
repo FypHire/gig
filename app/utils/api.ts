@@ -244,6 +244,7 @@ export const postsApi = {
 
   async createPost(postData: {
     postedBy: string
+    postedByOrganizationId?: string
     content: string
     images?: string[]
     hashtags?: string[]

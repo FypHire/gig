@@ -13,8 +13,7 @@ export async function GET(
     const job = await JobPost.findById(params.id)
       .populate('postedBy', 'name email isProfessional professionalDetails')
       .populate('applicants', 'name email bio')
-      .select('-__v')
-      .lean()
+      .lean() as any
     
     if (!job) {
       return NextResponse.json(
@@ -23,7 +22,25 @@ export async function GET(
       )
     }
     
-    return NextResponse.json({ job })
+    // Ensure these fields are always included in the response, even if empty
+    const jobData = {
+      ...job,
+      interviewRounds: job.interviewRounds ?? 0,
+      roundDetails: job.roundDetails ?? [],
+      customQuestions: job.customQuestions ?? []
+    }
+    
+    // Debug log to check if customQuestions are present
+    console.log('=== GET /api/jobs/[id] ===')
+    console.log('Job fetched - ID:', params.id)
+    console.log('Custom questions:', JSON.stringify(jobData.customQuestions, null, 2))
+    console.log('Custom questions type:', typeof jobData.customQuestions)
+    console.log('Custom questions is array?', Array.isArray(jobData.customQuestions))
+    console.log('Custom questions length:', jobData.customQuestions?.length)
+    console.log('Interview rounds:', jobData.interviewRounds)
+    console.log('Round details:', JSON.stringify(jobData.roundDetails, null, 2))
+    
+    return NextResponse.json({ job: jobData })
   } catch (error) {
     console.error('Error fetching job:', error)
     return NextResponse.json(
@@ -54,25 +71,32 @@ export async function PUT(
       company,
       hashtags,
       isActive,
-      commentsEnabled
+      commentsEnabled,
+      interviewRounds,
+      roundDetails,
+      customQuestions
     } = body
+    
+    const updateData: any = {}
+    if (title) updateData.title = title
+    if (shortDescription) updateData.shortDescription = shortDescription
+    if (detailedDescription) updateData.detailedDescription = detailedDescription
+    if (jobType) updateData.jobType = jobType
+    if (tags) updateData.tags = tags
+    if (salary !== undefined) updateData.salary = salary
+    if (location !== undefined) updateData.location = location
+    if (skillsRequired) updateData.skillsRequired = skillsRequired
+    if (company !== undefined) updateData.company = company
+    if (hashtags) updateData.hashtags = hashtags
+    if (isActive !== undefined) updateData.isActive = isActive
+    if (commentsEnabled !== undefined) updateData.commentsEnabled = commentsEnabled
+    if (interviewRounds !== undefined) updateData.interviewRounds = interviewRounds
+    if (roundDetails !== undefined) updateData.roundDetails = roundDetails
+    if (customQuestions !== undefined) updateData.customQuestions = customQuestions
     
     const job = await JobPost.findByIdAndUpdate(
       params.id,
-      {
-        ...(title && { title }),
-        ...(shortDescription && { shortDescription }),
-        ...(detailedDescription && { detailedDescription }),
-        ...(jobType && { jobType }),
-        ...(tags && { tags }),
-        ...(salary !== undefined && { salary }),
-        ...(location !== undefined && { location }),
-        ...(skillsRequired && { skillsRequired }),
-        ...(company !== undefined && { company }),
-        ...(hashtags && { hashtags }),
-        ...(isActive !== undefined && { isActive }),
-        ...(commentsEnabled !== undefined && { commentsEnabled })
-      },
+      updateData,
       { new: true, runValidators: true }
     )
       .populate('postedBy', 'name email isProfessional')

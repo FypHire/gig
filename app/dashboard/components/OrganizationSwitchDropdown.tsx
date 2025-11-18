@@ -17,7 +17,8 @@ export default function OrganizationSwitchDropdown({ isSidebarCollapsed = false 
     switchToOrganization, 
     switchToUser, 
     switchToProfessional,
-    refreshOrganizations 
+    refreshOrganizations,
+    refreshUser
   } = useUser()
   
   const [isOpen, setIsOpen] = useState(false)
@@ -52,8 +53,8 @@ export default function OrganizationSwitchDropdown({ isSidebarCollapsed = false 
     setIsOpen(false)
   }
 
-  const handleUserSwitch = () => {
-    switchToUser()
+  const handleUserSwitch = async () => {
+    await switchToUser()
     setIsOpen(false)
   }
 
@@ -139,9 +140,9 @@ export default function OrganizationSwitchDropdown({ isSidebarCollapsed = false 
       {/* Dropdown Menu */}
       {isOpen && (
         <div 
-          className="absolute bottom-full left-0 right-0 mb-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50 scrollbar-thin" 
+          className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50 custom-scrollbar" 
           style={{ 
-            maxHeight: '300px', 
+            maxHeight: '400px', 
             overflowY: 'auto', 
             overflowX: 'hidden',
             WebkitOverflowScrolling: 'touch'
@@ -151,19 +152,19 @@ export default function OrganizationSwitchDropdown({ isSidebarCollapsed = false 
           {isProfessional && (
             <button
               onClick={handleUserSwitch}
-              className={`w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
+              className={`w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-b border-gray-100 dark:border-gray-700 ${
                 !currentOrganization ? 'bg-blue-50 dark:bg-blue-900/20' : ''
               }`}
             >
-              <User size={14} className="text-gray-500" />
+              <User size={14} className="text-gray-500 dark:text-gray-400 flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-gray-900 dark:text-white">User Account</span>
-                  {!currentOrganization && !isProfessional && (
+                  <span className="font-medium text-gray-900 dark:text-white truncate">User Account</span>
+                  {!currentOrganization && (
                     <Check size={12} className="text-blue-500 flex-shrink-0" />
                   )}
                 </div>
-                <div className="text-sm text-gray-500 dark:text-gray-400">Personal account view</div>
+                <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Personal account view</div>
               </div>
             </button>
           )}
@@ -172,12 +173,12 @@ export default function OrganizationSwitchDropdown({ isSidebarCollapsed = false 
           {!isProfessional && user?.professionalDetails?.status === 'approved' && (
             <button
               onClick={handleProfessionalSwitch}
-              className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+              className="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-b border-gray-100 dark:border-gray-700"
             >
-              <Shield size={14} className="text-green-500" />
+              <Shield size={14} className="text-green-500 flex-shrink-0" />
               <div className="flex-1 min-w-0">
-                <div className="font-medium text-gray-900 dark:text-white">Professional Account</div>
-                <div className="text-sm text-gray-500 dark:text-gray-400">Professional account view</div>
+                <div className="font-medium text-gray-900 dark:text-white truncate">Professional Account</div>
+                <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Professional account view</div>
               </div>
             </button>
           )}
@@ -185,16 +186,20 @@ export default function OrganizationSwitchDropdown({ isSidebarCollapsed = false 
           {/* Organization Options - Only show if there are organizations */}
           {isProfessional && organizations.length > 0 && (
             <>
-              <div className="border-t border-gray-100 dark:border-gray-600 my-1"></div>
-              {organizations.map((org) => (
+              {isProfessional && (
+                <div className="border-t border-gray-200 dark:border-gray-600 my-1"></div>
+              )}
+              {organizations.map((org, index) => (
                 <button
                   key={org.orgId}
                   onClick={() => handleOrganizationSwitch(org.orgId)}
-                  className={`w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
+                  className={`w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
+                    index < organizations.length - 1 ? 'border-b border-gray-100 dark:border-gray-700' : ''
+                  } ${
                     currentOrganization?.orgId === org.orgId ? 'bg-blue-50 dark:bg-blue-900/20' : ''
                   }`}
                 >
-                  <Building size={14} className="text-gray-500" />
+                  <Building size={14} className="text-gray-500 dark:text-gray-400 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-gray-900 dark:text-white truncate">
@@ -205,11 +210,11 @@ export default function OrganizationSwitchDropdown({ isSidebarCollapsed = false 
                         <Check size={12} className="text-blue-500 flex-shrink-0" />
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-sm">
+                    <div className="flex items-center gap-2 text-xs mt-0.5">
                       <span className={`${getRoleColor(org.role)}`}>
                         {org.role}
                       </span>
-                      <span className="text-gray-400">•</span>
+                      <span className="text-gray-400 dark:text-gray-500">•</span>
                       <span className="text-gray-500 dark:text-gray-400">
                         {org.status}
                       </span>

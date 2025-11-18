@@ -95,7 +95,7 @@ const OrganizationSchema = new Schema<IOrganization>({
 })
 
 // Create indexes for better performance
-OrganizationSchema.index({ organizationId: 1 })
+// Note: organizationId already has an index from unique: true, so we don't need to create it again
 OrganizationSchema.index({ ownerId: 1 })
 OrganizationSchema.index({ status: 1 })
 

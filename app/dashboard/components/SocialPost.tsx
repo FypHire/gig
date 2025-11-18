@@ -20,8 +20,10 @@ interface SocialPostProps {
     likes: number
     comments: number
     image?: string
+    images?: string[] // Array of images for posts with multiple images
     profilePicture?: string
     authorId?: string
+    postedByOrganization?: any // Organization data if post is from organization
     // Job-specific fields
     title?: string
     company?: string

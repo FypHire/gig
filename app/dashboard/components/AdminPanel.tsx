@@ -1,11 +1,12 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { CheckCircle, XCircle, Eye, Building, User, Mail, Globe, FileText, Clock, Shield, Loader2, Building2, Users } from 'lucide-react'
+import { CheckCircle, XCircle, Eye, Building, User, Mail, Globe, FileText, Clock, Shield, Loader2, Building2, Users, BookOpen } from 'lucide-react'
 import { ProfessionalDetails } from '../../types/user'
 import { professionalApi, ApiError } from '../../utils/api'
 import { useUser } from '../../contexts/UserContext'
 import CollegeManagement from './CollegeManagement'
+import CourseManagement from './CourseManagement'
 
 export default function AdminPanel() {
   const { user } = useUser()
@@ -13,7 +14,7 @@ export default function AdminPanel() {
   const [selectedVerification, setSelectedVerification] = useState<any>(null)
   const [isProcessing, setIsProcessing] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [activeSection, setActiveSection] = useState<'verifications' | 'colleges'>('verifications')
+  const [activeSection, setActiveSection] = useState<'verifications' | 'colleges' | 'courses'>('verifications')
   const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'rejected'>('pending')
   const [stats, setStats] = useState({
     pending: 0,
@@ -205,7 +206,18 @@ export default function AdminPanel() {
             }`}
           >
             <Building2 size={18} />
-            College Management
+            Colleges
+          </button>
+          <button
+            onClick={() => setActiveSection('courses')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${
+              activeSection === 'courses'
+                ? 'bg-primary text-black'
+                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+            }`}
+          >
+            <BookOpen size={18} />
+            Courses
           </button>
         </div>
       </div>
@@ -213,6 +225,8 @@ export default function AdminPanel() {
       {/* Render based on active section */}
       {activeSection === 'colleges' ? (
         <CollegeManagement />
+      ) : activeSection === 'courses' ? (
+        <CourseManagement />
       ) : (
         <>
           {/* Stats */}

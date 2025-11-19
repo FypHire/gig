@@ -23,6 +23,7 @@ import JobDetailsPage from './components/JobDetailsPage'
 import NewsJobs from './components/NewsJobs'
 import OnboardingFlow from './components/OnboardingFlow'
 import ProfilePopup from './components/ProfilePopup'
+import CoursesTab from './components/CoursesTab'
 
 function DashboardContent() {
   const authInfo = useAuthInfo()
@@ -323,6 +324,7 @@ function DashboardContent() {
 
     switch (activeTab) {
       case 'feed': return <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} onOpenProfilePopup={setProfilePopupUserId} />
+      case 'courses': return <CoursesTab />
       case 'news-jobs': return <NewsJobs />
       case 'chats': return <Chats />
       case 'profile': return <UserProfile viewingUserId={viewingUserId} onBackToMyProfile={() => setViewingUserId(undefined)} onViewUser={setViewingUserId} onOpenProfilePopup={setProfilePopupUserId} />

@@ -74,7 +74,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
           commentsEnabled: post.commentsEnabled,
           createdAt: new Date(post.createdAt),
           likes: post.likes?.length || 0,
-          comments: post.comments?.length || 0,
+          comments: 0, // Don't show dummy counts, actual count loaded in detail view
           image: post.images?.[0],
           // Use organization profile picture if post is from organization, otherwise use user profile picture
           profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
@@ -121,7 +121,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
           commentsEnabled: post.commentsEnabled,
           createdAt: new Date(post.createdAt),
           likes: post.likes?.length || 0,
-          comments: post.comments?.length || 0,
+          comments: 0, // Don't show dummy counts, actual count loaded in detail view
           image: post.images?.[0],
           // Use organization profile picture if post is from organization, otherwise use user profile picture
           profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
@@ -411,7 +411,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
         commentsEnabled: post.commentsEnabled,
         createdAt: new Date(post.createdAt),
         likes: post.likes?.length || 0,
-        comments: post.comments?.length || 0,
+        comments: 0, // Don't show dummy counts, actual count loaded in detail view
         image: post.images?.[0],
         // Use organization profile picture if post is from organization, otherwise use user profile picture
         profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
@@ -1063,7 +1063,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
                   commentsEnabled: post.commentsEnabled,
                   createdAt: new Date(post.createdAt),
                   likes: post.likes?.length || 0,
-                  comments: post.comments?.length || 0,
+                  comments: 0, // Don't show dummy counts, actual count loaded in detail view
                   image: post.images?.[0],
                   // Use organization profile picture if post is from organization, otherwise use user profile picture
                   profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,

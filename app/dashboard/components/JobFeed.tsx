@@ -1015,14 +1015,14 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
                 ))}
                 {/* Remaining social posts */}
                 {filteredSocialPosts.slice(Math.ceil(filteredJobs.length / 3)).map((post) => (
-                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} />
+                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
                 ))}
               </>
             ) : (
               <>
                 {/* Show social posts even when no jobs match */}
                 {filteredSocialPosts.map((post) => (
-                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} />
+                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
                 ))}
               </>
             )}

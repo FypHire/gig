@@ -24,6 +24,7 @@ import NewsJobs from './components/NewsJobs'
 import OnboardingFlow from './components/OnboardingFlow'
 import ProfilePopup from './components/ProfilePopup'
 import CoursesTab from './components/CoursesTab'
+import PostDetailView from './components/PostDetailView'
 
 function DashboardContent() {
   const authInfo = useAuthInfo()
@@ -41,6 +42,7 @@ function DashboardContent() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [showVerificationPage, setShowVerificationPage] = useState(false)
   const [selectedJob, setSelectedJob] = useState<any>(null)
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null)
   const [viewingUserId, setViewingUserId] = useState<string | undefined>(undefined)
   const [profilePopupUserId, setProfilePopupUserId] = useState<string | null>(null)
   const [showOnboarding, setShowOnboarding] = useState(false)
@@ -322,8 +324,13 @@ function DashboardContent() {
       )
     }
 
+    // Show post detail view if a post is selected
+    if (selectedPostId) {
+      return <PostDetailView postId={selectedPostId} onBack={() => setSelectedPostId(null)} />
+    }
+
     switch (activeTab) {
-      case 'feed': return <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} onOpenProfilePopup={setProfilePopupUserId} />
+      case 'feed': return <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} onOpenProfilePopup={setProfilePopupUserId} onPostClick={setSelectedPostId} />
       case 'courses': return <CoursesTab />
       case 'news-jobs': return <NewsJobs />
       case 'chats': return <Chats />

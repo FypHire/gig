@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { Heart, MessageCircle, Share2, Bookmark, Edit3, Trash2 } from 'lucide-react'
 import { timeAgo } from '../../utils/dateUtils'
 import { useUser } from '../../contexts/UserContext'
@@ -36,9 +37,10 @@ interface SocialPostProps {
   onViewUser?: (userId: string) => void
   onOpenProfilePopup?: (userId: string) => void
   onDelete?: (postId: string) => void
+  onPostClick?: (postId: string) => void
 }
 
-export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup, onDelete }: SocialPostProps) {
+export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup, onDelete, onPostClick }: SocialPostProps) {
   const { user } = useUser()
   const [isLiked, setIsLiked] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
@@ -317,11 +319,30 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   // Check if current user is the post author
   const isPostAuthor = user && (post.authorId === user._id || post.username === user.email?.split('@')[0])
 
+  const handlePostClick = (e: React.MouseEvent) => {
+    // Don't navigate if clicking on interactive elements
+    const target = e.target as HTMLElement
+    if (
+      target.closest('button') ||
+      target.closest('a') ||
+      target.closest('input') ||
+      target.closest('textarea')
+    ) {
+      return
+    }
+    if (onPostClick) {
+      onPostClick(post.id)
+    }
+  }
+
   return (
     <>
-      <div className="bg-surface-light dark:bg-surface-dark border-b border-border-light/50 dark:border-border-dark/50 p-3 md:p-4 hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-all duration-200">
+      <div 
+        onClick={handlePostClick}
+        className="bg-surface-light dark:bg-surface-dark border-b border-border-light/50 dark:border-border-dark/50 p-3 md:p-4 hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-all duration-200 cursor-pointer"
+      >
         {/* Main Post Content */}
-        <div className="flex gap-3 cursor-pointer">
+        <div className="flex gap-3">
           {/* Avatar */}
           <button
             onClick={() => {

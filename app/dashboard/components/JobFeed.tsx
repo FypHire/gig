@@ -16,9 +16,10 @@ interface JobFeedProps {
   setActiveTab: (tab: string) => void
   onJobClick: (job: any) => void
   onOpenProfilePopup?: (userId: string) => void
+  onPostClick?: (postId: string) => void
 }
 
-export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }: JobFeedProps) {
+export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, onPostClick }: JobFeedProps) {
   const { user, isProfessional, professionalDetails } = useUser()
   const [filter, setFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
@@ -956,7 +957,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                 </div>
                 <div>
                   {filteredSocialPosts.slice(0, 3).map((post) => (
-                    <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} />
+                    <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
                   ))}
                   {filteredSocialPosts.length > 3 && (
                     <div className="p-4 text-center border-t border-border-light/50 dark:border-border-dark/50">
@@ -1008,7 +1009,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup }
                     />
                     {/* Insert social post every 3 job posts */}
                     {(index + 1) % 3 === 0 && filteredSocialPosts[Math.floor(index / 3)] && (
-                      <SocialPost post={filteredSocialPosts[Math.floor(index / 3)]} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} />
+                      <SocialPost post={filteredSocialPosts[Math.floor(index / 3)]} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
                     )}
                   </React.Fragment>
                 ))}

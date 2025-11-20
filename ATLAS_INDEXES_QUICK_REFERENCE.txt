@@ -1,0 +1,53 @@
+═══════════════════════════════════════════════════════════════
+  MONGODB ATLAS - VECTOR SEARCH INDEXES TO CREATE
+═══════════════════════════════════════════════════════════════
+
+CREATE 2 NEW INDEXES:
+
+───────────────────────────────────────────────────────────────
+INDEX 3: Job Posts
+───────────────────────────────────────────────────────────────
+Index Name: jobposts_vector_index
+Database: gig-app
+Collection: jobposts
+
+JSON:
+{
+  "fields": [
+    {
+      "type": "vector",
+      "path": "contentEmbedding",
+      "numDimensions": 384,
+      "similarity": "cosine"
+    }
+  ]
+}
+
+───────────────────────────────────────────────────────────────
+INDEX 4: Social Posts
+───────────────────────────────────────────────────────────────
+Index Name: socialposts_vector_index
+Database: gig-app
+Collection: socialposts
+
+JSON:
+{
+  "fields": [
+    {
+      "type": "vector",
+      "path": "contentEmbedding",
+      "numDimensions": 384,
+      "similarity": "cosine"
+    }
+  ]
+}
+
+───────────────────────────────────────────────────────────────
+AFTER CREATING INDEXES:
+───────────────────────────────────────────────────────────────
+1. Wait for "Active" status (2-3 minutes)
+2. Restart dev server: npm run dev
+3. Run: node scripts/generate-embeddings.js
+4. Test search API
+
+═══════════════════════════════════════════════════════════════

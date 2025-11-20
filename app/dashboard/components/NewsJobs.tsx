@@ -62,10 +62,23 @@ export default function NewsJobs() {
         nextPage: null as number | null
     })
     const [retryCount, setRetryCount] = useState(0)
+    const [jobOpenings, setJobOpenings] = useState<NewsItem[]>([])
+    const [loadingJobs, setLoadingJobs] = useState(false)
 
+    // Combine news and job openings
+    const allItems = [...newsItems, ...jobOpenings]
+    
+    // Debug logging
+    useEffect(() => {
+        console.log('📊 News items:', newsItems.length)
+        console.log('💼 Job openings:', jobOpenings.length)
+        console.log('📋 All items:', allItems.length)
+        console.log('🔍 Selected category:', selectedCategory)
+    }, [newsItems, jobOpenings, selectedCategory])
+    
     const filteredItems = selectedCategory === 'all'
-        ? newsItems
-        : newsItems.filter(item => item.category === selectedCategory)
+        ? allItems
+        : allItems.filter(item => item.category === selectedCategory)
 
     // Fetch news data with retry logic
     const fetchNews = async (page: number = 1, isLoadMore: boolean = false, retryAttempt: number = 0) => {
@@ -138,9 +151,57 @@ export default function NewsJobs() {
         fetchNews(nextPage, true)
     }
 
+    // Fetch job openings
+    const fetchJobOpenings = async () => {
+        try {
+            setLoadingJobs(true)
+            console.log('🔍 Fetching job openings...')
+            const response = await fetch('/api/job-openings?status=active&status=closing-soon&limit=50')
+            const data = await response.json()
+            console.log('📦 Job openings response:', data)
+            
+            if (data.success) {
+                console.log(`✅ Found ${data.data.length} job openings`)
+                // Convert to NewsItem format
+                const jobItems: NewsItem[] = data.data.map((job: any) => ({
+                    id: job._id,
+                    title: job.title,
+                    summary: job.excerpt,
+                    content: job.content,
+                    category: 'job-opening' as const,
+                    image: job.featuredImage,
+                    source: job.company,
+                    date: job.publishedAt || job.createdAt,
+                    readTime: '5 min read',
+                    tags: job.tags || [],
+                    url: job.applyUrl,
+                    author: {
+                        name: job.company,
+                        username: job.company.toLowerCase().replace(/\s+/g, '-'),
+                        profileImage: job.companyLogo
+                    },
+                    stats: {
+                        comments: 0,
+                        reactions: job.views || 0,
+                        positiveReactions: job.applications || 0
+                    }
+                }))
+                setJobOpenings(jobItems)
+                console.log('✅ Job openings set:', jobItems.length)
+            } else {
+                console.error('❌ API returned error:', data.error)
+            }
+        } catch (error) {
+            console.error('❌ Error fetching job openings:', error)
+        } finally {
+            setLoadingJobs(false)
+        }
+    }
+
     // Initial load
     useEffect(() => {
         fetchNews()
+        fetchJobOpenings()
     }, [])
 
     const handleItemClick = (item: NewsItem) => {

@@ -31,7 +31,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
   const [isLiked, setIsLiked] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
   const [likeCount, setLikeCount] = useState(Math.floor(Math.random() * 50) + 10)
-  const [commentCount] = useState(Math.floor(Math.random() * 20) + 3)
+  const [commentCount] = useState(0) // Don't show dummy counts
   const [showComments, setShowComments] = useState(false)
   const [showShare, setShowShare] = useState(false)
   const [comments, setComments] = useState<any[]>([])

@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moon, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings, Newspaper, Search, Users, BarChart3, LogIn } from 'lucide-react'
+import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moon, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings, Newspaper, Search, Users, BarChart3, LogIn, BookOpen } from 'lucide-react'
 import { useUser } from '../../contexts/UserContext'
 import { useRedirectFunctions } from '@propelauth/react'
 import OrganizationSwitchDropdown from './OrganizationSwitchDropdown'
@@ -38,6 +38,7 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
     'post-job': PlusSquare,
     'professional': BarChart3,
     'admin': Settings,
+    'courses': BookOpen,
   }[tab] || Briefcase
 
   // Class for non-active icons (text_secondary is key here)
@@ -71,12 +72,14 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
     { id: 'professional', label: 'Dashboard', icon: 'professional' },
     { id: 'feed', label: 'Job Feed', icon: 'feed' },
     { id: 'post-job', label: 'Post Job', icon: 'post-job' },
+    { id: 'courses', label: 'Courses', icon: 'courses' },
     { id: 'news-jobs', label: 'News & Jobs', icon: 'news-jobs' },
     { id: 'chats', label: 'Chats', icon: 'chats' },
     { id: 'company', label: 'Organization', icon: 'company' },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin Panel', icon: 'admin' }] : []),
   ] : [
     { id: 'feed', label: 'Job Feed', icon: 'feed' },
+    { id: 'courses', label: 'Courses', icon: 'courses' },
     { id: 'news-jobs', label: 'News & Jobs', icon: 'news-jobs' },
     { id: 'chats', label: 'Chats', icon: 'chats' },
     { id: 'profile', label: 'My Profile', icon: 'profile' },

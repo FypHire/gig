@@ -1,64 +1,44 @@
 import { NextRequest, NextResponse } from 'next/server'
-import connectDB from '../../../../lib/mongodb'
-import SocialPost from '../../../../models/SocialPost'
-import User from '../../../../models/User'
+import dbConnect from '@/lib/mongodb'
+import SocialPost from '@/models/SocialPost'
+import User from '@/models/User'
 
-export const dynamic = 'force-dynamic'
-
-// DELETE /api/posts/[id] - Delete a post
-export async function DELETE(
+// GET - Fetch single post with details
+export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectDB()
+    const params = await context.params
+    await dbConnect()
 
-    const postId = params.id
-    const { userId } = await request.json()
-
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'User ID is required' },
-        { status: 400 }
-      )
-    }
-
-    // Find the post
-    const post = await SocialPost.findById(postId)
+    const post = await SocialPost.findById(params.id)
+      .populate('postedBy', 'name email profilePicture')
+      .populate('postedByOrganization', 'name logo')
+      .lean()
 
     if (!post) {
       return NextResponse.json(
-        { error: 'Post not found' },
+        { success: false, error: 'Post not found' },
         { status: 404 }
       )
     }
 
-    // Check if the user is the post author
-    if (post.postedBy.toString() !== userId) {
-      return NextResponse.json(
-        { error: 'You can only delete your own posts' },
-        { status: 403 }
-      )
-    }
-
-    // Delete the post
-    await SocialPost.findByIdAndDelete(postId)
-
-    // Remove post from users' saved posts
-    await User.updateMany(
-      { savedPosts: postId },
-      { $pull: { savedPosts: postId } }
-    )
+    // Get comment count
+    const commentCount = post.comments?.length || 0
 
     return NextResponse.json({
       success: true,
-      message: 'Post deleted successfully'
+      data: {
+        ...post,
+        comments: commentCount
+      }
     })
 
-  } catch (error) {
-    console.error('Error deleting post:', error)
+  } catch (error: any) {
+    console.error('Error fetching post:', error)
     return NextResponse.json(
-      { error: 'Failed to delete post' },
+      { success: false, error: error.message || 'Failed to fetch post' },
       { status: 500 }
     )
   }

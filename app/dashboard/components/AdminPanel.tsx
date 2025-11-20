@@ -1,11 +1,13 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { CheckCircle, XCircle, Eye, Building, User, Mail, Globe, FileText, Clock, Shield, Loader2, Building2, Users } from 'lucide-react'
+import { CheckCircle, XCircle, Eye, Building, User, Mail, Globe, FileText, Clock, Shield, Loader2, Building2, Users, BookOpen } from 'lucide-react'
 import { ProfessionalDetails } from '../../types/user'
 import { professionalApi, ApiError } from '../../utils/api'
 import { useUser } from '../../contexts/UserContext'
 import CollegeManagement from './CollegeManagement'
+import CourseManagement from './CourseManagement'
+import JobOpeningEditor from './JobOpeningEditor'
 
 export default function AdminPanel() {
   const { user } = useUser()
@@ -13,7 +15,11 @@ export default function AdminPanel() {
   const [selectedVerification, setSelectedVerification] = useState<any>(null)
   const [isProcessing, setIsProcessing] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [activeSection, setActiveSection] = useState<'verifications' | 'colleges'>('verifications')
+  const [activeSection, setActiveSection] = useState<'verifications' | 'colleges' | 'courses' | 'job-openings'>('verifications')
+  const [showJobEditor, setShowJobEditor] = useState(false)
+  const [editingJob, setEditingJob] = useState<any>(null)
+  const [jobOpenings, setJobOpenings] = useState<any[]>([])
+  const [loadingJobs, setLoadingJobs] = useState(false)
   const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'rejected'>('pending')
   const [stats, setStats] = useState({
     pending: 0,
@@ -74,6 +80,46 @@ export default function AdminPanel() {
   useEffect(() => {
     loadVerifications(activeTab)
   }, [activeTab])
+
+  // Load job openings when section changes
+  useEffect(() => {
+    if (activeSection === 'job-openings') {
+      loadJobOpenings()
+    }
+  }, [activeSection])
+
+  const loadJobOpenings = async () => {
+    setLoadingJobs(true)
+    try {
+      const response = await fetch('/api/job-openings?limit=100')
+      const data = await response.json()
+      if (data.success) {
+        setJobOpenings(data.data)
+      }
+    } catch (error) {
+      console.error('Error loading job openings:', error)
+    } finally {
+      setLoadingJobs(false)
+    }
+  }
+
+  const handleDeleteJob = async (jobId: string) => {
+    if (!confirm('Are you sure you want to delete this job opening?')) return
+
+    try {
+      const response = await fetch(`/api/job-openings/${jobId}`, {
+        method: 'DELETE'
+      })
+      const data = await response.json()
+      if (data.success) {
+        alert('Job opening deleted successfully')
+        loadJobOpenings()
+      }
+    } catch (error) {
+      console.error('Error deleting job opening:', error)
+      alert('Failed to delete job opening')
+    }
+  }
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -205,7 +251,29 @@ export default function AdminPanel() {
             }`}
           >
             <Building2 size={18} />
-            College Management
+            Colleges
+          </button>
+          <button
+            onClick={() => setActiveSection('courses')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${
+              activeSection === 'courses'
+                ? 'bg-primary text-black'
+                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+            }`}
+          >
+            <BookOpen size={18} />
+            Courses
+          </button>
+          <button
+            onClick={() => setActiveSection('job-openings')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${
+              activeSection === 'job-openings'
+                ? 'bg-primary text-black'
+                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+            }`}
+          >
+            <FileText size={18} />
+            Job Openings
           </button>
         </div>
       </div>
@@ -213,6 +281,141 @@ export default function AdminPanel() {
       {/* Render based on active section */}
       {activeSection === 'colleges' ? (
         <CollegeManagement />
+      ) : activeSection === 'courses' ? (
+        <CourseManagement />
+      ) : activeSection === 'job-openings' ? (
+        <div>
+          {/* Job Openings Header */}
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">
+                Job Openings Management
+              </h2>
+              <p className="text-text_secondary-light dark:text-text_secondary-dark">
+                Create and manage job opening posts
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                setEditingJob(null)
+                setShowJobEditor(true)
+              }}
+              className="px-4 py-2 bg-primary hover:bg-primary/90 text-black rounded-lg font-semibold transition-colors flex items-center gap-2"
+            >
+              <FileText size={18} />
+              Create Job Opening
+            </button>
+          </div>
+
+          {/* Job Openings List */}
+          {loadingJobs ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="animate-spin text-primary" size={32} />
+            </div>
+          ) : jobOpenings.length === 0 ? (
+            <div className="text-center py-12 bg-surface-light dark:bg-surface-dark rounded-xl border border-border-light dark:border-border-dark">
+              <FileText className="mx-auto text-text_secondary-light dark:text-text_secondary-dark mb-4" size={48} />
+              <h3 className="text-lg font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                No job openings yet
+              </h3>
+              <p className="text-text_secondary-light dark:text-text_secondary-dark mb-4">
+                Create your first job opening post
+              </p>
+              <button
+                onClick={() => {
+                  setEditingJob(null)
+                  setShowJobEditor(true)
+                }}
+                className="px-6 py-2 bg-primary hover:bg-primary/90 text-black rounded-lg font-semibold transition-colors"
+              >
+                Create Job Opening
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4">
+              {jobOpenings.map((job) => (
+                <div
+                  key={job._id}
+                  className="bg-surface-light dark:bg-surface-dark rounded-xl border border-border-light dark:border-border-dark p-6"
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark">
+                          {job.title}
+                        </h3>
+                        <span className={`px-2 py-1 text-xs rounded-full ${
+                          job.status === 'active' ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' :
+                          job.status === 'closing-soon' ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300' :
+                          job.status === 'expired' ? 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300' :
+                          'bg-gray-100 dark:bg-gray-900/30 text-gray-800 dark:text-gray-300'
+                        }`}>
+                          {job.status}
+                          {job.daysUntilDeadline !== undefined && job.daysUntilDeadline >= 0 && (
+                            ` (${job.daysUntilDeadline} days left)`
+                          )}
+                        </span>
+                      </div>
+                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mb-2">
+                        {job.company} • {job.location} • {job.jobType}
+                      </p>
+                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mb-3">
+                        {job.excerpt}
+                      </p>
+                      <div className="flex items-center gap-4 text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                        <span>👁️ {job.views} views</span>
+                        <span>📝 {job.applications} applications</span>
+                        {job.deadline && (
+                          <span>📅 Deadline: {new Date(job.deadline).toLocaleDateString()}</span>
+                        )}
+                      </div>
+                      {job.tags && job.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mt-3">
+                          {job.tags.map((tag: string, idx: number) => (
+                            <span key={idx} className="px-2 py-1 bg-primary/20 text-primary rounded text-xs">
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex gap-2 ml-4">
+                      <button
+                        onClick={() => {
+                          setEditingJob(job)
+                          setShowJobEditor(true)
+                        }}
+                        className="px-3 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg transition-colors text-sm"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDeleteJob(job._id)}
+                        className="px-3 py-2 bg-red-100 dark:bg-red-900/30 hover:bg-red-200 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400 rounded-lg transition-colors text-sm"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Job Opening Editor Modal */}
+          <JobOpeningEditor
+            isOpen={showJobEditor}
+            onClose={() => {
+              setShowJobEditor(false)
+              setEditingJob(null)
+            }}
+            onSave={() => {
+              loadJobOpenings()
+            }}
+            editingJob={editingJob}
+            userId={user?._id || ''}
+          />
+        </div>
       ) : (
         <>
           {/* Stats */}

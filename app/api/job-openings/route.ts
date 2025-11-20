@@ -1,0 +1,131 @@
+import { NextRequest, NextResponse } from 'next/server'
+import connectDB from '@/lib/mongodb'
+import JobOpening from '@/models/JobOpening'
+
+// GET - Fetch all job openings (with filters)
+export async function GET(request: NextRequest) {
+  try {
+    await connectDB()
+    
+    const searchParams = request.nextUrl.searchParams
+    const statusParam = searchParams.getAll('status') // Get all status parameters
+    const company = searchParams.get('company')
+    const jobType = searchParams.get('jobType')
+    const limit = parseInt(searchParams.get('limit') || '20')
+    const page = parseInt(searchParams.get('page') || '1')
+    const skip = (page - 1) * limit
+
+    const query: any = {}
+    
+    if (statusParam && statusParam.length > 0) {
+      // If multiple statuses provided, use $in operator
+      query.status = statusParam.length === 1 ? statusParam[0] : { $in: statusParam }
+    } else {
+      // By default, only show active and closing-soon for public
+      query.status = { $in: ['active', 'closing-soon'] }
+    }
+    
+    if (company) {
+      query.company = new RegExp(company, 'i')
+    }
+    
+    if (jobType) {
+      query.jobType = jobType
+    }
+
+    const jobOpenings = await JobOpening.find(query)
+      .sort({ publishedAt: -1, createdAt: -1 })
+      .limit(limit)
+      .skip(skip)
+      .lean()
+
+    const total = await JobOpening.countDocuments(query)
+
+    return NextResponse.json({
+      success: true,
+      data: jobOpenings,
+      pagination: {
+        total,
+        page,
+        limit,
+        pages: Math.ceil(total / limit)
+      }
+    })
+
+  } catch (error: any) {
+    console.error('Error fetching job openings:', error)
+    return NextResponse.json(
+      { success: false, error: error.message || 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
+
+// POST - Create new job opening (Admin only)
+export async function POST(request: NextRequest) {
+  try {
+    await connectDB()
+    
+    const body = await request.json()
+    const {
+      title,
+      company,
+      companyLogo,
+      content,
+      excerpt,
+      featuredImage,
+      location,
+      jobType,
+      salary,
+      tags,
+      status,
+      deadline,
+      applyUrl,
+      contactEmail,
+      requirements,
+      benefits,
+      createdBy
+    } = body
+
+    if (!title || !company || !content || !excerpt || !location || !jobType || !createdBy) {
+      return NextResponse.json(
+        { success: false, error: 'Missing required fields' },
+        { status: 400 }
+      )
+    }
+
+    const jobOpening = await JobOpening.create({
+      title,
+      company,
+      companyLogo,
+      content,
+      excerpt,
+      featuredImage,
+      location,
+      jobType,
+      salary,
+      tags: tags || [],
+      status: status || 'draft',
+      deadline: deadline ? new Date(deadline) : undefined,
+      applyUrl,
+      contactEmail,
+      requirements: requirements || [],
+      benefits: benefits || [],
+      createdBy,
+      publishedAt: status === 'active' ? new Date() : undefined
+    })
+
+    return NextResponse.json({
+      success: true,
+      message: 'Job opening created successfully',
+      data: jobOpening
+    })
+
+  } catch (error: any) {
+    console.error('Error creating job opening:', error)
+    return NextResponse.json(
+      { success: false, error: error.message || 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}

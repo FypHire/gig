@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { Heart, MessageCircle, Share2, Bookmark, Edit3, Trash2 } from 'lucide-react'
 import { timeAgo } from '../../utils/dateUtils'
 import { useUser } from '../../contexts/UserContext'
@@ -36,11 +37,13 @@ interface SocialPostProps {
   onViewUser?: (userId: string) => void
   onOpenProfilePopup?: (userId: string) => void
   onDelete?: (postId: string) => void
+  onPostClick?: (postId: string) => void
 }
 
-export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup, onDelete }: SocialPostProps) {
+export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup, onDelete, onPostClick }: SocialPostProps) {
   const { user } = useUser()
   const [isLiked, setIsLiked] = useState(false)
+  const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [isSaved, setIsSaved] = useState(false)
   const [likeCount, setLikeCount] = useState(post.likes)
   const [commentCount, setCommentCount] = useState(post.comments)
@@ -317,11 +320,39 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   // Check if current user is the post author
   const isPostAuthor = user && (post.authorId === user._id || post.username === user.email?.split('@')[0])
 
+  const handlePostClick = (e: React.MouseEvent) => {
+    // Don't navigate if clicking on interactive elements
+    const target = e.target as HTMLElement
+    
+    // Check if clicking directly on an image or video (not their container)
+    if (target.tagName === 'IMG' || target.tagName === 'VIDEO') {
+      return
+    }
+    
+    // Check if clicking on buttons, links, or inputs
+    if (
+      target.closest('button') ||
+      target.closest('a') ||
+      target.closest('input') ||
+      target.closest('textarea')
+    ) {
+      return
+    }
+    
+    // Allow navigation for everything else (text, empty areas, etc.)
+    if (onPostClick) {
+      onPostClick(post.id)
+    }
+  }
+
   return (
     <>
-      <div className="bg-surface-light dark:bg-surface-dark border-b border-border-light/50 dark:border-border-dark/50 p-3 md:p-4 hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-all duration-200">
+      <div 
+        onClick={handlePostClick}
+        className="bg-surface-light dark:bg-surface-dark border-b border-border-light/50 dark:border-border-dark/50 p-3 md:p-4 hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-all duration-200 cursor-pointer"
+      >
         {/* Main Post Content */}
-        <div className="flex gap-3 cursor-pointer">
+        <div className="flex gap-3">
           {/* Avatar */}
           <button
             onClick={() => {
@@ -485,7 +516,11 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                     <img 
                       src={media} 
                       alt="Post" 
-                      className="w-full max-h-[400px] object-cover rounded-lg"
+                      className="w-full max-h-[400px] object-cover rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setSelectedImage(media)
+                      }}
                     />
                   )
                 } else if (mediaCount === 2) {
@@ -507,7 +542,11 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                             key={idx}
                             src={media} 
                             alt={`Post ${idx + 1}`} 
-                            className="w-full h-[200px] object-cover"
+                            className="w-full h-[200px] object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setSelectedImage(media)
+                            }}
                           />
                         )
                       })}
@@ -532,7 +571,11 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                             key={idx}
                             src={media} 
                             alt={`Post ${idx + 1}`} 
-                            className={`w-full object-cover ${idx === 0 ? 'row-span-2 h-[400px]' : 'h-[198px]'}`}
+                            className={`w-full object-cover cursor-pointer hover:opacity-90 transition-opacity ${idx === 0 ? 'row-span-2 h-[400px]' : 'h-[198px]'}`}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setSelectedImage(media)
+                            }}
                           />
                         )
                       })}
@@ -557,7 +600,11 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                             key={idx}
                             src={media} 
                             alt={`Post ${idx + 1}`} 
-                            className="w-full h-[180px] object-cover"
+                            className="w-full h-[180px] object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setSelectedImage(media)
+                            }}
                           />
                         )
                       })}
@@ -860,6 +907,27 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
         onConfirm={handleDeletePost}
         isDeleting={deleting}
       />
+
+      {/* Image Modal */}
+      {selectedImage && (
+        <div 
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          onClick={() => setSelectedImage(null)}
+        >
+          <button
+            onClick={() => setSelectedImage(null)}
+            className="absolute top-4 right-4 text-white hover:text-gray-300 text-2xl font-bold"
+          >
+            ×
+          </button>
+          <img
+            src={selectedImage}
+            alt="Full size"
+            className="max-w-full max-h-full object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </>
   )
 }

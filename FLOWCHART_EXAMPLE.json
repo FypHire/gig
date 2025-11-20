@@ -1,0 +1,487 @@
+{
+  "description": "A comprehensive roadmap to become a proficient Frontend Developer, covering fundamentals, frameworks, tools, and best practices.",
+  "nodes": [
+    {
+      "id": "node-1",
+      "title": "Internet Basics",
+      "description": "Understanding how the internet works, including HTTP/HTTPS protocols, DNS, browsers, and web servers. Essential foundation for web development.",
+      "type": "core",
+      "category": "Fundamentals",
+      "position": { "x": 500, "y": 100 },
+      "resources": {
+        "articles": [
+          {
+            "title": "How Does the Internet Work?",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn/Common_questions/How_does_the_Internet_work",
+            "description": "MDN's comprehensive guide to internet fundamentals"
+          },
+          {
+            "title": "What is HTTP?",
+            "url": "https://www.cloudflare.com/learning/ddos/glossary/hypertext-transfer-protocol-http/",
+            "description": "Understanding the HTTP protocol"
+          }
+        ],
+        "documentation": [
+          {
+            "title": "HTTP Protocol Documentation",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+            "description": "Official HTTP documentation from MDN"
+          }
+        ],
+        "tutorials": [
+          {
+            "title": "Internet Fundamentals Tutorial",
+            "url": "https://www.khanacademy.org/computing/computers-and-internet",
+            "description": "Interactive tutorial on how the internet works"
+          }
+        ],
+        "videos": [
+          {
+            "title": "How the Internet Works in 5 Minutes",
+            "url": "https://www.youtube.com/watch?v=7_LPdttKXPc",
+            "description": "Quick overview of internet fundamentals",
+            "platform": "YouTube"
+          }
+        ]
+      },
+      "practiceProjects": [
+        {
+          "title": "Network Request Inspector",
+          "description": "Build a simple tool to inspect HTTP requests and responses using browser DevTools",
+          "difficulty": "Beginner"
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What happens when you type a URL in the browser?",
+          "answer": "The browser performs DNS lookup to find the IP address, establishes a TCP connection, sends an HTTP request, receives the response, and renders the page."
+        },
+        {
+          "question": "What is the difference between HTTP and HTTPS?",
+          "answer": "HTTPS is HTTP with encryption using SSL/TLS. It provides secure communication by encrypting data between client and server."
+        }
+      ],
+      "courses": [],
+      "completed": false,
+      "estimatedHours": 8,
+      "prerequisites": [],
+      "relatedNodes": ["node-2"]
+    },
+    {
+      "id": "node-2",
+      "title": "HTML",
+      "description": "HyperText Markup Language - the standard markup language for creating web pages. Learn semantic HTML, forms, accessibility, and best practices.",
+      "type": "core",
+      "category": "Fundamentals",
+      "position": { "x": 300, "y": 250 },
+      "resources": {
+        "articles": [
+          {
+            "title": "HTML Basics",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/HTML_basics",
+            "description": "Introduction to HTML from MDN"
+          }
+        ],
+        "documentation": [
+          {
+            "title": "HTML Reference",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+            "description": "Complete HTML documentation"
+          }
+        ],
+        "tutorials": [
+          {
+            "title": "HTML Tutorial",
+            "url": "https://www.w3schools.com/html/",
+            "description": "Interactive HTML tutorial with examples"
+          }
+        ],
+        "videos": []
+      },
+      "practiceProjects": [
+        {
+          "title": "Personal Portfolio Page",
+          "description": "Create a simple portfolio page using semantic HTML",
+          "difficulty": "Beginner"
+        },
+        {
+          "title": "Blog Layout",
+          "description": "Build a blog layout with articles, navigation, and footer",
+          "difficulty": "Beginner"
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What is semantic HTML?",
+          "answer": "Semantic HTML uses tags that clearly describe their meaning and content, like <article>, <nav>, <header>, making code more readable and accessible."
+        }
+      ],
+      "courses": [],
+      "completed": false,
+      "estimatedHours": 15,
+      "prerequisites": ["node-1"],
+      "relatedNodes": ["node-3"]
+    },
+    {
+      "id": "node-3",
+      "title": "CSS",
+      "description": "Cascading Style Sheets for styling web pages. Learn selectors, box model, flexbox, grid, animations, and responsive design.",
+      "type": "core",
+      "category": "Fundamentals",
+      "position": { "x": 500, "y": 250 },
+      "resources": {
+        "articles": [
+          {
+            "title": "CSS Basics",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/CSS_basics",
+            "description": "Introduction to CSS styling"
+          }
+        ],
+        "documentation": [
+          {
+            "title": "CSS Reference",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/CSS",
+            "description": "Complete CSS documentation"
+          }
+        ],
+        "tutorials": [
+          {
+            "title": "Flexbox Froggy",
+            "url": "https://flexboxfroggy.com/",
+            "description": "Learn CSS Flexbox through a game"
+          },
+          {
+            "title": "Grid Garden",
+            "url": "https://cssgridgarden.com/",
+            "description": "Learn CSS Grid through a game"
+          }
+        ],
+        "videos": []
+      },
+      "practiceProjects": [
+        {
+          "title": "Responsive Landing Page",
+          "description": "Create a fully responsive landing page using Flexbox and Grid",
+          "difficulty": "Intermediate"
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What is the CSS box model?",
+          "answer": "The box model consists of content, padding, border, and margin. It defines how elements are sized and spaced on the page."
+        }
+      ],
+      "courses": [],
+      "completed": false,
+      "estimatedHours": 20,
+      "prerequisites": ["node-2"],
+      "relatedNodes": ["node-4", "node-5"]
+    },
+    {
+      "id": "node-4",
+      "title": "JavaScript",
+      "description": "Programming language for web interactivity. Learn syntax, DOM manipulation, events, async programming, and ES6+ features.",
+      "type": "core",
+      "category": "Fundamentals",
+      "position": { "x": 700, "y": 250 },
+      "resources": {
+        "articles": [
+          {
+            "title": "JavaScript Basics",
+            "url": "https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/JavaScript_basics",
+            "description": "Introduction to JavaScript"
+          }
+        ],
+        "documentation": [
+          {
+            "title": "JavaScript Reference",
+            "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+            "description": "Complete JavaScript documentation"
+          }
+        ],
+        "tutorials": [
+          {
+            "title": "JavaScript30",
+            "url": "https://javascript30.com/",
+            "description": "30 day vanilla JS coding challenge"
+          }
+        ],
+        "videos": []
+      },
+      "practiceProjects": [
+        {
+          "title": "Todo App",
+          "description": "Build a todo list with add, delete, and filter functionality",
+          "difficulty": "Beginner"
+        },
+        {
+          "title": "Weather App",
+          "description": "Create a weather app using a public API",
+          "difficulty": "Intermediate"
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What is the difference between let, const, and var?",
+          "answer": "var is function-scoped and hoisted, let is block-scoped and not hoisted, const is block-scoped and cannot be reassigned."
+        }
+      ],
+      "courses": [],
+      "completed": false,
+      "estimatedHours": 40,
+      "prerequisites": ["node-2", "node-3"],
+      "relatedNodes": ["node-6", "node-7"]
+    },
+    {
+      "id": "node-5",
+      "title": "Git & GitHub",
+      "description": "Version control system for tracking code changes and collaborating with others. Essential tool for all developers.",
+      "type": "tool",
+      "category": "Tools",
+      "position": { "x": 200, "y": 400 },
+      "resources": {
+        "articles": [
+          {
+            "title": "Git Handbook",
+            "url": "https://guides.github.com/introduction/git-handbook/",
+            "description": "GitHub's official Git guide"
+          }
+        ],
+        "documentation": [
+          {
+            "title": "Git Documentation",
+            "url": "https://git-scm.com/doc",
+            "description": "Official Git documentation"
+          }
+        ],
+        "tutorials": [
+          {
+            "title": "Learn Git Branching",
+            "url": "https://learngitbranching.js.org/",
+            "description": "Interactive Git tutorial"
+          }
+        ],
+        "videos": []
+      },
+      "practiceProjects": [
+        {
+          "title": "Contribute to Open Source",
+          "description": "Make your first pull request to an open source project",
+          "difficulty": "Beginner"
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What is the difference between git merge and git rebase?",
+          "answer": "Merge creates a new commit combining branches, while rebase moves commits to a new base, creating a linear history."
+        }
+      ],
+      "courses": [],
+      "completed": false,
+      "estimatedHours": 10,
+      "prerequisites": [],
+      "relatedNodes": ["node-4"]
+    },
+    {
+      "id": "node-6",
+      "title": "React",
+      "description": "Popular JavaScript library for building user interfaces. Learn components, hooks, state management, and React ecosystem.",
+      "type": "core",
+      "category": "Frameworks",
+      "position": { "x": 500, "y": 450 },
+      "resources": {
+        "articles": [
+          {
+            "title": "React Tutorial",
+            "url": "https://react.dev/learn",
+            "description": "Official React tutorial"
+          }
+        ],
+        "documentation": [
+          {
+            "title": "React Documentation",
+            "url": "https://react.dev/",
+            "description": "Official React docs"
+          }
+        ],
+        "tutorials": [
+          {
+            "title": "React for Beginners",
+            "url": "https://www.freecodecamp.org/news/react-beginner-handbook/",
+            "description": "Comprehensive React guide"
+          }
+        ],
+        "videos": []
+      },
+      "practiceProjects": [
+        {
+          "title": "E-commerce Product Page",
+          "description": "Build a product page with cart functionality",
+          "difficulty": "Intermediate"
+        },
+        {
+          "title": "Social Media Dashboard",
+          "description": "Create a dashboard with multiple components and state",
+          "difficulty": "Advanced"
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What are React hooks?",
+          "answer": "Hooks are functions that let you use state and lifecycle features in functional components. Common hooks include useState, useEffect, useContext."
+        }
+      ],
+      "courses": [],
+      "completed": false,
+      "estimatedHours": 50,
+      "prerequisites": ["node-4"],
+      "relatedNodes": ["node-7", "node-8"]
+    },
+    {
+      "id": "node-7",
+      "title": "TypeScript",
+      "description": "Typed superset of JavaScript that adds static typing. Improves code quality and developer experience.",
+      "type": "optional",
+      "category": "Languages",
+      "position": { "x": 800, "y": 400 },
+      "resources": {
+        "articles": [
+          {
+            "title": "TypeScript Handbook",
+            "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+            "description": "Official TypeScript guide"
+          }
+        ],
+        "documentation": [
+          {
+            "title": "TypeScript Documentation",
+            "url": "https://www.typescriptlang.org/docs/",
+            "description": "Complete TypeScript docs"
+          }
+        ],
+        "tutorials": [],
+        "videos": []
+      },
+      "practiceProjects": [
+        {
+          "title": "Convert JS Project to TS",
+          "description": "Take an existing JavaScript project and add TypeScript",
+          "difficulty": "Intermediate"
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What are the benefits of using TypeScript?",
+          "answer": "TypeScript provides static typing, better IDE support, early error detection, improved code documentation, and easier refactoring."
+        }
+      ],
+      "courses": [],
+      "completed": false,
+      "estimatedHours": 25,
+      "prerequisites": ["node-4"],
+      "relatedNodes": ["node-6"]
+    },
+    {
+      "id": "node-8",
+      "title": "Next.js",
+      "description": "React framework for production with server-side rendering, static generation, and API routes.",
+      "type": "optional",
+      "category": "Frameworks",
+      "position": { "x": 500, "y": 600 },
+      "resources": {
+        "articles": [
+          {
+            "title": "Next.js Tutorial",
+            "url": "https://nextjs.org/learn",
+            "description": "Official Next.js tutorial"
+          }
+        ],
+        "documentation": [
+          {
+            "title": "Next.js Documentation",
+            "url": "https://nextjs.org/docs",
+            "description": "Complete Next.js docs"
+          }
+        ],
+        "tutorials": [],
+        "videos": []
+      },
+      "practiceProjects": [
+        {
+          "title": "Blog with Next.js",
+          "description": "Build a blog with SSG and dynamic routes",
+          "difficulty": "Advanced"
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What is the difference between SSR and SSG in Next.js?",
+          "answer": "SSR (Server-Side Rendering) generates pages on each request, while SSG (Static Site Generation) generates pages at build time."
+        }
+      ],
+      "courses": [],
+      "completed": false,
+      "estimatedHours": 30,
+      "prerequisites": ["node-6"],
+      "relatedNodes": []
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-1",
+      "source": "node-1",
+      "target": "node-2",
+      "type": "required",
+      "label": "Foundation"
+    },
+    {
+      "id": "edge-2",
+      "source": "node-2",
+      "target": "node-3",
+      "type": "required",
+      "label": "Styling"
+    },
+    {
+      "id": "edge-3",
+      "source": "node-2",
+      "target": "node-4",
+      "type": "required",
+      "label": "Interactivity"
+    },
+    {
+      "id": "edge-4",
+      "source": "node-3",
+      "target": "node-4",
+      "type": "required",
+      "label": "Combined"
+    },
+    {
+      "id": "edge-5",
+      "source": "node-4",
+      "target": "node-6",
+      "type": "required",
+      "label": "Framework"
+    },
+    {
+      "id": "edge-6",
+      "source": "node-4",
+      "target": "node-7",
+      "type": "optional",
+      "label": "Type Safety"
+    },
+    {
+      "id": "edge-7",
+      "source": "node-6",
+      "target": "node-8",
+      "type": "optional",
+      "label": "Production"
+    },
+    {
+      "id": "edge-8",
+      "source": "node-1",
+      "target": "node-5",
+      "type": "related",
+      "label": "Version Control"
+    }
+  ]
+}

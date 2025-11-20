@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../../../lib/mongodb'
 import User from '../../../../../models/User'
+import Notification from '../../../../../models/Notification'
 
 export const dynamic = 'force-dynamic'
 
@@ -64,6 +65,29 @@ export async function POST(
     }
 
     await Promise.all([follower.save(), targetUser.save()])
+
+    // Create notification when someone follows (only on follow, not unfollow)
+    try {
+      if (!isFollowing) {
+        const followerName = follower.name || 'Someone'
+        
+        await Notification.create({
+          userId: targetUserId,
+          type: 'follow',
+          title: 'New Follower',
+          message: `${followerName} started following you`,
+          actionUrl: `/dashboard?tab=profile&userId=${userId}`,
+          metadata: {
+            fromUserId: userId,
+            fromUserName: followerName
+          },
+          read: false
+        })
+      }
+    } catch (notificationError) {
+      // Log error but don't fail the follow action
+      console.error('Error creating follow notification:', notificationError)
+    }
 
     return NextResponse.json({
       success: true,

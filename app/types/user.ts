@@ -122,6 +122,18 @@ export interface JobPost {
   hashtags?: string[]
   matchPercentage?: number
   commentsEnabled?: boolean
+  interviewRounds?: number
+  roundDetails?: Array<{
+    roundNumber: number
+    roundName: string
+    description?: string
+  }>
+  customQuestions?: Array<{
+    questionId: string
+    question: string
+    required: boolean
+    type?: 'text' | 'textarea' | 'number'
+  }>
 }
 
 export interface SocialPost {

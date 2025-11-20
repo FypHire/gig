@@ -47,6 +47,7 @@ export interface IUser extends Document {
   aiExperience?: string
   aiEducation?: string[]
   lastResumeAnalysis?: Date
+  fcmToken?: string // Firebase Cloud Messaging token for push notifications
 }
 
 const UserSchema = new Schema<IUser>({
@@ -158,6 +159,10 @@ const UserSchema = new Schema<IUser>({
   }],
   lastResumeAnalysis: {
     type: Date
+  },
+  fcmToken: {
+    type: String,
+    default: null
   }
 }, {
   timestamps: true

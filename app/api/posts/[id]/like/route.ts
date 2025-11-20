@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../../../lib/mongodb'
 import SocialPost from '../../../../../models/SocialPost'
 import User from '../../../../../models/User'
+import Notification from '../../../../../models/Notification'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,6 +55,31 @@ export async function POST(
     }
 
     await post.save()
+
+    // Create notification for post author when someone likes (only on like, not unlike)
+    try {
+      if (!isLiked && post.postedBy && post.postedBy.toString() !== userId) {
+        const liker = await User.findById(userId).select('name')
+        const likerName = liker?.name || 'Someone'
+        
+        await Notification.create({
+          userId: post.postedBy.toString(),
+          type: 'like',
+          title: 'New Like',
+          message: `${likerName} liked your post`,
+          actionUrl: `/dashboard/post/${postId}`,
+          metadata: {
+            postId: postId,
+            fromUserId: userId,
+            fromUserName: likerName
+          },
+          read: false
+        })
+      }
+    } catch (notificationError) {
+      // Log error but don't fail the like action
+      console.error('Error creating like notification:', notificationError)
+    }
 
     // Populate likes with user details for response
     const populatedPost = await SocialPost.findById(postId)

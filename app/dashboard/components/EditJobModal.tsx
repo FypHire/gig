@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { X, Save, Loader2, Briefcase, FileText, Users, Hash, Edit } from 'lucide-react'
+import { X, Save, Loader2, Briefcase, FileText, Users, Hash, Edit, Calendar, MessageSquare, Plus } from 'lucide-react'
 import { JobPost } from '../../types/user'
 
 interface EditJobModalProps {
@@ -22,7 +22,10 @@ export default function EditJobModal({ job, isOpen, onClose, onSave }: EditJobMo
     skillsRequired: [] as string[],
     salary: '',
     hashtags: [] as string[],
-    isActive: true
+    isActive: true,
+    interviewRounds: 0,
+    roundDetails: [] as Array<{ roundNumber: number; roundName: string; description?: string }>,
+    customQuestions: [] as Array<{ questionId: string; question: string; required: boolean; type: 'text' | 'textarea' | 'number' }>
   })
 
   const [newSkill, setNewSkill] = useState('')
@@ -42,7 +45,10 @@ export default function EditJobModal({ job, isOpen, onClose, onSave }: EditJobMo
         skillsRequired: job.skillsRequired || [],
         salary: job.salary || '',
         hashtags: job.tags || [],
-        isActive: job.isActive
+        isActive: job.isActive,
+        interviewRounds: (job as any).interviewRounds || 0,
+        roundDetails: (job as any).roundDetails || [],
+        customQuestions: (job as any).customQuestions || []
       })
     }
   }, [job])
@@ -85,6 +91,64 @@ export default function EditJobModal({ job, isOpen, onClose, onSave }: EditJobMo
     })
   }
 
+  const handleInterviewRoundsChange = (rounds: number) => {
+    const numRounds = Math.max(0, Math.min(10, rounds))
+    const newRoundDetails = []
+    
+    for (let i = 1; i <= numRounds; i++) {
+      const existingRound = formData.roundDetails.find(r => r.roundNumber === i)
+      newRoundDetails.push({
+        roundNumber: i,
+        roundName: existingRound?.roundName || `Round ${i}`,
+        description: existingRound?.description || ''
+      })
+    }
+    
+    setFormData({
+      ...formData,
+      interviewRounds: numRounds,
+      roundDetails: newRoundDetails
+    })
+  }
+
+  const updateRoundDetail = (roundNumber: number, field: 'roundName' | 'description', value: string) => {
+    setFormData({
+      ...formData,
+      roundDetails: formData.roundDetails.map(round =>
+        round.roundNumber === roundNumber ? { ...round, [field]: value } : round
+      )
+    })
+  }
+
+  const addCustomQuestion = () => {
+    const newQuestion = {
+      questionId: `q_${Date.now()}`,
+      question: '',
+      required: false,
+      type: 'text' as 'text' | 'textarea' | 'number'
+    }
+    setFormData({
+      ...formData,
+      customQuestions: [...formData.customQuestions, newQuestion]
+    })
+  }
+
+  const updateCustomQuestion = (questionId: string, field: string, value: any) => {
+    setFormData({
+      ...formData,
+      customQuestions: formData.customQuestions.map(q =>
+        q.questionId === questionId ? { ...q, [field]: value } : q
+      )
+    })
+  }
+
+  const removeCustomQuestion = (questionId: string) => {
+    setFormData({
+      ...formData,
+      customQuestions: formData.customQuestions.filter(q => q.questionId !== questionId)
+    })
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!job) return
@@ -107,7 +171,10 @@ export default function EditJobModal({ job, isOpen, onClose, onSave }: EditJobMo
           salary: formData.salary || undefined,
           location: formData.location || undefined,
           skillsRequired: formData.skillsRequired,
-          isActive: formData.isActive
+          isActive: formData.isActive,
+          interviewRounds: formData.interviewRounds,
+          roundDetails: formData.roundDetails,
+          customQuestions: formData.customQuestions
         })
       })
       
@@ -394,6 +461,145 @@ export default function EditJobModal({ job, isOpen, onClose, onSave }: EditJobMo
               </div>
             </div>
           </div>
+          </div>
+
+          {/* Interview Rounds Section */}
+          <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl p-6 border border-border-light/20 dark:border-border-dark/20">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Calendar size={20} className="text-primary" />
+              </div>
+              <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark">Interview Process</h3>
+            </div>
+
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                  Number of Interview Rounds
+                </label>
+                <div className="flex items-center gap-4">
+                  <input
+                    type="number"
+                    min="0"
+                    max="10"
+                    value={formData.interviewRounds}
+                    onChange={(e) => handleInterviewRoundsChange(parseInt(e.target.value) || 0)}
+                    className="w-24 px-4 py-3 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark"
+                  />
+                  <span className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                    {formData.interviewRounds === 0 ? 'No interview rounds' : `${formData.interviewRounds} round${formData.interviewRounds > 1 ? 's' : ''}`}
+                  </span>
+                </div>
+              </div>
+
+              {formData.interviewRounds > 0 && (
+                <div className="space-y-4">
+                  <h4 className="text-sm font-semibold text-text_primary-light dark:text-text_primary-dark">Round Details</h4>
+                  {formData.roundDetails.map((round) => (
+                    <div key={round.roundNumber} className="p-4 bg-background-light dark:bg-background-dark rounded-xl border border-border-light/50 dark:border-border-dark/50">
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center text-primary font-bold text-sm">
+                          {round.roundNumber}
+                        </div>
+                        <input
+                          type="text"
+                          value={round.roundName}
+                          onChange={(e) => updateRoundDetail(round.roundNumber, 'roundName', e.target.value)}
+                          className="flex-1 px-4 py-2 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark"
+                          placeholder={`Round ${round.roundNumber} name (e.g., Technical Interview, HR Round)`}
+                        />
+                      </div>
+                      <textarea
+                        value={round.description || ''}
+                        onChange={(e) => updateRoundDetail(round.roundNumber, 'description', e.target.value)}
+                        className="w-full px-4 py-2 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark resize-none"
+                        rows={2}
+                        placeholder="Optional: Add description for this round"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Custom Questions Section */}
+          <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl p-6 border border-border-light/20 dark:border-border-dark/20">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-accent/10 rounded-lg">
+                  <MessageSquare size={20} className="text-accent" />
+                </div>
+                <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark">Custom Application Questions</h3>
+              </div>
+              <button
+                type="button"
+                onClick={addCustomQuestion}
+                className="px-4 py-2 bg-accent text-black rounded-lg hover:bg-accent/90 transition-colors text-sm font-medium flex items-center gap-2"
+              >
+                <Plus size={16} />
+                Add Question
+              </button>
+            </div>
+
+            <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mb-6">
+              Add custom questions that applicants must answer when applying for this job.
+            </p>
+
+            {formData.customQuestions.length === 0 ? (
+              <div className="text-center py-8 text-text_secondary-light dark:text-text_secondary-dark">
+                <MessageSquare size={48} className="mx-auto mb-3 opacity-50" />
+                <p>No custom questions added yet. Click "Add Question" to get started.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {formData.customQuestions.map((question, index) => (
+                  <div key={question.questionId} className="p-4 bg-background-light dark:bg-background-dark rounded-xl border border-border-light/50 dark:border-border-dark/50">
+                    <div className="flex items-start justify-between gap-4 mb-3">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-sm font-medium text-text_secondary-light dark:text-text_secondary-dark">
+                            Question {index + 1}
+                          </span>
+                          <label className="flex items-center gap-2 text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                            <input
+                              type="checkbox"
+                              checked={question.required}
+                              onChange={(e) => updateCustomQuestion(question.questionId, 'required', e.target.checked)}
+                              className="w-4 h-4 rounded border-border-light dark:border-border-dark focus:ring-2 focus:ring-primary"
+                            />
+                            Required
+                          </label>
+                        </div>
+                        <input
+                          type="text"
+                          value={question.question}
+                          onChange={(e) => updateCustomQuestion(question.questionId, 'question', e.target.value)}
+                          className="w-full px-4 py-2 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark mb-2"
+                          placeholder="Enter your question here..."
+                        />
+                        <select
+                          value={question.type}
+                          onChange={(e) => updateCustomQuestion(question.questionId, 'type', e.target.value)}
+                          className="w-full px-4 py-2 text-sm bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-text_primary-light dark:text-text_primary-dark"
+                        >
+                          <option value="text">Short Text</option>
+                          <option value="textarea">Long Text</option>
+                          <option value="number">Number</option>
+                        </select>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeCustomQuestion(question.questionId)}
+                        className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Actions */}

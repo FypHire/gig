@@ -3,6 +3,7 @@ import connectDB from '../../../lib/mongodb'
 import SocialPost from '../../../models/SocialPost'
 import User from '../../../models/User'
 import Organization from '../../../models/Organization'
+import Notification from '../../../models/Notification'
 
 export const dynamic = 'force-dynamic'
 
@@ -170,6 +171,69 @@ export async function POST(request: NextRequest) {
           profilePicture: org.profilePicture
         }
       }
+    }
+    
+    // Notify followers when someone posts
+    try {
+      const postAuthor = await User.findById(postedBy)
+      if (postAuthor && postAuthor.followers && postAuthor.followers.length > 0) {
+        const authorName = postAuthor.name || 'Someone'
+        const notifications = postAuthor.followers.map((followerId: string) => ({
+          userId: followerId.toString(),
+          type: 'new_post' as const,
+          title: 'New Post',
+          message: `${authorName} created a new post`,
+          actionUrl: `/dashboard/post/${post._id.toString()}`,
+          metadata: {
+            postId: post._id.toString(),
+            fromUserId: postedBy,
+            fromUserName: authorName
+          },
+          read: false
+        }))
+        
+        // Create notifications in bulk
+        if (notifications.length > 0) {
+          await Notification.insertMany(notifications)
+        }
+      }
+      
+      // Extract and notify mentioned users
+      const mentionRegex = /@(\w+)/g
+      const mentions = content.match(mentionRegex)
+      if (mentions && mentions.length > 0) {
+        const mentionedUsernames = mentions.map((m: string) => m.substring(1)) // Remove @
+        const mentionedUsers = await User.find({
+          $or: [
+            { name: { $in: mentionedUsernames } },
+            { email: { $in: mentionedUsernames.map((u: string) => `${u}@`) } } // Partial match for email
+          ]
+        }).select('_id name')
+        
+        const authorName = postAuthor?.name || 'Someone'
+        const mentionNotifications = mentionedUsers
+          .filter(u => u._id.toString() !== postedBy) // Don't notify self
+          .map(mentionedUser => ({
+            userId: mentionedUser._id.toString(),
+            type: 'mention' as const,
+            title: 'You were mentioned',
+            message: `${authorName} mentioned you in a post`,
+            actionUrl: `/dashboard/post/${post._id.toString()}`,
+            metadata: {
+              postId: post._id.toString(),
+              fromUserId: postedBy,
+              fromUserName: authorName
+            },
+            read: false
+          }))
+        
+        if (mentionNotifications.length > 0) {
+          await Notification.insertMany(mentionNotifications)
+        }
+      }
+    } catch (notificationError) {
+      // Log error but don't fail post creation
+      console.error('Error creating post notifications:', notificationError)
     }
     
     return NextResponse.json({

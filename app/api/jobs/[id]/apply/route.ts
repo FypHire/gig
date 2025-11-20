@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../../../lib/mongodb'
 import JobPost from '../../../../../models/JobPost'
 import User from '../../../../../models/User'
+import Notification from '../../../../../models/Notification'
 import { ObjectId } from 'mongodb'
 
 export async function POST(
@@ -112,6 +113,29 @@ export async function POST(
         { error: 'Database update failed', details: errorMessage },
         { status: 500 }
       )
+    }
+    
+    // Create notification for the job poster
+    try {
+      // Only create notification if the job poster is different from the applicant
+      if (job.postedBy && job.postedBy.toString() !== userId) {
+        await Notification.create({
+          userId: job.postedBy.toString(),
+          type: 'job_application',
+          title: 'New Job Application',
+          message: `${userDetails.name} applied for ${job.title}`,
+          actionUrl: `/dashboard?tab=jobs&jobId=${params.id}`,
+          metadata: {
+            jobId: params.id,
+            fromUserId: userId,
+            fromUserName: userDetails.name
+          },
+          read: false
+        })
+      }
+    } catch (notificationError) {
+      // Log error but don't fail the application submission
+      console.error('Error creating notification:', notificationError)
     }
     
     return NextResponse.json({

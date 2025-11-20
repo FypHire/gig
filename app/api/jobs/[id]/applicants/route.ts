@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../../../lib/mongodb'
 import JobPost from '../../../../../models/JobPost'
 import User from '../../../../../models/User'
+import Notification from '../../../../../models/Notification'
 import errorLogger from '../../../../utils/errorLogger'
 
 // GET /api/jobs/[id]/applicants - Get all applicants for a specific job
@@ -106,6 +107,7 @@ export async function PUT(
     }
     
     const applicant = job.applicants[applicantIndex]
+    const oldStatus = applicant.status // Save old status before updating
     
     // Update status if provided
     if (status) {
@@ -167,6 +169,32 @@ export async function PUT(
     }
     
     await job.save()
+    
+    // Create notification for the applicant when status changes
+    try {
+      const finalStatus = status || applicant.status
+      if (finalStatus && applicant.userId && applicant.userId.toString() !== job.postedBy?.toString()) {
+        // Only notify if status actually changed
+        if (finalStatus !== oldStatus) {
+          await Notification.create({
+            userId: applicant.userId.toString(),
+            type: 'application_update',
+            title: 'Application Update',
+            message: `Your application for ${(job as any).title} has been ${finalStatus}`,
+            actionUrl: `/dashboard?tab=jobs&jobId=${jobId}`,
+            metadata: {
+              jobId: jobId,
+              applicationId: applicantId,
+              fromUserId: job.postedBy?.toString()
+            },
+            read: false
+          })
+        }
+      }
+    } catch (notificationError) {
+      // Log error but don't fail the update
+      console.error('Error creating application update notification:', notificationError)
+    }
     
     errorLogger.logInfo('Applicant updated', {
       jobId,

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../../../lib/mongodb'
 import SocialPost from '../../../../../models/SocialPost'
 import User from '../../../../../models/User'
+import Notification from '../../../../../models/Notification'
 
 export const dynamic = 'force-dynamic'
 
@@ -135,6 +136,65 @@ export async function POST(
       (comment: any) => comment.postedBy._id.toString() === userId && 
       comment.content === content.trim()
     )
+
+    // Create notifications
+    try {
+      const commenter = await User.findById(userId).select('name')
+      const commenterName = commenter?.name || 'Someone'
+      
+      // Notify post author (if commenter is not the author)
+      if (post.postedBy && post.postedBy.toString() !== userId) {
+        await Notification.create({
+          userId: post.postedBy.toString(),
+          type: 'comment',
+          title: 'New Comment',
+          message: `${commenterName} commented on your post`,
+          actionUrl: `/dashboard/post/${postId}`,
+          metadata: {
+            postId: postId,
+            fromUserId: userId,
+            fromUserName: commenterName
+          },
+          read: false
+        })
+      }
+      
+      // Extract and notify mentioned users in comment
+      const mentionRegex = /@(\w+)/g
+      const mentions = content.match(mentionRegex)
+      if (mentions && mentions.length > 0) {
+        const mentionedUsernames = mentions.map(m => m.substring(1)) // Remove @
+        const mentionedUsers = await User.find({
+          $or: [
+            { name: { $in: mentionedUsernames } },
+            { email: { $in: mentionedUsernames.map(u => `${u}@`) } } // Partial match for email
+          ]
+        }).select('_id name')
+        
+        const mentionNotifications = mentionedUsers
+          .filter(u => u._id.toString() !== userId && u._id.toString() !== post.postedBy?.toString()) // Don't notify commenter or post author (already notified above)
+          .map(mentionedUser => ({
+            userId: mentionedUser._id.toString(),
+            type: 'mention' as const,
+            title: 'You were mentioned',
+            message: `${commenterName} mentioned you in a comment`,
+            actionUrl: `/dashboard/post/${postId}`,
+            metadata: {
+              postId: postId,
+              fromUserId: userId,
+              fromUserName: commenterName
+            },
+            read: false
+          }))
+        
+        if (mentionNotifications.length > 0) {
+          await Notification.insertMany(mentionNotifications)
+        }
+      }
+    } catch (notificationError) {
+      // Log error but don't fail comment creation
+      console.error('Error creating comment notifications:', notificationError)
+    }
 
     return NextResponse.json({
       success: true,

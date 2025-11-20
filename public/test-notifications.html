@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification System Tester</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        textarea {
+            height: 80px;
+            resize: vertical;
+        }
+        button {
+            background: #FFD700;
+            color: #000;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #FFC700;
+        }
+        .quick-test {
+            background: #4CAF50;
+            color: white;
+        }
+        .quick-test:hover {
+            background: #45a049;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .notification-types {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .notification-type-btn {
+            padding: 10px;
+            font-size: 14px;
+            background: #e9ecef;
+            color: #333;
+        }
+        .notification-type-btn:hover {
+            background: #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔔 Notification System Tester</h1>
+        
+        <div class="form-group">
+            <label for="userId">User ID (who will receive the notification):</label>
+            <input type="text" id="userId" placeholder="Enter user ID (e.g., user123 or MongoDB _id)" required>
+            <small style="color: #666;">You can find this in your browser console or from the user context</small>
+        </div>
+
+        <div class="form-group">
+            <label for="notificationType">Notification Type:</label>
+            <select id="notificationType">
+                <option value="like">❤️ Like</option>
+                <option value="comment">💬 Comment</option>
+                <option value="follow">👤 Follow</option>
+                <option value="job_application">💼 Job Application</option>
+                <option value="application_update">📝 Application Update</option>
+                <option value="new_post">📢 New Post</option>
+                <option value="mention">🔔 Mention</option>
+                <option value="message">✉️ Message</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="title">Title:</label>
+            <input type="text" id="title" placeholder="e.g., New Like" required>
+        </div>
+
+        <div class="form-group">
+            <label for="message">Message:</label>
+            <textarea id="message" placeholder="e.g., John Doe liked your post" required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="actionUrl">Action URL (optional):</label>
+            <input type="text" id="actionUrl" placeholder="e.g., /dashboard/post/123">
+        </div>
+
+        <button onclick="sendNotification()">Send Notification</button>
+        <button class="quick-test" onclick="fillQuickTest()">Fill Quick Test Data</button>
+
+        <div style="margin-top: 30px;">
+            <h3>Quick Test Buttons:</h3>
+            <div class="notification-types">
+                <button class="notification-type-btn" onclick="quickTest('like')">Test Like</button>
+                <button class="notification-type-btn" onclick="quickTest('comment')">Test Comment</button>
+                <button class="notification-type-btn" onclick="quickTest('follow')">Test Follow</button>
+                <button class="notification-type-btn" onclick="quickTest('job_application')">Test Job App</button>
+                <button class="notification-type-btn" onclick="quickTest('application_update')">Test App Update</button>
+                <button class="notification-type-btn" onclick="quickTest('new_post')">Test New Post</button>
+                <button class="notification-type-btn" onclick="quickTest('mention')">Test Mention</button>
+                <button class="notification-type-btn" onclick="quickTest('message')">Test Message</button>
+            </div>
+        </div>
+
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        function fillQuickTest() {
+            document.getElementById('title').value = 'Test Notification';
+            document.getElementById('message').value = 'This is a test notification to verify the system works!';
+            document.getElementById('actionUrl').value = '/dashboard';
+        }
+
+        function quickTest(type) {
+            const userId = document.getElementById('userId').value;
+            if (!userId) {
+                alert('Please enter a User ID first!');
+                return;
+            }
+
+            const templates = {
+                like: { title: 'New Like', message: 'John Doe liked your post', actionUrl: '/dashboard/post/123' },
+                comment: { title: 'New Comment', message: 'Jane Smith commented on your post', actionUrl: '/dashboard/post/123' },
+                follow: { title: 'New Follower', message: 'Alice Johnson started following you', actionUrl: '/dashboard?tab=profile' },
+                job_application: { title: 'New Job Application', message: 'Bob Wilson applied for Software Engineer', actionUrl: '/dashboard?tab=jobs&jobId=456' },
+                application_update: { title: 'Application Update', message: 'Your application has been accepted', actionUrl: '/dashboard?tab=jobs&jobId=456' },
+                new_post: { title: 'New Post', message: 'Sarah created a new post', actionUrl: '/dashboard/post/789' },
+                mention: { title: 'You were mentioned', message: 'Mike mentioned you in a post', actionUrl: '/dashboard/post/789' },
+                message: { title: 'New Message', message: 'Tom sent you a message', actionUrl: '/dashboard?tab=chats' }
+            };
+
+            const template = templates[type];
+            document.getElementById('notificationType').value = type;
+            document.getElementById('title').value = template.title;
+            document.getElementById('message').value = template.message;
+            document.getElementById('actionUrl').value = template.actionUrl;
+
+            sendNotification();
+        }
+
+        async function sendNotification() {
+            const userId = document.getElementById('userId').value;
+            const type = document.getElementById('notificationType').value;
+            const title = document.getElementById('title').value;
+            const message = document.getElementById('message').value;
+            const actionUrl = document.getElementById('actionUrl').value;
+
+            if (!userId || !title || !message) {
+                showResult('Please fill in all required fields!', 'error');
+                return;
+            }
+
+            const notification = {
+                userId,
+                type,
+                title,
+                message,
+                ...(actionUrl && { actionUrl })
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/notifications`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(notification)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showResult(`✅ Notification created successfully!<br><br>ID: ${data.notification._id}<br>Type: ${data.notification.type}<br>Check your Settings → Notifications to see it.`, 'success');
+                } else {
+                    showResult(`❌ Error: ${data.error || 'Failed to create notification'}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Network Error: ${error.message}`, 'error');
+            }
+        }
+
+        function showResult(message, type) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.innerHTML = message;
+            resultDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                resultDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Auto-fill user ID from localStorage if available
+        window.addEventListener('load', () => {
+            // Try to get user ID from common storage locations
+            const storedUserId = localStorage.getItem('userId') || sessionStorage.getItem('userId');
+            if (storedUserId) {
+                document.getElementById('userId').value = storedUserId;
+            }
+        });
+    </script>
+</body>
+</html>
+

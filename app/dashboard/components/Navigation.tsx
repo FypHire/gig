@@ -1,10 +1,11 @@
 'use client'
 
 import React, { useState } from 'react'
-import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Sun, Moon, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings, Newspaper, Search, Users, BarChart3, LogIn, BookOpen } from 'lucide-react'
+import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings, Newspaper, Search, Users, BarChart3, LogIn, BookOpen } from 'lucide-react'
 import { useUser } from '../../contexts/UserContext'
 import { useRedirectFunctions } from '@propelauth/react'
 import OrganizationSwitchDropdown from './OrganizationSwitchDropdown'
+import SettingsModal from './SettingsModal'
 
 
 // Define the colors/sizes outside if possible, but keeping it inline for this example
@@ -27,6 +28,14 @@ interface NavigationProps {
   onViewUser?: (userId: string) => void
 }
 
+export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, onOpenVerification, isAdmin = false, onViewUser }: NavigationProps) {
+  const { user, isProfessional, switchToProfessional, switchToUser } = useUser()
+  const { redirectToLoginPage } = useRedirectFunctions()
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+
+  // Check if user is logged in
+  const isLoggedIn = !!user
+
 // Icon mapping utility
 const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
   const IconComponent = {
@@ -47,12 +56,6 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
   return <IconComponent size={20} className={className} />
 }
 
-export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, onOpenVerification, isAdmin = false, onViewUser }: NavigationProps) {
-  const { user, isProfessional, switchToProfessional, switchToUser } = useUser()
-  const { redirectToLoginPage } = useRedirectFunctions()
-
-  // Check if user is logged in
-  const isLoggedIn = !!user
 
 
 
@@ -181,6 +184,7 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
 
 
 
+
       {/* User Profile & Controls - Conditional visibility for a cleaner collapse */}
       <div
         className={`border-t border-border-light dark:border-border-dark pt-3 mt-3 transition-all duration-300 flex-shrink-0 ${isSidebarCollapsed ? 'h-0 opacity-0 p-0 overflow-hidden' : 'opacity-100 scrollbar-thin'
@@ -250,14 +254,14 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
           </div>
         )}
 
-        {/* Dark/Light Mode Toggle & Logout (Expanded) */}
+        {/* Settings & Logout (Expanded) */}
         <div className="flex items-center justify-between mt-2 px-2">
           <button
-            onClick={() => setIsDarkMode(!isDarkMode)}
+            onClick={() => setIsSettingsOpen(true)}
             className="flex items-center gap-2 p-2 rounded-lg text-sm font-medium bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
           >
-            {isDarkMode ? <Sun size={16} className="text-black" /> : <Moon size={16} className="text-black" />}
-            <span className="text-black">{isDarkMode ? 'Light' : 'Dark'}</span>
+            <Settings size={16} className="text-black" />
+            <span className="text-black">Settings</span>
           </button>
 
           {isLoggedIn ? (
@@ -288,11 +292,11 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
         {isSidebarCollapsed && (
           <div className="space-y-2">
             <button
-              onClick={() => setIsDarkMode(!isDarkMode)}
+              onClick={() => setIsSettingsOpen(true)}
               className="w-full flex items-center justify-center p-2 rounded-lg text-sm font-medium bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
-              title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              title="Settings"
             >
-              {isDarkMode ? <Sun size={18} className="text-black" /> : <Moon size={18} className="text-black" />}
+              <Settings size={18} className="text-black" />
             </button>
 
             {isLoggedIn ? (
@@ -316,8 +320,13 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
         )}
       </div>
 
-
-
+      {/* Settings Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        isDarkMode={isDarkMode}
+        setIsDarkMode={setIsDarkMode}
+      />
     </nav>
   )
 }

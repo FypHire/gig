@@ -5,7 +5,7 @@ import { Search, BookOpen, Star, Clock, TrendingUp, Sparkles, Bookmark, External
 import { courseService, Course, CourseRecommendation } from '@/app/services/courseService'
 import { useUser } from '@/app/contexts/UserContext'
 import AIRoadmapChat from './AIRoadmapChat'
-import RoadmapDisplay from './RoadmapDisplay'
+import RoadmapViewer from './RoadmapViewer'
 
 export default function CoursesTab() {
   const { user } = useUser()
@@ -211,7 +211,7 @@ export default function CoursesTab() {
               >
                 ← Back to My Roadmaps
               </button>
-              <RoadmapDisplay 
+              <RoadmapViewer 
                 roadmapId={selectedRoadmapId} 
                 onDelete={() => {
                   setSelectedRoadmapId(null)

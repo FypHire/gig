@@ -20,6 +20,7 @@ export default function AIRoadmapChat({ onRoadmapCreated }: AIRoadmapChatProps) 
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [isReadyToCreate, setIsReadyToCreate] = useState(false)
+  const [visualizationType, setVisualizationType] = useState<'flowchart' | 'linear'>('flowchart')
   const [cooldown, setCooldown] = useState(0)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const lastRequestTime = useRef<number>(0)
@@ -115,7 +116,12 @@ export default function AIRoadmapChat({ onRoadmapCreated }: AIRoadmapChatProps) 
     setGenerating(true)
 
     try {
-      const response = await fetch('/api/roadmap/generate', {
+      // Choose endpoint based on visualization type
+      const endpoint = visualizationType === 'flowchart' 
+        ? '/api/roadmap/generate-flowchart'
+        : '/api/roadmap/generate'
+
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -127,14 +133,19 @@ export default function AIRoadmapChat({ onRoadmapCreated }: AIRoadmapChatProps) 
       const data = await response.json()
 
       if (data.success) {
+        const roadmapData = data.data || data.roadmap
+        const itemCount = visualizationType === 'flowchart' 
+          ? `${roadmapData.nodes?.length || 0} topics`
+          : `${roadmapData.levels?.length || 0} levels`
+        
         setMessages(prev => [...prev, {
           role: 'assistant',
-          content: `🎉 Great! I've created your personalized learning roadmap: "${data.data.title}"\n\nIt includes ${data.data.levels.length} levels with curated courses from top platforms. Let's get started!`
+          content: `🎉 Great! I've created your personalized ${visualizationType === 'flowchart' ? 'interactive flowchart' : 'learning'} roadmap: "${roadmapData.title}"\n\nIt includes ${itemCount} with curated resources. Let's get started!`
         }])
         
         // Notify parent component
         setTimeout(() => {
-          onRoadmapCreated(data.data._id)
+          onRoadmapCreated(roadmapData._id)
         }, 2000)
       } else {
         setMessages(prev => [...prev, {
@@ -217,23 +228,66 @@ export default function AIRoadmapChat({ onRoadmapCreated }: AIRoadmapChatProps) 
       {/* Input */}
       <div className="p-4 border-t border-border-light dark:border-border-dark space-y-2">
         {isReadyToCreate ? (
-          <button
-            onClick={handleCreateRoadmap}
-            disabled={generating}
-            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary hover:bg-primary/90 text-black rounded-lg font-semibold transition-all disabled:opacity-50"
-          >
-            {generating ? (
-              <>
-                <Loader2 className="animate-spin" size={20} />
-                Creating Your Roadmap...
-              </>
-            ) : (
-              <>
-                <Sparkles size={20} />
-                Create My Learning Roadmap
-              </>
-            )}
-          </button>
+          <div className="space-y-3">
+            {/* Visualization Type Selector */}
+            <div className="bg-background-light dark:bg-background-dark rounded-lg p-3 border border-border-light dark:border-border-dark">
+              <p className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark mb-2">
+                Choose your roadmap style:
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setVisualizationType('flowchart')}
+                  className={`p-3 rounded-lg border-2 transition-all ${
+                    visualizationType === 'flowchart'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border-light dark:border-border-dark hover:border-primary/50'
+                  }`}
+                >
+                  <div className="text-2xl mb-1">🗺️</div>
+                  <div className="text-xs font-semibold text-text_primary-light dark:text-text_primary-dark">
+                    Interactive Flowchart
+                  </div>
+                  <div className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">
+                    Visual roadmap.sh style
+                  </div>
+                </button>
+                <button
+                  onClick={() => setVisualizationType('linear')}
+                  className={`p-3 rounded-lg border-2 transition-all ${
+                    visualizationType === 'linear'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border-light dark:border-border-dark hover:border-primary/50'
+                  }`}
+                >
+                  <div className="text-2xl mb-1">📚</div>
+                  <div className="text-xs font-semibold text-text_primary-light dark:text-text_primary-dark">
+                    Linear Path
+                  </div>
+                  <div className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">
+                    Step-by-step levels
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <button
+              onClick={handleCreateRoadmap}
+              disabled={generating}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary hover:bg-primary/90 text-black rounded-lg font-semibold transition-all disabled:opacity-50"
+            >
+              {generating ? (
+                <>
+                  <Loader2 className="animate-spin" size={20} />
+                  Creating Your Roadmap...
+                </>
+              ) : (
+                <>
+                  <Sparkles size={20} />
+                  Create My Learning Roadmap
+                </>
+              )}
+            </button>
+          </div>
         ) : (
           <>
             <div className="flex gap-2">

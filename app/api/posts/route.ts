@@ -248,3 +248,144 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+// PUT /api/posts?postId=xxx - Edit a post
+export async function PUT(request: NextRequest) {
+  try {
+    await connectDB()
+    
+    const postId = request.nextUrl.searchParams.get('postId')
+    const body = await request.json()
+    const {
+      userId, // User making the request
+      content,
+      images,
+      hashtags,
+      commentsEnabled
+    } = body
+    
+    if (!postId) {
+      return NextResponse.json(
+        { error: 'Post ID is required' },
+        { status: 400 }
+      )
+    }
+    
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'User ID is required' },
+        { status: 400 }
+      )
+    }
+    
+    // Find the post
+    const post = await SocialPost.findById(postId)
+    
+    if (!post) {
+      return NextResponse.json(
+        { error: 'Post not found' },
+        { status: 404 }
+      )
+    }
+    
+    // Check if user is the author
+    if (post.postedBy.toString() !== userId) {
+      return NextResponse.json(
+        { error: 'You can only edit your own posts' },
+        { status: 403 }
+      )
+    }
+    
+    // Update fields
+    if (content !== undefined) post.content = content
+    if (images !== undefined) post.images = images
+    if (hashtags !== undefined) post.hashtags = hashtags
+    if (commentsEnabled !== undefined) post.commentsEnabled = commentsEnabled
+    
+    await post.save()
+    
+    // Populate and return updated post
+    const updatedPost = await SocialPost.findById(postId)
+      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails')
+      .populate('postedByOrganization', 'name profilePicture')
+      .populate('likes', 'name email')
+      .populate('comments.postedBy', 'name email profilePicture')
+      .select('-__v')
+      .lean()
+    
+    return NextResponse.json({
+      message: 'Post updated successfully',
+      post: updatedPost
+    })
+  } catch (error) {
+    console.error('Error updating post:', error)
+    return NextResponse.json(
+      { error: 'Failed to update post' },
+      { status: 500 }
+    )
+  }
+}
+
+// DELETE /api/posts?postId=xxx - Delete a post
+export async function DELETE(request: NextRequest) {
+  try {
+    await connectDB()
+    
+    const postId = request.nextUrl.searchParams.get('postId')
+    const userId = request.nextUrl.searchParams.get('userId')
+    
+    if (!postId) {
+      return NextResponse.json(
+        { error: 'Post ID is required' },
+        { status: 400 }
+      )
+    }
+    
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'User ID is required' },
+        { status: 400 }
+      )
+    }
+    
+    // Find the post
+    const post = await SocialPost.findById(postId)
+    
+    if (!post) {
+      return NextResponse.json(
+        { error: 'Post not found' },
+        { status: 404 }
+      )
+    }
+    
+    // Check if user is the author
+    if (post.postedBy.toString() !== userId) {
+      return NextResponse.json(
+        { error: 'You can only delete your own posts' },
+        { status: 403 }
+      )
+    }
+    
+    // Delete the post
+    await SocialPost.findByIdAndDelete(postId)
+    
+    // Delete related notifications
+    try {
+      await Notification.deleteMany({
+        'metadata.postId': postId
+      })
+    } catch (notificationError) {
+      console.error('Error deleting post notifications:', notificationError)
+    }
+    
+    return NextResponse.json({
+      message: 'Post deleted successfully'
+    })
+  } catch (error) {
+    console.error('Error deleting post:', error)
+    return NextResponse.json(
+      { error: 'Failed to delete post' },
+      { status: 500 }
+    )
+  }
+}

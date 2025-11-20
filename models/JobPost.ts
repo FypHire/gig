@@ -52,6 +52,8 @@ export interface IJobPost extends Document {
     required: boolean
     type?: 'text' | 'textarea' | 'number'
   }>
+  // Vector embedding for semantic search
+  contentEmbedding?: number[]
 }
 
 const JobPostSchema = new Schema<IJobPost>({
@@ -199,6 +201,11 @@ const JobPostSchema = new Schema<IJobPost>({
       }
     }],
     default: []
+  },
+  // Vector embedding for semantic search
+  contentEmbedding: {
+    type: [Number],
+    select: false // Don't return by default (large array)
   }
 }, {
   timestamps: true,
@@ -213,6 +220,39 @@ JobPostSchema.index({ location: 1 })
 JobPostSchema.index({ skillsRequired: 1 })
 JobPostSchema.index({ createdAt: -1 })
 JobPostSchema.index({ title: 'text', shortDescription: 'text', detailedDescription: 'text' })
+
+// Middleware to auto-generate embeddings when job post content changes
+JobPostSchema.pre('save', async function(next) {
+  if (this.isModified('title') || this.isModified('shortDescription') || 
+      this.isModified('detailedDescription') || this.isModified('skillsRequired') ||
+      this.isModified('tags') || this.isModified('location')) {
+    
+    try {
+      const { generateEmbedding, prepareTextForEmbedding } = await import('../lib/vectorEmbeddings')
+      
+      const jobText = prepareTextForEmbedding({
+        title: this.title,
+        company: this.company,
+        shortDescription: this.shortDescription,
+        detailedDescription: this.detailedDescription,
+        location: this.location,
+        jobType: this.jobType,
+        skillsRequired: this.skillsRequired,
+        tags: this.tags,
+        hashtags: this.hashtags
+      })
+      
+      if (jobText && jobText.length > 10) {
+        console.log(`🔄 Generating embedding for job post: ${this.title}`)
+        this.contentEmbedding = await generateEmbedding(jobText)
+        console.log(`✅ Embedding generated for job post: ${this.title}`)
+      }
+    } catch (error) {
+      console.error('❌ Error generating job post embedding:', error)
+    }
+  }
+  next()
+})
 
 // In development, delete cached model to pick up schema changes
 // In production, use cached model for better performance

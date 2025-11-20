@@ -47,7 +47,8 @@ export interface IUser extends Document {
   aiExperience?: string
   aiEducation?: string[]
   lastResumeAnalysis?: Date
-  fcmToken?: string // Firebase Cloud Messaging token for push notifications
+  // Vector embedding for semantic search
+  profileEmbedding?: number[]
 }
 
 const UserSchema = new Schema<IUser>({
@@ -160,9 +161,10 @@ const UserSchema = new Schema<IUser>({
   lastResumeAnalysis: {
     type: Date
   },
-  fcmToken: {
-    type: String,
-    default: null
+  // Vector embedding for semantic search
+  profileEmbedding: {
+    type: [Number],
+    select: false // Don't return by default (large array)
   }
 }, {
   timestamps: true
@@ -173,6 +175,41 @@ UserSchema.index({ email: 1 })
 UserSchema.index({ isProfessional: 1 })
 UserSchema.index({ 'professionalDetails.status': 1 })
 UserSchema.index({ 'professionalDetails.organizationId': 1 })
+
+// Middleware to auto-generate embeddings when profile changes
+UserSchema.pre('save', async function(next) {
+  // Only generate if profile fields changed
+  if (this.isModified('name') || this.isModified('bio') || 
+      this.isModified('skills') || this.isModified('aiSkills') ||
+      this.isModified('experience') || this.isModified('education') ||
+      this.isModified('aiSummary')) {
+    
+    try {
+      // Dynamic import to avoid circular dependencies
+      const { generateEmbedding, prepareTextForEmbedding } = await import('../lib/vectorEmbeddings')
+      
+      const profileText = prepareTextForEmbedding({
+        name: this.name,
+        bio: this.bio,
+        skills: [...(this.skills || []), ...(this.aiSkills || [])],
+        aiSummary: this.aiSummary,
+        experience: this.experience,
+        education: this.education,
+        aiEducation: this.aiEducation
+      })
+      
+      if (profileText && profileText.length > 10) {
+        console.log(`🔄 Generating embedding for user: ${this.name}`)
+        this.profileEmbedding = await generateEmbedding(profileText)
+        console.log(`✅ Embedding generated for user: ${this.name}`)
+      }
+    } catch (error) {
+      console.error('❌ Error generating user embedding:', error)
+      // Don't fail the save if embedding generation fails
+    }
+  }
+  next()
+})
 
 // DELETE the old model from cache if it exists
 if (mongoose.models.User) {

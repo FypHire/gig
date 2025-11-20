@@ -24,6 +24,8 @@ export interface ISocialPost extends Document {
   commentsEnabled?: boolean
   location?: string
   scheduledDate?: string
+  // Vector embedding for semantic search
+  contentEmbedding?: number[]
 }
 
 const CommentSchema = new Schema<IComment>({
@@ -94,6 +96,11 @@ const SocialPostSchema = new Schema<ISocialPost>({
   },
   scheduledDate: {
     type: Date
+  },
+  // Vector embedding for semantic search
+  contentEmbedding: {
+    type: [Number],
+    select: false // Don't return by default (large array)
   }
 }, {
   timestamps: true
@@ -105,5 +112,33 @@ SocialPostSchema.index({ postedByOrganization: 1 })
 SocialPostSchema.index({ type: 1 })
 SocialPostSchema.index({ createdAt: -1 })
 SocialPostSchema.index({ content: 'text' })
+
+// Middleware to auto-generate embeddings when post content changes
+SocialPostSchema.pre('save', async function(next) {
+  if (this.isModified('content') || this.isModified('hashtags') || 
+      this.isModified('location') || this.isModified('postType')) {
+    
+    try {
+      const { generateEmbedding, prepareTextForEmbedding } = await import('../lib/vectorEmbeddings')
+      
+      const postText = prepareTextForEmbedding({
+        content: this.content,
+        hashtags: this.hashtags,
+        location: this.location,
+        postType: this.postType,
+        type: this.type
+      })
+      
+      if (postText && postText.length > 10) {
+        console.log(`🔄 Generating embedding for ${this.postType || 'social'} post`)
+        this.contentEmbedding = await generateEmbedding(postText)
+        console.log(`✅ Embedding generated for ${this.postType || 'social'} post`)
+      }
+    } catch (error) {
+      console.error('❌ Error generating social post embedding:', error)
+    }
+  }
+  next()
+})
 
 export default mongoose.models.SocialPost || mongoose.model<ISocialPost>('SocialPost', SocialPostSchema)

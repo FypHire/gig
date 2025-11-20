@@ -25,6 +25,8 @@ export interface IJobOpening extends Document {
   publishedAt?: Date
   views: number
   applications: number
+  // Vector embedding for semantic search
+  contentEmbedding?: number[]
 }
 
 const JobOpeningSchema = new Schema<IJobOpening>({
@@ -113,6 +115,11 @@ const JobOpeningSchema = new Schema<IJobOpening>({
   applications: {
     type: Number,
     default: 0
+  },
+  // Vector embedding for semantic search
+  contentEmbedding: {
+    type: [Number],
+    select: false // Don't return by default (large array)
   }
 }, {
   timestamps: true
@@ -125,8 +132,9 @@ JobOpeningSchema.index({ tags: 1 })
 JobOpeningSchema.index({ deadline: 1 })
 JobOpeningSchema.index({ title: 'text', content: 'text', company: 'text' })
 
-// Middleware to calculate days until deadline
-JobOpeningSchema.pre('save', function(next) {
+// Middleware to calculate days until deadline and generate embeddings
+JobOpeningSchema.pre('save', async function(next) {
+  // Calculate days until deadline
   if (this.deadline) {
     const now = new Date()
     const deadline = new Date(this.deadline)
@@ -142,6 +150,39 @@ JobOpeningSchema.pre('save', function(next) {
       this.status = 'closing-soon'
     }
   }
+  
+  // Generate embedding if content changed
+  if (this.isModified('title') || this.isModified('content') || 
+      this.isModified('requirements') || this.isModified('tags') ||
+      this.isModified('excerpt') || this.isModified('benefits')) {
+    
+    try {
+      // Dynamic import to avoid circular dependencies
+      const { generateEmbedding, prepareTextForEmbedding } = await import('../lib/vectorEmbeddings')
+      
+      const jobText = prepareTextForEmbedding({
+        title: this.title,
+        company: this.company,
+        content: this.content,
+        excerpt: this.excerpt,
+        location: this.location,
+        jobType: this.jobType,
+        requirements: this.requirements,
+        benefits: this.benefits,
+        tags: this.tags
+      })
+      
+      if (jobText && jobText.length > 10) {
+        console.log(`🔄 Generating embedding for job: ${this.title}`)
+        this.contentEmbedding = await generateEmbedding(jobText)
+        console.log(`✅ Embedding generated for job: ${this.title}`)
+      }
+    } catch (error) {
+      console.error('❌ Error generating job embedding:', error)
+      // Don't fail the save if embedding generation fails
+    }
+  }
+  
   next()
 })
 

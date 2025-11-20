@@ -135,7 +135,10 @@ io.on('connection', (socket) => {
     try {
       const { roomId, senderId, text } = data
 
+      console.log(`📤 Received send_message event:`, { roomId, senderId, text: text?.substring(0, 50) })
+
       if (!roomId || !senderId || !text) {
+        console.error('❌ Missing required fields:', { roomId, senderId, text: !!text })
         socket.emit('error', { message: 'Missing required fields' })
         return
       }
@@ -148,17 +151,27 @@ io.on('connection', (socket) => {
         read: false
       })
 
-      // Broadcast to all clients in the room
-      io.to(roomId).emit('receive_message', {
+      const messagePayload = {
         _id: message._id.toString(),
         roomId: message.roomId,
         senderId: message.senderId,
         text: message.text,
         createdAt: message.createdAt,
         read: message.read
-      })
+      }
 
-      console.log(`💬 Message sent in room ${roomId} by ${senderId}`)
+      console.log(`💾 Message saved to DB:`, messagePayload._id)
+
+      // Get all sockets in the room to verify
+      const room = io.sockets.adapter.rooms.get(roomId)
+      const roomSize = room ? room.size : 0
+      console.log(`👥 Room ${roomId} has ${roomSize} connected socket(s)`)
+
+      // Broadcast to ALL clients in the room (including sender)
+      io.to(roomId).emit('receive_message', messagePayload)
+      console.log(`📢 Broadcasted 'receive_message' to room ${roomId} with ${roomSize} socket(s)`)
+
+      console.log(`✅ Message sent in room ${roomId} by ${senderId}`)
     } catch (error) {
       console.error('❌ Error saving message:', error)
       socket.emit('error', { message: 'Failed to send message' })

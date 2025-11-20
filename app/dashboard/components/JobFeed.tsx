@@ -9,7 +9,7 @@ import { timeAgo } from '../../utils/dateUtils'
 import { useToast } from '../../components/ToastProvider'
 import { useUser } from '../../contexts/UserContext'
 import { jobApi, postsApi, userApi, ApiError } from '../../utils/api'
-import FollowButton from './FollowButton'
+import SyncButton from './SyncButton'
 import { analyzeSearchQuery, filterJobsBySemanticParams, rankJobsByRelevance, filterSocialPostsBySemanticParams, rankSocialPostsByRelevance, SemanticSearchParams } from '../../utils/semanticSearch'
 
 interface JobFeedProps {
@@ -899,7 +899,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <FollowButton
+                        <SyncButton
                           targetUserId={searchUser._id}
                           targetUserName={searchUser.name}
                           className="text-xs"

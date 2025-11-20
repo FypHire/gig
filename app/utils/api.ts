@@ -321,42 +321,68 @@ export const postsApi = {
   }
 }
 
-// Follow/Connect API functions
-export const followApi = {
-  async followUser(targetUserId: string, userId: string) {
-    const response = await fetch(`${API_BASE_URL}/api/users/${targetUserId}/follow`, {
+// Sync API functions (mutual connections)
+export const syncApi = {
+  async requestSync(targetUserId: string, userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/users/${targetUserId}/sync`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId })
+      body: JSON.stringify({ userId, action: 'request' })
     })
-    return handleResponse<{ success: boolean; message: string; isFollowing: boolean; followerCount: number; followingCount: number }>(response)
+    return handleResponse<{ success: boolean; message: string; isSynced: boolean; hasPendingRequest: boolean; syncCount: number }>(response)
   },
 
-  async getFollowStatus(targetUserId: string, userId?: string) {
+  async acceptSync(targetUserId: string, userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/users/${targetUserId}/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, action: 'accept' })
+    })
+    return handleResponse<{ success: boolean; message: string; isSynced: boolean; syncCount: number }>(response)
+  },
+
+  async rejectSync(targetUserId: string, userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/users/${targetUserId}/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, action: 'reject' })
+    })
+    return handleResponse<{ success: boolean; message: string; isSynced: boolean }>(response)
+  },
+
+  async unsync(targetUserId: string, userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/users/${targetUserId}/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, action: 'unsync' })
+    })
+    return handleResponse<{ success: boolean; message: string; isSynced: boolean; syncCount: number }>(response)
+  },
+
+  async getSyncStatus(targetUserId: string, userId?: string) {
     const url = userId 
-      ? `${API_BASE_URL}/api/users/${targetUserId}/follow?userId=${userId}`
-      : `${API_BASE_URL}/api/users/${targetUserId}/follow`
+      ? `${API_BASE_URL}/api/users/${targetUserId}/sync?userId=${userId}`
+      : `${API_BASE_URL}/api/users/${targetUserId}/sync`
     
     const response = await fetch(url)
-    return handleResponse<{ success: boolean; isFollowing: boolean; followerCount: number; followingCount: number }>(response)
+    return handleResponse<{ success: boolean; isSynced: boolean; hasPendingRequest: boolean; isIncomingRequest: boolean; syncCount: number }>(response)
   },
 
-  async getFollowers(userId: string, params?: { limit?: number; page?: number }) {
+  async getSyncedUsers(userId: string, params?: { limit?: number; page?: number }) {
     const searchParams = new URLSearchParams()
     if (params?.limit) searchParams.set('limit', params.limit.toString())
     if (params?.page) searchParams.set('page', params.page.toString())
     
-    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/followers?${searchParams}`)
-    return handleResponse<{ success: boolean; followers: any[]; pagination: any }>(response)
+    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/synced?${searchParams}`)
+    return handleResponse<{ success: boolean; syncedUsers: any[]; pagination: any }>(response)
   },
 
-  async getFollowing(userId: string, params?: { limit?: number; page?: number }) {
+  async getSyncRequests(userId: string, type?: 'incoming' | 'outgoing' | 'all') {
     const searchParams = new URLSearchParams()
-    if (params?.limit) searchParams.set('limit', params.limit.toString())
-    if (params?.page) searchParams.set('page', params.page.toString())
+    if (type) searchParams.set('type', type)
     
-    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/following?${searchParams}`)
-    return handleResponse<{ success: boolean; following: any[]; pagination: any }>(response)
+    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/sync-requests?${searchParams}`)
+    return handleResponse<{ success: boolean; incoming: any[]; outgoing: any[]; all: any[] }>(response)
   }
 }
 

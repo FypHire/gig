@@ -57,7 +57,7 @@ export default function SettingsModal({ isOpen, onClose, isDarkMode, setIsDarkMo
       case 'new_post': return '📢'
       case 'like': return '❤️'
       case 'comment': return '💬'
-      case 'follow': return '👤'
+      case 'sync_request': return '🔗'
       case 'mention': return '🔔'
       case 'message': return '✉️'
       default: return '🔔'

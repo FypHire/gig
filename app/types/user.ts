@@ -8,8 +8,7 @@ export interface User {
   professionalDetails?: ProfessionalDetails
   createdAt: string
   profilePicture?: string
-  followers?: string[]
-  following?: string[]
+  syncedUsers?: string[]
   location?: string
   website?: string
   bannerImage?: string

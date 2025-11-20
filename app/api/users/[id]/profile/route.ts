@@ -128,7 +128,7 @@ export async function PUT(
       userId,
       updateData,
       { new: true, runValidators: true }
-    ).select('name email bio location website profilePicture bannerImage skills projects experience education openSourceContributions resumes createdAt authId isProfessional followers following savedPosts')
+    ).select('name email bio location website profilePicture bannerImage skills projects experience education openSourceContributions resumes createdAt authId isProfessional syncedUsers savedPosts')
 
     if (!updatedUser) {
       return NextResponse.json(

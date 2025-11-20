@@ -2,7 +2,7 @@ import mongoose, { Schema, Document } from 'mongoose'
 
 export interface INotification extends Document {
   userId: string
-  type: 'job_application' | 'application_update' | 'new_post' | 'like' | 'comment' | 'follow' | 'mention' | 'message'
+  type: 'job_application' | 'application_update' | 'new_post' | 'like' | 'comment' | 'sync_request' | 'mention' | 'message'
   title: string
   message: string
   read: boolean
@@ -26,7 +26,7 @@ const NotificationSchema = new Schema<INotification>({
   },
   type: {
     type: String,
-    enum: ['job_application', 'application_update', 'new_post', 'like', 'comment', 'follow', 'mention', 'message'],
+    enum: ['job_application', 'application_update', 'new_post', 'like', 'comment', 'sync_request', 'mention', 'message'],
     required: true
   },
   title: {

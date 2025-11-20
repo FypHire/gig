@@ -5,7 +5,7 @@
 
 interface CreateNotificationParams {
   userId: string
-  type: 'job_application' | 'application_update' | 'new_post' | 'like' | 'comment' | 'follow' | 'mention' | 'message'
+  type: 'job_application' | 'application_update' | 'new_post' | 'like' | 'comment' | 'sync_request' | 'mention' | 'message'
   title: string
   message: string
   actionUrl?: string
@@ -108,15 +108,15 @@ export const notificationHelpers = {
     })
   },
 
-  // Follow notification
-  follow: (userId: string, followerName: string, followerId: string) => {
+  // Sync request notification
+  syncRequest: (userId: string, requesterName: string, requesterId: string) => {
     return createNotification({
       userId,
-      type: 'follow',
-      title: 'New Follower',
-      message: `${followerName} started following you`,
-      actionUrl: `/dashboard?tab=profile&userId=${followerId}`,
-      metadata: { fromUserId: followerId, fromUserName: followerName }
+      type: 'sync_request',
+      title: 'Sync Request',
+      message: `${requesterName} wants to sync with you`,
+      actionUrl: `/dashboard?tab=profile&userId=${requesterId}`,
+      metadata: { fromUserId: requesterId, fromUserName: requesterName }
     })
   },
 

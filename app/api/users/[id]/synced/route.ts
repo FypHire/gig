@@ -4,7 +4,7 @@ import User from '../../../../../models/User'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/users/[id]/following - Get users that a user is following
+// GET /api/users/[id]/synced - Get synced users
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -23,10 +23,10 @@ export async function GET(
       )
     }
 
-    // Find the user and populate following
+    // Find the user and populate syncedUsers
     const user = await User.findById(userId)
-      .populate('following', 'name email profilePicture isProfessional professionalDetails')
-      .select('following')
+      .populate('syncedUsers', 'name email profilePicture isProfessional professionalDetails')
+      .select('syncedUsers')
       .lean()
 
     if (!user) {
@@ -36,14 +36,14 @@ export async function GET(
       )
     }
 
-    const following = user.following || []
-    const total = following.length
+    const syncedUsers = user.syncedUsers || []
+    const total = syncedUsers.length
     const skip = (page - 1) * limit
-    const paginatedFollowing = following.slice(skip, skip + limit)
+    const paginatedSyncedUsers = syncedUsers.slice(skip, skip + limit)
 
     return NextResponse.json({
       success: true,
-      following: paginatedFollowing,
+      syncedUsers: paginatedSyncedUsers,
       pagination: {
         page,
         limit,
@@ -52,10 +52,11 @@ export async function GET(
       }
     })
   } catch (error) {
-    console.error('Error fetching following:', error)
+    console.error('Error fetching synced users:', error)
     return NextResponse.json(
-      { error: 'Failed to fetch following' },
+      { error: 'Failed to fetch synced users' },
       { status: 500 }
     )
   }
 }
+

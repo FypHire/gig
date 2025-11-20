@@ -27,8 +27,7 @@ export interface IUser extends Document {
   bannerImage?: string
   location?: string
   website?: string
-  followers?: string[]
-  following?: string[]
+  syncedUsers?: string[] // Mutual connections (both users must accept)
   savedPosts?: string[]
   skills?: string[]
   projects?: any[]
@@ -99,11 +98,7 @@ const UserSchema = new Schema<IUser>({
   bannerImage: String,
   location: String,
   website: String,
-  followers: [{
-    type: Schema.Types.ObjectId,
-    ref: 'User'
-  }],
-  following: [{
+  syncedUsers: [{
     type: Schema.Types.ObjectId,
     ref: 'User'
   }],

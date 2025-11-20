@@ -173,13 +173,13 @@ export async function POST(request: NextRequest) {
       }
     }
     
-    // Notify followers when someone posts
+    // Notify synced users when someone posts
     try {
       const postAuthor = await User.findById(postedBy)
-      if (postAuthor && postAuthor.followers && postAuthor.followers.length > 0) {
+      if (postAuthor && postAuthor.syncedUsers && postAuthor.syncedUsers.length > 0) {
         const authorName = postAuthor.name || 'Someone'
-        const notifications = postAuthor.followers.map((followerId: string) => ({
-          userId: followerId.toString(),
+        const notifications = postAuthor.syncedUsers.map((syncedUserId: string) => ({
+          userId: syncedUserId.toString(),
           type: 'new_post' as const,
           title: 'New Post',
           message: `${authorName} created a new post`,

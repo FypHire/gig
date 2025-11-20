@@ -3,9 +3,9 @@
 import React, { useState, useEffect } from 'react'
 import { X, MapPin, Calendar, Link2, ExternalLink, Users, UserCheck, Building, MessageSquare, ArrowLeft } from 'lucide-react'
 import SocialPost from './SocialPost'
-import FollowButton from './FollowButton'
-import FollowersModal from './FollowersModal'
-import { followApi } from '../../utils/api'
+import SyncButton from './SyncButton'
+import SyncedUsersModal from './SyncedUsersModal'
+import { syncApi } from '../../utils/api'
 
 interface ProfilePopupProps {
   isOpen: boolean
@@ -31,8 +31,7 @@ interface User {
     companyWebsite?: string
   }
   stats: {
-    followers: number
-    following: number
+    synced: number
     posts: number
   }
 }
@@ -62,8 +61,7 @@ export default function ProfilePopup({ isOpen, onClose, userId, onViewFullProfil
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [showFollowersModal, setShowFollowersModal] = useState(false)
-  const [showFollowingModal, setShowFollowingModal] = useState(false)
+  const [showSyncedModal, setShowSyncedModal] = useState(false)
 
   // Load user profile data
   useEffect(() => {
@@ -93,13 +91,13 @@ export default function ProfilePopup({ isOpen, onClose, userId, onViewFullProfil
     }
   }
 
-  const handleFollowChange = (isFollowing: boolean, followerCount: number) => {
+  const handleSyncChange = (isSynced: boolean, syncCount: number) => {
     if (user) {
       setUser(prev => prev ? {
         ...prev,
         stats: {
           ...prev.stats,
-          followers: followerCount
+          synced: syncCount
         }
       } : null)
     }
@@ -268,13 +266,13 @@ export default function ProfilePopup({ isOpen, onClose, userId, onViewFullProfil
                     </div>
                   </div>
 
-                  {/* Follow Button */}
+                  {/* Sync Button */}
                   <div className="mt-4 md:mt-0">
-                    <FollowButton
+                    <SyncButton
                       targetUserId={user._id}
                       targetUserName={user.name}
                       showCounts={false}
-                      onFollowChange={handleFollowChange}
+                      onSyncChange={handleSyncChange}
                     />
                   </div>
                 </div>
@@ -283,22 +281,13 @@ export default function ProfilePopup({ isOpen, onClose, userId, onViewFullProfil
                 <div className="flex items-center justify-between mt-6">
                   <div className="flex gap-6 text-sm">
                     <div 
-                      onClick={() => setShowFollowingModal(true)}
+                      onClick={() => setShowSyncedModal(true)}
                       className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
                     >
                       <span className="text-lg font-bold text-gray-900 dark:text-white group-hover:text-primary transition-colors duration-200">
-                        {user.stats.following}
+                        {user.stats.synced}
                       </span>
-                      <span className="text-gray-600 dark:text-gray-400 font-medium">Following</span>
-                    </div>
-                    <div 
-                      onClick={() => setShowFollowersModal(true)}
-                      className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
-                    >
-                      <span className="text-lg font-bold text-gray-900 dark:text-white group-hover:text-primary transition-colors duration-200">
-                        {user.stats.followers}
-                      </span>
-                      <span className="text-gray-600 dark:text-gray-400 font-medium">Followers</span>
+                      <span className="text-gray-600 dark:text-gray-400 font-medium">Sync</span>
                     </div>
                   </div>
                 </div>
@@ -346,22 +335,12 @@ export default function ProfilePopup({ isOpen, onClose, userId, onViewFullProfil
           )}
         </div>
 
-        {/* Followers Modal */}
-        <FollowersModal
-          isOpen={showFollowersModal}
-          onClose={() => setShowFollowersModal(false)}
+        {/* Synced Users Modal */}
+        <SyncedUsersModal
+          isOpen={showSyncedModal}
+          onClose={() => setShowSyncedModal(false)}
           userId={user?._id || ''}
           userName={user?.name || ''}
-          type="followers"
-        />
-
-        {/* Following Modal */}
-        <FollowersModal
-          isOpen={showFollowingModal}
-          onClose={() => setShowFollowingModal(false)}
-          userId={user?._id || ''}
-          userName={user?.name || ''}
-          type="following"
         />
       </div>
     </div>

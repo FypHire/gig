@@ -198,29 +198,47 @@ export default function Chats() {
 
   // Socket.IO: Join room when chat is selected
   useEffect(() => {
-    if (!socket || !selectedChat) return
+    if (!socket || !selectedChat) {
+      console.log('⚠️ Cannot join room: socket or selectedChat missing')
+      return
+    }
+
+    if (!isConnected) {
+      console.error('❌ Socket not connected! Cannot join room.')
+      return
+    }
+
+    console.log(`🔌 Joining room: ${selectedChat.roomId}`)
 
     // Stop typing when switching rooms
     stopTyping()
 
     // Leave previous room
     if (currentRoomIdRef.current) {
+      console.log(`🚪 Leaving previous room: ${currentRoomIdRef.current}`)
       socket.emit('leave_room', currentRoomIdRef.current)
     }
 
     // Join new room
     currentRoomIdRef.current = selectedChat.roomId
     socket.emit('join_room', selectedChat.roomId)
+    console.log(`✅ Emitted 'join_room' for room: ${selectedChat.roomId}`)
+
+    // Verify join with acknowledgment
+    socket.once('user_joined', (data) => {
+      console.log(`✅ Confirmed joined room: ${selectedChat.roomId}`, data)
+    })
 
     return () => {
       // Stop typing on cleanup
       stopTyping()
       if (currentRoomIdRef.current) {
+        console.log(`🧹 Cleanup: Leaving room ${currentRoomIdRef.current}`)
         socket.emit('leave_room', currentRoomIdRef.current)
         currentRoomIdRef.current = null
       }
     }
-  }, [socket, selectedChat, stopTyping])
+  }, [socket, selectedChat, stopTyping, isConnected])
 
   // Use refs to access current state without causing re-renders
   const selectedChatRef = useRef(selectedChat)
@@ -236,15 +254,20 @@ export default function Chats() {
 
   // Socket.IO: Listen for new messages - ALWAYS ACTIVE (Real-time updates)
   useEffect(() => {
-    if (!socket || !user?._id) {
-      console.log('⚠️ Socket not available or user not loaded')
+    if (!socket) {
+      console.log('⚠️ Socket not available')
       return
     }
 
-    console.log('✅ Setting up Socket.IO listeners for real-time messages')
+    if (!user?._id) {
+      console.log('⚠️ User not loaded yet')
+      return
+    }
 
+    // Define handlers outside setupListeners so they can be cleaned up
     const handleReceiveMessage = (message: Message) => {
-      console.log('📨 Real-time message received:', message)
+      console.log('📨 ===== REAL-TIME MESSAGE RECEIVED =====')
+      console.log('📨 Message data:', message)
 
       const currentSelectedChat = selectedChatRef.current
       const currentUserId = userIdRef.current
@@ -353,19 +376,58 @@ export default function Chats() {
       }
     }
 
-    // Register listeners
-    socket.on('receive_message', handleReceiveMessage)
-    socket.on('typing', handleTyping)
+    const handleError = (error: any) => {
+      console.error('❌ Socket.IO error:', error)
+    }
 
-    console.log('✅ Socket.IO listeners registered')
+    // Setup function
+    const setupListeners = () => {
+      if (!socket?.connected) {
+        console.error('❌ Socket not connected! Cannot set up listeners.')
+        return
+      }
+
+      console.log('✅ Setting up Socket.IO listeners for real-time messages')
+      console.log('🔌 Socket connection status:', socket.connected, 'Socket ID:', socket.id)
+
+      // Register listeners
+      socket.on('receive_message', handleReceiveMessage)
+      socket.on('typing', handleTyping)
+      socket.on('error', handleError)
+
+      console.log('✅ Socket.IO listeners registered:')
+      console.log('   - receive_message')
+      console.log('   - typing')
+      console.log('   - error')
+
+      // Test listener registration
+      console.log('🔍 Verifying listener registration...')
+      const hasReceiveListener = socket.hasListeners('receive_message')
+      console.log('   - receive_message listener active:', hasReceiveListener)
+    }
+
+    // Setup listeners if already connected
+    if (isConnected) {
+      setupListeners()
+    }
+
+    // Also setup when socket connects/reconnects
+    const onConnect = () => {
+      console.log('🔄 Socket connected/reconnected, setting up listeners...')
+      setupListeners()
+    }
+
+    socket.on('connect', onConnect)
 
     // Cleanup
     return () => {
       console.log('🧹 Cleaning up Socket.IO listeners')
       socket.off('receive_message', handleReceiveMessage)
       socket.off('typing', handleTyping)
+      socket.off('error', handleError)
+      socket.off('connect', onConnect)
     }
-  }, [socket, user?._id]) // Only depend on socket and user, NOT selectedChat
+  }, [socket, user?._id, isConnected]) // Include isConnected to re-setup when connection changes
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -494,8 +556,20 @@ export default function Chats() {
     })
 
     // Send message via Socket.IO ONLY (NO API FETCH)
+    console.log('📤 Emitting send_message to Socket.IO server:', messageData)
     socket.emit('send_message', messageData)
+    
+    // Add acknowledgment handler
+    socket.once('message_sent', () => {
+      console.log('✅ Server confirmed message was sent')
+    })
+
+    socket.once('error', (error) => {
+      console.error('❌ Server error sending message:', error)
+    })
+    
     console.log('✅ Message emitted to Socket.IO server')
+    console.log('⏳ Waiting for receive_message event...')
     
     setNewMessage('')
     stopTyping()

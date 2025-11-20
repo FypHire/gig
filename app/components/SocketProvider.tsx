@@ -31,22 +31,33 @@ export default function SocketProvider({ children }: { children: ReactNode }) {
     setSocket(s)
 
     const onConnect = () => {
+      console.log('✅ Socket.IO connected in provider, ID:', s.id)
       setIsConnected(true)
     }
 
-    const onDisconnect = () => {
+    const onDisconnect = (reason: string) => {
+      console.log('❌ Socket.IO disconnected in provider, reason:', reason)
+      setIsConnected(false)
+    }
+
+    const onConnectError = (error: Error) => {
+      console.error('❌ Socket.IO connection error in provider:', error)
       setIsConnected(false)
     }
 
     s.on('connect', onConnect)
     s.on('disconnect', onDisconnect)
+    s.on('connect_error', onConnectError)
 
     // Set initial connection state
-    setIsConnected(s.connected)
+    const initialConnected = s.connected
+    console.log('🔌 Initial socket connection state:', initialConnected, 'ID:', s.id)
+    setIsConnected(initialConnected)
 
     return () => {
       s.off('connect', onConnect)
       s.off('disconnect', onDisconnect)
+      s.off('connect_error', onConnectError)
       // Don't disconnect here - keep connection alive across route changes
       // Only disconnect on unmount if needed
     }

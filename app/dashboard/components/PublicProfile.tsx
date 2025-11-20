@@ -3,9 +3,9 @@
 import React, { useState, useEffect } from 'react'
 import { ArrowLeft, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Users, UserCheck, Building } from 'lucide-react'
 import SocialPost from './SocialPost'
-import FollowButton from './FollowButton'
-import FollowersModal from './FollowersModal'
-import { followApi } from '../../utils/api'
+import SyncButton from './SyncButton'
+import SyncedUsersModal from './SyncedUsersModal'
+import { syncApi } from '../../utils/api'
 
 interface PublicProfileProps {
   userId: string
@@ -29,8 +29,7 @@ interface User {
     companyWebsite?: string
   }
   stats: {
-    followers: number
-    following: number
+    synced: number
     posts: number
   }
 }
@@ -63,8 +62,7 @@ export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
   const [activeTab, setActiveTab] = useState('posts')
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
-  const [showFollowersModal, setShowFollowersModal] = useState(false)
-  const [showFollowingModal, setShowFollowingModal] = useState(false)
+  const [showSyncedModal, setShowSyncedModal] = useState(false)
 
   // Load user profile data
   useEffect(() => {
@@ -97,13 +95,13 @@ export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
     loadProfile()
   }, [userId, page])
 
-  const handleFollowChange = (isFollowing: boolean, followerCount: number) => {
+  const handleSyncChange = (isSynced: boolean, syncCount: number) => {
     if (user) {
       setUser(prev => prev ? {
         ...prev,
         stats: {
           ...prev.stats,
-          followers: followerCount
+          synced: syncCount
         }
       } : null)
     }
@@ -278,13 +276,13 @@ export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
               </div>
             </div>
 
-            {/* Follow Button */}
+            {/* Sync Button */}
             <div className="mt-4 md:mt-0">
-              <FollowButton
+              <SyncButton
                 targetUserId={user._id}
                 targetUserName={user.name}
                 showCounts={true}
-                onFollowChange={handleFollowChange}
+                onSyncChange={handleSyncChange}
               />
             </div>
           </div>
@@ -293,22 +291,13 @@ export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
           <div className="flex items-center justify-between mt-6">
             <div className="flex gap-8 text-sm">
               <div 
-                onClick={() => setShowFollowingModal(true)}
+                onClick={() => setShowSyncedModal(true)}
                 className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
               >
                 <span className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors duration-200">
-                  {user.stats.following}
+                  {user.stats.synced}
                 </span>
-                <span className="text-text_secondary-light dark:text-text_secondary-dark font-medium">Following</span>
-              </div>
-              <div 
-                onClick={() => setShowFollowersModal(true)}
-                className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
-              >
-                <span className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors duration-200">
-                  {user.stats.followers}
-                </span>
-                <span className="text-text_secondary-light dark:text-text_secondary-dark font-medium">Followers</span>
+                <span className="text-text_secondary-light dark:text-text_secondary-dark font-medium">Sync</span>
               </div>
             </div>
           </div>
@@ -374,22 +363,12 @@ export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
         </div>
       </div>
 
-      {/* Followers Modal */}
-      <FollowersModal
-        isOpen={showFollowersModal}
-        onClose={() => setShowFollowersModal(false)}
+      {/* Synced Users Modal */}
+      <SyncedUsersModal
+        isOpen={showSyncedModal}
+        onClose={() => setShowSyncedModal(false)}
         userId={user._id}
         userName={user.name}
-        type="followers"
-      />
-
-      {/* Following Modal */}
-      <FollowersModal
-        isOpen={showFollowingModal}
-        onClose={() => setShowFollowingModal(false)}
-        userId={user._id}
-        userName={user.name}
-        type="following"
       />
     </div>
   )

@@ -26,9 +26,8 @@ export async function GET(
 
     // Get user public data (exclude sensitive information)
     const user = await User.findById(userId)
-      .populate('followers', 'name email profilePicture')
-      .populate('following', 'name email profilePicture')
-      .select('name email bio location website profilePicture bannerImage resumes createdAt isProfessional professionalDetails followers following')
+      .populate('syncedUsers', 'name email profilePicture')
+      .select('name email bio location website profilePicture bannerImage resumes createdAt isProfessional professionalDetails syncedUsers')
       .lean()
 
     if (!user) {
@@ -90,8 +89,7 @@ export async function GET(
         isProfessional: user.isProfessional,
         professionalDetails: user.professionalDetails,
         stats: {
-          followers: user.followers?.length || 0,
-          following: user.following?.length || 0,
+          synced: user.syncedUsers?.length || 0,
           posts: totalPosts
         }
       },

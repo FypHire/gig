@@ -7,10 +7,10 @@ import JobCard from './JobCard'
 import EditProfileModal from './EditProfileModal'
 import PostModal from './PostModal'
 import SavedPosts from './SavedPosts'
-import FollowButton from './FollowButton'
-import FollowersModal from './FollowersModal'
+import SyncButton from './SyncButton'
+import SyncedUsersModal from './SyncedUsersModal'
 import { useUser } from '../../contexts/UserContext'
-import { postsApi, jobApi, applicationApi, followApi, profileApi } from '../../utils/api'
+import { postsApi, jobApi, applicationApi, syncApi, profileApi } from '../../utils/api'
 
 // Utility function to format time ago
 const timeAgo = (date: Date | string) => {
@@ -61,10 +61,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
   const [userPosts, setUserPosts] = useState<any[]>([])
   const [userApplications, setUserApplications] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [followerCount, setFollowerCount] = useState(0)
-  const [followingCount, setFollowingCount] = useState(0)
-  const [showFollowersModal, setShowFollowersModal] = useState(false)
-  const [showFollowingModal, setShowFollowingModal] = useState(false)
+  const [syncCount, setSyncCount] = useState(0)
+  const [showSyncedModal, setShowSyncedModal] = useState(false)
   const [refreshTrigger, setRefreshTrigger] = useState(0)
   const [showResumeModal, setShowResumeModal] = useState(false)
   const [showImageViewer, setShowImageViewer] = useState(false)
@@ -117,8 +115,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
               description: post.description
             }))
             setUserPosts(transformedPosts)
-            setFollowerCount(data.user.stats?.followers || 0)
-            setFollowingCount(data.user.stats?.following || 0)
+            setSyncCount(data.user.stats?.synced || 0)
             setUserApplications([]) // Other users don't see applications
           } else {
             console.error('Error loading user profile:', data.error)
@@ -162,10 +159,9 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             setUserApplications([])
           }
 
-          // Load follow counts
-          const followStatus = await followApi.getFollowStatus(currentUser._id, currentUser._id)
-          setFollowerCount(followStatus.followerCount)
-          setFollowingCount(followStatus.followingCount)
+          // Load sync count
+          const syncStatus = await syncApi.getSyncStatus(currentUser._id, currentUser._id)
+          setSyncCount(syncStatus.syncCount)
         }
 
       } catch (error) {
@@ -245,8 +241,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
 
   // Determine the active profile data source
   let activeProfileSource: any = displayBaseUser
-  let activeFollowerCount = followerCount
-  let activeFollowingCount = followingCount
+  let activeSyncCount = syncCount
   let activePosts = userPosts
 
   if (shouldDisplayOrgProfile) {
@@ -265,9 +260,9 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
       bannerImage: org.bannerImage || '',
       isOrganization: true, // New flag for easy identification
     }
-    // TODO: Implement actual fetching of organization follower/following counts.
-    activeFollowerCount = org.followers?.length || 0
-    activeFollowingCount = org.following?.length || 0
+    // Organizations still use followers/following system (not syncedUsers)
+    // For now, use followers count as sync count for organizations
+    activeSyncCount = org.followers?.length || 0
     // Posts still load for the user's ID, which should ideally be posts associated with the organization. 
     // This depends on how posts are linked (to postedByOrganization or postedBy user).
   }
@@ -295,8 +290,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
     professionalDetails: activeProfileSource.professionalDetails || null,
     isOrganization: activeProfileSource.isOrganization || false, // Use the new flag
     stats: {
-      following: activeFollowingCount,
-      followers: activeFollowerCount,
+      synced: activeSyncCount,
       posts: activePosts.length, // Should ideally be org posts count
       likes: activeProfileSource.likes?.length || 0 // User-specific
     }
@@ -317,7 +311,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
     education: [],
     openSourceContributions: [],
     isOrganization: false,
-    stats: { following: 0, followers: 0, posts: 0, likes: 0 }
+    stats: { synced: 0, posts: 0, likes: 0 }
   }
 
   // User data is now loaded from API and stored in state
@@ -1209,33 +1203,24 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
               <div className="flex items-center justify-between mt-6">
                 <div className="flex gap-8 text-sm">
                   <div
-                    onClick={() => setShowFollowingModal(true)}
+                    onClick={() => setShowSyncedModal(true)}
                     className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
                   >
                     <span className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors duration-200">
-                      {profile.stats.following}
+                      {profile.stats.synced}
                     </span>
-                    <span className="text-text_secondary-light dark:text-text_secondary-dark font-medium">Following</span>
-                  </div>
-                  <div
-                    onClick={() => setShowFollowersModal(true)}
-                    className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
-                  >
-                    <span className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors duration-200">
-                      {profile.stats.followers}
-                    </span>
-                    <span className="text-text_secondary-light dark:text-text_secondary-dark font-medium">Followers</span>
+                    <span className="text-text_secondary-light dark:text-text_secondary-dark font-medium">Sync</span>
                   </div>
                 </div>
                 <div className="flex gap-3">
                   {isViewingOtherUser ? (
-                    // Show follow button for other users
-                    <FollowButton
+                    // Show sync button for other users
+                    <SyncButton
                       targetUserId={viewingUserId || ''}
                       targetUserName={profile.name}
                       showCounts={false}
-                      onFollowChange={(isFollowing, followerCount) => {
-                        setFollowerCount(followerCount)
+                      onSyncChange={(isSynced, syncCount) => {
+                        setSyncCount(syncCount)
                       }}
                     />
                   ) : (
@@ -1362,22 +1347,12 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
         }}
       />
 
-      {/* Followers Modal */}
-      <FollowersModal
-        isOpen={showFollowersModal}
-        onClose={() => setShowFollowersModal(false)}
-        userId={user?._id || ''}
-        userName={user?.name || ''}
-        type="followers"
-      />
-
-      {/* Following Modal */}
-      <FollowersModal
-        isOpen={showFollowingModal}
-        onClose={() => setShowFollowingModal(false)}
-        userId={user?._id || ''}
-        userName={user?.name || ''}
-        type="following"
+      {/* Synced Users Modal */}
+      <SyncedUsersModal
+        isOpen={showSyncedModal}
+        onClose={() => setShowSyncedModal(false)}
+        userId={isViewingOtherUser ? (viewingUserId || '') : (user?._id || '')}
+        userName={isViewingOtherUser ? (viewingUser?.name || '') : (user?.name || '')}
       />
 
       {/* Resume View Modal */}

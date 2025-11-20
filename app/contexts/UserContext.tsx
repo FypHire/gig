@@ -99,8 +99,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
                 bio: 'Welcome to the platform!',
                 isProfessional: false,
                 createdAt: new Date().toISOString(),
-                followers: [],
-                following: []
+                syncedUsers: []
               })
               setCurrentAccountType('user')
             }

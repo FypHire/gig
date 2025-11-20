@@ -99,8 +99,8 @@ export default function NotificationBell() {
         return '❤️'
       case 'comment':
         return '💬'
-      case 'follow':
-        return '👤'
+      case 'sync_request':
+        return '🔗'
       case 'mention':
         return '🔔'
       case 'message':

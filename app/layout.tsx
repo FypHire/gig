@@ -2,6 +2,7 @@ import './globals.css'
 import { PropelAuthProvider } from './auth-provider'
 import { ToastProvider } from './components/Toaster'
 import { ModalProvider } from './contexts/ModalContext'
+import SocketProvider from './components/SocketProvider'
 
 export const metadata = {
   title: 'FYPHire',
@@ -22,11 +23,13 @@ export default function RootLayout({
     <html lang="en">
       <body className="font-sans">
         <PropelAuthProvider>
-          <ToastProvider>
-            <ModalProvider>
-              {children}
-            </ModalProvider>
-          </ToastProvider>
+          <SocketProvider>
+            <ToastProvider>
+              <ModalProvider>
+                {children}
+              </ModalProvider>
+            </ToastProvider>
+          </SocketProvider>
         </PropelAuthProvider>
       </body>
     </html>

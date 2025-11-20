@@ -77,7 +77,8 @@ export async function vectorSearch<T = any>(
     }
 
     // Execute the search
-    const results = await collection.aggregate(pipeline).toArray()
+    // Mongoose aggregate returns a promise, not a cursor
+    const results = await collection.aggregate(pipeline).exec()
 
     return results.map((doc: any) => ({
       document: doc,
@@ -140,7 +141,7 @@ export async function findSimilar<T = any>(
       })
     }
 
-    const results = await collection.aggregate(pipeline).toArray()
+    const results = await collection.aggregate(pipeline).exec()
 
     return results.map((doc: any) => ({
       document: doc,
@@ -195,7 +196,7 @@ export async function hybridSearch<T = any>(
           vectorScore: { $meta: 'vectorSearchScore' }
         }
       }
-    ]).toArray()
+    ]).exec()
 
     // Perform text search
     const textSearchQuery: any = {
@@ -208,7 +209,7 @@ export async function hybridSearch<T = any>(
       Object.assign(textSearchQuery, filter)
     }
 
-    const textResults = await collection.find(textSearchQuery).limit(limit * 2).toArray()
+    const textResults = await collection.find(textSearchQuery).limit(limit * 2).exec()
 
     // Merge and rank results
     const mergedResults = new Map<string, any>()

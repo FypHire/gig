@@ -11,38 +11,81 @@ const path = require('path')
 dotenv.config({ path: path.resolve(__dirname, '../.env') })
 
 const MONGODB_URI = process.env.MONGODB_URI
+const HUGGINGFACE_API_KEY = process.env.HUGGINGFACE_API_KEY
 
 if (!MONGODB_URI) {
   console.error('❌ MONGODB_URI not found in environment variables')
   process.exit(1)
 }
 
-// Generate embedding locally (NO API CALLS - completely offline!)
+if (!HUGGINGFACE_API_KEY) {
+  console.warn('⚠️ HUGGINGFACE_API_KEY not found - will use fallback local embeddings')
+  console.warn('⚠️ For better accuracy, get a free API key from https://huggingface.co/settings/tokens')
+} else {
+  console.log('✅ Using Hugging Face API for high-quality embeddings')
+}
+
+// Generate embedding using Hugging Face API (with fallback)
 async function generateEmbedding(text) {
+  const apiKey = HUGGINGFACE_API_KEY
+
+  // Try Hugging Face API first
+  if (apiKey) {
+    try {
+      const cleanText = text.replace(/\s+/g, ' ').trim().substring(0, 8000)
+
+      const response = await fetch(
+        'https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2',
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            inputs: cleanText,
+            options: {
+              wait_for_model: true
+            }
+          })
+        }
+      )
+
+      if (response.ok) {
+        const embedding = await response.json()
+        if (Array.isArray(embedding) && embedding.length > 0) {
+          return embedding
+        }
+      }
+    } catch (error) {
+      console.warn('⚠️ Hugging Face API error, using fallback:', error.message)
+    }
+  }
+
+  // Fallback to local method
+  return generateLocalEmbedding(text)
+}
+
+// Fallback local embedding generation
+function generateLocalEmbedding(text) {
   const cleanText = text.toLowerCase().replace(/\s+/g, ' ').trim()
   
-  // Create a simple but effective embedding using text features
   const embedding = new Array(384).fill(0)
-  
-  // Extract features
   const words = cleanText.split(' ')
   const chars = cleanText.split('')
   
-  // Feature 1: Word-based features (first 128 dimensions)
   for (let i = 0; i < words.length && i < 128; i++) {
     const word = words[i]
     const hash = simpleHash(word)
     embedding[i] = Math.sin(hash) * 0.5 + 0.5
   }
   
-  // Feature 2: Character n-grams (next 128 dimensions)
   for (let i = 0; i < chars.length - 2 && i < 128; i++) {
     const trigram = chars[i] + chars[i + 1] + chars[i + 2]
     const hash = simpleHash(trigram)
     embedding[128 + i] = Math.cos(hash) * 0.5 + 0.5
   }
   
-  // Feature 3: Semantic keywords (last 128 dimensions)
   const keywords = [
     'react', 'javascript', 'typescript', 'node', 'python', 'java', 'senior', 'junior',
     'developer', 'engineer', 'frontend', 'backend', 'fullstack', 'remote', 'onsite',
@@ -56,7 +99,6 @@ async function generateEmbedding(text) {
     embedding[256 + i] = Math.min(count / 10, 1.0)
   }
   
-  // Normalize the vector
   const magnitude = Math.sqrt(embedding.reduce((sum, val) => sum + val * val, 0))
   if (magnitude > 0) {
     for (let i = 0; i < embedding.length; i++) {
@@ -109,8 +151,9 @@ async function generateUserEmbeddings() {
 
   for (const user of users) {
     try {
-      // Skip if already has embedding
-      if (user.profileEmbedding && user.profileEmbedding.length > 0) {
+      // Skip if already has embedding (unless force mode)
+      const forceRegenerate = process.argv.includes('--force')
+      if (!forceRegenerate && user.profileEmbedding && user.profileEmbedding.length > 0) {
         skipped++
         continue
       }
@@ -160,8 +203,9 @@ async function generateJobEmbeddings() {
 
   for (const job of jobs) {
     try {
-      // Skip if already has embedding
-      if (job.contentEmbedding && job.contentEmbedding.length > 0) {
+      // Skip if already has embedding (unless force mode)
+      const forceRegenerate = process.argv.includes('--force')
+      if (!forceRegenerate && job.contentEmbedding && job.contentEmbedding.length > 0) {
         skipped++
         continue
       }
@@ -214,8 +258,9 @@ async function generateJobPostEmbeddings() {
 
   for (const jobPost of jobPosts) {
     try {
-      // Skip if already has embedding
-      if (jobPost.contentEmbedding && jobPost.contentEmbedding.length > 0) {
+      // Skip if already has embedding (unless force mode)
+      const forceRegenerate = process.argv.includes('--force')
+      if (!forceRegenerate && jobPost.contentEmbedding && jobPost.contentEmbedding.length > 0) {
         skipped++
         continue
       }
@@ -268,8 +313,9 @@ async function generateSocialPostEmbeddings() {
 
   for (const post of socialPosts) {
     try {
-      // Skip if already has embedding
-      if (post.contentEmbedding && post.contentEmbedding.length > 0) {
+      // Skip if already has embedding (unless force mode)
+      const forceRegenerate = process.argv.includes('--force')
+      if (!forceRegenerate && post.contentEmbedding && post.contentEmbedding.length > 0) {
         skipped++
         continue
       }
@@ -361,6 +407,13 @@ const SocialPostSchema = new mongoose.Schema({
 // Main function
 async function main() {
   try {
+    // Check for --force flag
+    const forceRegenerate = process.argv.includes('--force')
+    
+    if (forceRegenerate) {
+      console.log('🔄 Force regenerate mode: Will regenerate ALL embeddings')
+    }
+    
     console.log('🚀 Starting embedding generation...')
     console.log(`📡 Connecting to MongoDB...`)
 

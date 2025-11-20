@@ -42,9 +42,11 @@ export async function GET(request: NextRequest) {
         name: user.name,
         bio: user.bio,
         skills: user.skills,
-        interests: user.interests,
+        aiSkills: user.aiSkills,
+        aiSummary: user.aiSummary,
         experience: user.experience,
-        education: user.education
+        education: user.education,
+        aiEducation: user.aiEducation
       })
 
       userEmbedding = await generateEmbedding(profileText)
@@ -98,7 +100,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const {
       skills = [],
-      interests = [],
       experience = '',
       location = '',
       jobType = '',
@@ -108,7 +109,6 @@ export async function POST(request: NextRequest) {
     // Create search text from criteria
     const searchText = prepareTextForEmbedding({
       skills,
-      interests,
       experience,
       location,
       jobType
@@ -148,7 +148,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      criteria: { skills, interests, experience, location, jobType },
+      criteria: { skills, experience, location, jobType },
       recommendations: recommendations.map(r => ({
         ...r.document,
         matchScore: r.score,

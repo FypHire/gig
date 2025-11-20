@@ -249,10 +249,9 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
     }
   }
 
-  // Semantic search handler
+  // Semantic search handler - Now uses Vector Search API
   const handleSemanticSearch = async () => {
-    if (!searchQuery.trim() || searchQuery.length < 10) {
-      // Too short for semantic search, use regular search
+    if (!searchQuery.trim()) {
       setIsSemanticSearch(false)
       setSemanticSearchParams(null)
       return
@@ -260,15 +259,61 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
 
     try {
       setSemanticLoading(true)
-      const params = await analyzeSearchQuery(searchQuery)
+      toast?.('🤖 AI Search: Searching with semantic understanding...', 'info')
 
-      if (params) {
-        setSemanticSearchParams(params)
+      // Call the new vector search API
+      const response = await fetch('/api/search/vector', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: searchQuery,
+          collections: ['jobPosts', 'socialPosts'],
+          searchType: 'hybrid',
+          limit: 50,
+          minScore: 0.5
+        })
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        // Update jobs with search results
+        if (data.results.jobPosts && Array.isArray(data.results.jobPosts)) {
+          setJobs(data.results.jobPosts)
+        }
+
+        // Update social posts with search results
+        if (data.results.socialPosts && Array.isArray(data.results.socialPosts)) {
+          // Transform to match the expected format
+          const transformedPosts = data.results.socialPosts.map((post: any) => ({
+            id: post._id,
+            author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
+            username: post.postedBy?.email?.split('@')[0] || 'unknown',
+            authorId: post.postedBy?._id || post.postedBy,
+            content: post.content,
+            postType: post.postType,
+            commentsEnabled: post.commentsEnabled,
+            createdAt: new Date(post.createdAt),
+            likes: post.likes?.length || 0,
+            comments: 0,
+            image: post.images?.[0],
+            profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
+            postedByOrganization: post.postedByOrganization,
+            hashtags: post.hashtags || [],
+            searchScore: post.searchScore
+          }))
+          setSocialPosts(transformedPosts)
+        }
+
         setIsSemanticSearch(true)
-        toast?.(`🤖 AI Search: ${params.intent}`, 'info')
+        const totalResults = (data.results.jobPosts?.length || 0) + (data.results.socialPosts?.length || 0)
+        toast?.(`✨ Found ${totalResults} results using AI search`, 'success')
+      } else {
+        throw new Error(data.error || 'Search failed')
       }
     } catch (error) {
       console.error('Semantic search error:', error)
+      toast?.('AI search failed, showing regular results', 'error')
       setIsSemanticSearch(false)
     } finally {
       setSemanticLoading(false)
@@ -381,11 +426,47 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
   filteredJobs = filteredJobs.filter(job => matchesTimeFilter(job.createdAt))
   filteredSocialPosts = filteredSocialPosts.filter(post => matchesTimeFilter(post.createdAt))
 
-  const clearSearch = () => {
+  const clearSearch = async () => {
     setSearchQuery('')
     setUsers([])
-    setIsSemanticSearch(false)
-    setSemanticSearchParams(null)
+    
+    // If AI search was active, reload original data
+    if (isSemanticSearch) {
+      setIsSemanticSearch(false)
+      setSemanticSearchParams(null)
+      
+      try {
+        // Reload original jobs and posts
+        const [jobsResponse, postsResponse] = await Promise.all([
+          jobApi.getJobs({ isActive: true, limit: jobsLimit }),
+          postsApi.getPosts({ type: 'social', limit: postsLimit })
+        ])
+        
+        setJobs(jobsResponse.jobs)
+        
+        const transformedPosts = postsResponse.posts.map((post: any) => ({
+          id: post._id,
+          author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
+          username: post.postedBy?.email?.split('@')[0] || 'unknown',
+          authorId: post.postedBy?._id || post.postedBy,
+          content: post.content,
+          postType: post.postType,
+          commentsEnabled: post.commentsEnabled,
+          createdAt: new Date(post.createdAt),
+          likes: post.likes?.length || 0,
+          comments: 0,
+          image: post.images?.[0],
+          profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
+          postedByOrganization: post.postedByOrganization,
+          hashtags: post.hashtags || []
+        }))
+        setSocialPosts(transformedPosts)
+        
+        toast?.('Showing all posts', 'info')
+      } catch (error) {
+        console.error('Error reloading data:', error)
+      }
+    }
   }
 
   const handleRefresh = async () => {

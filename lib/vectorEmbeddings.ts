@@ -30,7 +30,7 @@ export async function generateEmbedding(text: string): Promise<number[]> {
     // Clean and prepare text
     const cleanText = text.replace(/\s+/g, ' ').trim().substring(0, 8000)
 
-    // Use Hugging Face Inference API with authentication
+    // Use Hugging Face Inference API endpoint
     const response = await fetch(
       'https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2',
       {

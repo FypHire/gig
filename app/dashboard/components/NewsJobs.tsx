@@ -29,6 +29,10 @@ interface NewsItem {
     }
     slug?: string
     language?: string
+    // Job opening specific fields
+    status?: 'active' | 'closing-soon' | 'expired' | 'draft'
+    deadline?: Date | string
+    daysUntilDeadline?: number
 }
 
 interface NewsResponse {
@@ -184,7 +188,10 @@ export default function NewsJobs() {
                         comments: 0,
                         reactions: job.views || 0,
                         positiveReactions: job.applications || 0
-                    }
+                    },
+                    status: job.status,
+                    deadline: job.deadline,
+                    daysUntilDeadline: job.daysUntilDeadline
                 }))
                 setJobOpenings(jobItems)
                 console.log('✅ Job openings set:', jobItems.length)
@@ -229,6 +236,19 @@ export default function NewsJobs() {
         if (diffDays === 1) return 'Yesterday'
         if (diffDays < 7) return `${diffDays} days ago`
         return dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    }
+
+    const formatDeadline = (deadline: Date | string) => {
+        const now = new Date()
+        const deadlineObj = deadline instanceof Date ? deadline : new Date(deadline)
+        
+        // Check if the date is valid
+        if (isNaN(deadlineObj.getTime())) {
+            return 'Unknown deadline'
+        }
+        
+        // Always show the formatted date for deadlines
+        return deadlineObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     }
 
     // Article View
@@ -293,6 +313,43 @@ export default function NewsJobs() {
                                     <TrendingUp size={18} />
                                     <span className="font-medium">{selectedItem.readTime}</span>
                                 </div>
+                                
+                                {/* Status Badge for Job Openings */}
+                                {selectedItem.category === 'job-opening' && selectedItem.status && (
+                                    <div className="flex items-center gap-2">
+                                        <span className={`px-4 py-2 rounded-lg text-sm font-bold ${
+                                            selectedItem.status === 'active' ? 'bg-green-500/20 text-green-600 dark:text-green-400' :
+                                            selectedItem.status === 'closing-soon' ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400' :
+                                            selectedItem.status === 'expired' ? 'bg-red-500/20 text-red-600 dark:text-red-400' :
+                                            'bg-gray-500/20 text-gray-600 dark:text-gray-400'
+                                        }`}>
+                                            {selectedItem.status === 'active' ? '✓ Active' :
+                                             selectedItem.status === 'closing-soon' ? '⚠ Closing Soon' :
+                                             selectedItem.status === 'expired' ? '✕ Expired' :
+                                             'Draft'}
+                                        </span>
+                                    </div>
+                                )}
+                                
+                                {/* Deadline for Job Openings */}
+                                {selectedItem.category === 'job-opening' && selectedItem.deadline && (
+                                    <div className="flex items-center gap-2 px-4 py-2 bg-accent/10 rounded-lg">
+                                        <Calendar size={18} className="text-accent" />
+                                        <div className="flex flex-col">
+                                            <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">Deadline</span>
+                                            <span className="font-bold text-accent">{formatDeadline(selectedItem.deadline)}</span>
+                                        </div>
+                                        {selectedItem.daysUntilDeadline !== undefined && selectedItem.daysUntilDeadline >= 0 && (
+                                            <span className={`ml-2 px-3 py-1 rounded-full text-xs font-bold ${
+                                                selectedItem.daysUntilDeadline <= 3 ? 'bg-red-500/20 text-red-600 dark:text-red-400' :
+                                                selectedItem.daysUntilDeadline <= 7 ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400' :
+                                                'bg-green-500/20 text-green-600 dark:text-green-400'
+                                            }`}>
+                                                {selectedItem.daysUntilDeadline} {selectedItem.daysUntilDeadline === 1 ? 'day' : 'days'} remaining
+                                            </span>
+                                        )}
+                                    </div>
+                                )}
 
                                 {/* Author Information */}
                                 {selectedItem.author && (
@@ -533,7 +590,7 @@ export default function NewsJobs() {
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
                                         
                                         {/* Category Badge on Image */}
-                                        <div className="absolute top-3 left-3">
+                                        <div className="absolute top-3 left-3 flex gap-2">
                                             <span className={`px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm ${item.category === 'news'
                                                 ? 'bg-primary/90 text-black'
                                                 : 'bg-accent/90 text-black'
@@ -550,6 +607,21 @@ export default function NewsJobs() {
                                                     </span>
                                                 )}
                                             </span>
+                                            
+                                            {/* Status Badge for Job Openings */}
+                                            {item.category === 'job-opening' && item.status && (
+                                                <span className={`px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm ${
+                                                    item.status === 'active' ? 'bg-green-500/90 text-white' :
+                                                    item.status === 'closing-soon' ? 'bg-orange-500/90 text-white' :
+                                                    item.status === 'expired' ? 'bg-red-500/90 text-white' :
+                                                    'bg-gray-500/90 text-white'
+                                                }`}>
+                                                    {item.status === 'active' ? '✓ Active' :
+                                                     item.status === 'closing-soon' ? '⚠ Closing Soon' :
+                                                     item.status === 'expired' ? '✕ Expired' :
+                                                     'Draft'}
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
                                 )}
@@ -578,6 +650,25 @@ export default function NewsJobs() {
                                                 <span className="font-medium">{item.source}</span>
                                             </div>
                                         </div>
+                                        
+                                        {/* Deadline for Job Openings */}
+                                        {item.category === 'job-opening' && item.deadline && (
+                                            <div className="flex items-center gap-2 text-xs">
+                                                <Calendar size={14} className="text-accent" />
+                                                <span className="font-medium text-accent">
+                                                    Deadline: {formatDeadline(item.deadline)}
+                                                </span>
+                                                {item.daysUntilDeadline !== undefined && item.daysUntilDeadline >= 0 && (
+                                                    <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                                                        item.daysUntilDeadline <= 3 ? 'bg-red-500/20 text-red-600 dark:text-red-400' :
+                                                        item.daysUntilDeadline <= 7 ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400' :
+                                                        'bg-green-500/20 text-green-600 dark:text-green-400'
+                                                    }`}>
+                                                        {item.daysUntilDeadline} {item.daysUntilDeadline === 1 ? 'day' : 'days'} remaining
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
                                         
                                         {/* Author Information */}
                                         {item.author && (

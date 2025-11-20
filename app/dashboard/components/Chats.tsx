@@ -136,7 +136,7 @@ export default function Chats() {
     }
   }, [userSearchQuery, user?._id, chats])
 
-  // Load messages for selected chat
+  // Load messages for selected chat - Initial load and refresh
   useEffect(() => {
     const loadMessages = async () => {
       if (!selectedChat || !user?._id) return
@@ -146,7 +146,15 @@ export default function Chats() {
         const response = await fetch(`/api/chat/messages/${selectedChat.roomId}`)
         if (response.ok) {
           const data = await response.json()
-          setMessages(data || [])
+          
+          // Sort messages by createdAt to ensure proper order
+          const sortedMessages = (data || []).sort((a: Message, b: Message) => {
+            const timeA = new Date(a.createdAt).getTime()
+            const timeB = new Date(b.createdAt).getTime()
+            return timeA - timeB
+          })
+          
+          setMessages(sortedMessages)
           
           // Mark messages as read
           await fetch(`/api/chat/messages/${selectedChat.roomId}/read`, {
@@ -165,7 +173,7 @@ export default function Chats() {
     }
 
     loadMessages()
-  }, [selectedChat, user?._id])
+  }, [selectedChat?.roomId, user?._id]) // Only reload when roomId changes
 
   // Stop typing helper function
   const stopTyping = useCallback(() => {
@@ -214,16 +222,34 @@ export default function Chats() {
     }
   }, [socket, selectedChat, stopTyping])
 
-  // Socket.IO: Listen for new messages
+  // Socket.IO: Listen for new messages - Real-time updates
   useEffect(() => {
-    if (!socket) return
+    if (!socket || !user?._id) return
 
     const handleReceiveMessage = (message: Message) => {
+      console.log('📨 Received message:', message)
+
+      // Update messages for the current chat (if viewing that chat)
       if (message.roomId === selectedChat?.roomId) {
-        setMessages((prev) => [...prev, message])
+        setMessages((prev) => {
+          // Check if message already exists (prevent duplicates)
+          const exists = prev.some(m => m._id === message._id)
+          if (exists) return prev
+
+          // Remove optimistic message if it exists (replace with real one)
+          const withoutOptimistic = prev.filter(m => !m._id.startsWith('temp-'))
+          
+          // Add new message and sort by createdAt
+          const updated = [...withoutOptimistic, message].sort((a, b) => {
+            const timeA = new Date(a.createdAt).getTime()
+            const timeB = new Date(b.createdAt).getTime()
+            return timeA - timeB
+          })
+          return updated
+        })
         
-        // Mark as read if it's the current room
-        if (user?._id && message.senderId !== user._id) {
+        // Mark as read if it's the current room and not from current user
+        if (message.senderId !== user._id) {
           fetch(`/api/chat/messages/${message.roomId}/read`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -232,11 +258,13 @@ export default function Chats() {
         }
       }
 
-      // Update chat list with new last message
+      // Always update chat list with new last message (even if viewing different chat)
       setChats((prev) => {
         const existingChat = prev.find(c => c.roomId === message.roomId)
+        
         if (existingChat) {
-          return prev.map((chat) =>
+          // Update existing chat - move to top and update last message
+          const updated = prev.map((chat) =>
             chat.roomId === message.roomId
               ? {
                   ...chat,
@@ -246,15 +274,23 @@ export default function Chats() {
                     createdAt: message.createdAt
                   },
                   unreadCount:
-                    message.senderId !== user?._id && chat.roomId !== selectedChat?.roomId
+                    message.senderId !== user._id && chat.roomId !== selectedChat?.roomId
                       ? chat.unreadCount + 1
                       : chat.unreadCount
                 }
               : chat
           )
+          
+          // Sort by last message time (most recent first)
+          return updated.sort((a, b) => {
+            const timeA = new Date(a.lastMessage.createdAt).getTime()
+            const timeB = new Date(b.lastMessage.createdAt).getTime()
+            return timeB - timeA
+          })
         } else {
-          // New chat - add it to the list
-          return [{
+          // New chat - add it to the top of the list
+          // We'll need to fetch user details, but add placeholder for now
+          const newChat: ChatRoom = {
             roomId: message.roomId,
             otherUser: null, // Will be populated when we reload chats
             lastMessage: {
@@ -262,8 +298,20 @@ export default function Chats() {
               senderId: message.senderId,
               createdAt: message.createdAt
             },
-            unreadCount: message.senderId !== user?._id ? 1 : 0
-          }, ...prev]
+            unreadCount: message.senderId !== user._id ? 1 : 0
+          }
+          
+          // Reload chats to get user details for new chat
+          fetch(`/api/chat/rooms?userId=${user._id}`)
+            .then(res => res.json())
+            .then(data => {
+              if (data.chats) {
+                setChats(data.chats)
+              }
+            })
+            .catch(console.error)
+          
+          return [newChat, ...prev]
         }
       })
     }
@@ -353,15 +401,60 @@ export default function Chats() {
   const handleSendMessage = () => {
     if (!newMessage.trim() || !selectedChat || !user?._id || !socket) return
 
+    const messageText = newMessage.trim()
     const messageData = {
       roomId: selectedChat.roomId,
       senderId: user._id,
-      text: newMessage.trim()
+      text: messageText
     }
 
+    // Optimistic update - add message immediately to UI
+    const optimisticMessage: Message = {
+      _id: `temp-${Date.now()}`,
+      roomId: selectedChat.roomId,
+      senderId: user._id,
+      text: messageText,
+      createdAt: new Date().toISOString(),
+      read: false
+    }
+
+    setMessages((prev) => {
+      const updated = [...prev, optimisticMessage].sort((a, b) => {
+        const timeA = new Date(a.createdAt).getTime()
+        const timeB = new Date(b.createdAt).getTime()
+        return timeA - timeB
+      })
+      return updated
+    })
+
+    // Update chat list optimistically
+    setChats((prev) => {
+      const updated = prev.map((chat) =>
+        chat.roomId === selectedChat.roomId
+          ? {
+              ...chat,
+              lastMessage: {
+                text: messageText,
+                senderId: user._id,
+                createdAt: new Date()
+              }
+            }
+          : chat
+      )
+      // Sort by last message time
+      return updated.sort((a, b) => {
+        const timeA = new Date(a.lastMessage.createdAt).getTime()
+        const timeB = new Date(b.lastMessage.createdAt).getTime()
+        return timeB - timeA
+      })
+    })
+
+    // Send message via Socket.IO
     socket.emit('send_message', messageData)
     setNewMessage('')
     stopTyping()
+
+    // The real message will replace the optimistic one when received via Socket.IO
   }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {

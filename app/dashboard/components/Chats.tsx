@@ -222,19 +222,43 @@ export default function Chats() {
     }
   }, [socket, selectedChat, stopTyping])
 
-  // Socket.IO: Listen for new messages - Real-time updates
+  // Use refs to access current state without causing re-renders
+  const selectedChatRef = useRef(selectedChat)
+  const userIdRef = useRef(user?._id)
+
   useEffect(() => {
-    if (!socket || !user?._id) return
+    selectedChatRef.current = selectedChat
+  }, [selectedChat])
+
+  useEffect(() => {
+    userIdRef.current = user?._id
+  }, [user?._id])
+
+  // Socket.IO: Listen for new messages - ALWAYS ACTIVE (Real-time updates)
+  useEffect(() => {
+    if (!socket || !user?._id) {
+      console.log('⚠️ Socket not available or user not loaded')
+      return
+    }
+
+    console.log('✅ Setting up Socket.IO listeners for real-time messages')
 
     const handleReceiveMessage = (message: Message) => {
-      console.log('📨 Received message:', message)
+      console.log('📨 Real-time message received:', message)
+
+      const currentSelectedChat = selectedChatRef.current
+      const currentUserId = userIdRef.current
 
       // Update messages for the current chat (if viewing that chat)
-      if (message.roomId === selectedChat?.roomId) {
+      if (message.roomId === currentSelectedChat?.roomId) {
+        console.log('✅ Updating messages for current chat')
         setMessages((prev) => {
           // Check if message already exists (prevent duplicates)
           const exists = prev.some(m => m._id === message._id)
-          if (exists) return prev
+          if (exists) {
+            console.log('⚠️ Message already exists, skipping')
+            return prev
+          }
 
           // Remove optimistic message if it exists (replace with real one)
           const withoutOptimistic = prev.filter(m => !m._id.startsWith('temp-'))
@@ -245,20 +269,23 @@ export default function Chats() {
             const timeB = new Date(b.createdAt).getTime()
             return timeA - timeB
           })
+          console.log('✅ Messages updated, new count:', updated.length)
           return updated
         })
         
         // Mark as read if it's the current room and not from current user
-        if (message.senderId !== user._id) {
+        if (message.senderId !== currentUserId) {
           fetch(`/api/chat/messages/${message.roomId}/read`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: user._id })
+            body: JSON.stringify({ userId: currentUserId })
           }).catch(console.error)
         }
+      } else {
+        console.log('📬 Message for different chat, updating chat list only')
       }
 
-      // Always update chat list with new last message (even if viewing different chat)
+      // ALWAYS update chat list with new last message (even if viewing different chat)
       setChats((prev) => {
         const existingChat = prev.find(c => c.roomId === message.roomId)
         
@@ -274,7 +301,7 @@ export default function Chats() {
                     createdAt: message.createdAt
                   },
                   unreadCount:
-                    message.senderId !== user._id && chat.roomId !== selectedChat?.roomId
+                    message.senderId !== currentUserId && chat.roomId !== currentSelectedChat?.roomId
                       ? chat.unreadCount + 1
                       : chat.unreadCount
                 }
@@ -289,7 +316,6 @@ export default function Chats() {
           })
         } else {
           // New chat - add it to the top of the list
-          // We'll need to fetch user details, but add placeholder for now
           const newChat: ChatRoom = {
             roomId: message.roomId,
             otherUser: null, // Will be populated when we reload chats
@@ -298,11 +324,11 @@ export default function Chats() {
               senderId: message.senderId,
               createdAt: message.createdAt
             },
-            unreadCount: message.senderId !== user._id ? 1 : 0
+            unreadCount: message.senderId !== currentUserId ? 1 : 0
           }
           
           // Reload chats to get user details for new chat
-          fetch(`/api/chat/rooms?userId=${user._id}`)
+          fetch(`/api/chat/rooms?userId=${currentUserId}`)
             .then(res => res.json())
             .then(data => {
               if (data.chats) {
@@ -317,7 +343,8 @@ export default function Chats() {
     }
 
     const handleTyping = (data: { userId: string; isTyping: boolean }) => {
-      if (data.userId !== user?._id && selectedChat?.roomId) {
+      const currentSelectedChat = selectedChatRef.current
+      if (data.userId !== userIdRef.current && currentSelectedChat?.roomId) {
         if (data.isTyping) {
           setTypingUser(data.userId)
         } else {
@@ -326,14 +353,19 @@ export default function Chats() {
       }
     }
 
+    // Register listeners
     socket.on('receive_message', handleReceiveMessage)
     socket.on('typing', handleTyping)
 
+    console.log('✅ Socket.IO listeners registered')
+
+    // Cleanup
     return () => {
+      console.log('🧹 Cleaning up Socket.IO listeners')
       socket.off('receive_message', handleReceiveMessage)
       socket.off('typing', handleTyping)
     }
-  }, [socket, selectedChat, user?._id])
+  }, [socket, user?._id]) // Only depend on socket and user, NOT selectedChat
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -399,7 +431,16 @@ export default function Chats() {
   }
 
   const handleSendMessage = () => {
-    if (!newMessage.trim() || !selectedChat || !user?._id || !socket) return
+    if (!newMessage.trim() || !selectedChat || !user?._id) {
+      console.log('⚠️ Cannot send message: missing requirements')
+      return
+    }
+
+    if (!socket || !isConnected) {
+      console.error('❌ Socket not connected! Cannot send message.')
+      alert('Connection lost. Please refresh the page.')
+      return
+    }
 
     const messageText = newMessage.trim()
     const messageData = {
@@ -408,7 +449,9 @@ export default function Chats() {
       text: messageText
     }
 
-    // Optimistic update - add message immediately to UI
+    console.log('📤 Sending message via Socket.IO:', messageData)
+
+    // Optimistic update - add message immediately to UI (NO API CALL)
     const optimisticMessage: Message = {
       _id: `temp-${Date.now()}`,
       roomId: selectedChat.roomId,
@@ -424,6 +467,7 @@ export default function Chats() {
         const timeB = new Date(b.createdAt).getTime()
         return timeA - timeB
       })
+      console.log('✅ Optimistic message added to UI')
       return updated
     })
 
@@ -449,12 +493,15 @@ export default function Chats() {
       })
     })
 
-    // Send message via Socket.IO
+    // Send message via Socket.IO ONLY (NO API FETCH)
     socket.emit('send_message', messageData)
+    console.log('✅ Message emitted to Socket.IO server')
+    
     setNewMessage('')
     stopTyping()
 
     // The real message will replace the optimistic one when received via Socket.IO
+    // NO window.location.reload() or fetchMessages() here!
   }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {

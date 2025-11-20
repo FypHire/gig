@@ -313,12 +313,11 @@ export const postsApi = {
   },
 
   async deletePost(postId: string, userId: string) {
-    const response = await fetch(`${API_BASE_URL}/api/posts/${postId}`, {
+    const response = await fetch(`${API_BASE_URL}/api/posts?postId=${postId}&userId=${userId}`, {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId })
+      headers: { 'Content-Type': 'application/json' }
     })
-    return handleResponse<{ success: boolean; message: string }>(response)
+    return handleResponse<{ message: string }>(response)
   }
 }
 

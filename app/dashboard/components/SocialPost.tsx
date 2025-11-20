@@ -56,6 +56,9 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const [replyText, setReplyText] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editContent, setEditContent] = useState(post.content)
+  const [saving, setSaving] = useState(false)
   const commentsEnabled = post.commentsEnabled !== false // Default to true
 
   // Load like status on component mount
@@ -294,6 +297,46 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     return `${Math.floor(diffInSeconds / 86400)}d`
   }
 
+  // Edit post functionality
+  const handleEditPost = async () => {
+    if (!user || !editContent.trim()) return
+
+    setSaving(true)
+    try {
+      const response = await fetch(`/api/posts?postId=${post.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user._id,
+          content: editContent
+        })
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to update post')
+      }
+
+      const data = await response.json()
+      
+      // Update local state
+      post.content = editContent
+      setIsEditing(false)
+      
+      // Show success message
+      alert('Post updated successfully!')
+    } catch (error) {
+      console.error('Failed to update post:', error)
+      alert('Failed to update post. Please try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const cancelEdit = () => {
+    setEditContent(post.content)
+    setIsEditing(false)
+  }
+
   // Delete post functionality
   const handleDeletePost = async () => {
     if (!user) return
@@ -432,24 +475,62 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
               )}
             </div>
             
-            {/* Delete button for post author */}
+            {/* Edit and Delete buttons for post author */}
             {isPostAuthor && (
-              <button
-                onClick={() => setShowDeleteModal(true)}
-                disabled={deleting}
-                className="text-text_secondary-light dark:text-text_secondary-dark hover:text-red-600 dark:hover:text-red-500 transition-colors p-1.5 rounded-full hover:bg-red-100 dark:hover:bg-red-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Delete post"
-              >
-                <Trash2 size={16} />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setIsEditing(true)}
+                  disabled={isEditing || deleting}
+                  className="text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-blue-500 transition-colors p-1.5 rounded-full hover:bg-blue-100 dark:hover:bg-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                  title="Edit post"
+                >
+                  <Edit3 size={16} />
+                </button>
+                <button
+                  onClick={() => setShowDeleteModal(true)}
+                  disabled={deleting || isEditing}
+                  className="text-text_secondary-light dark:text-text_secondary-dark hover:text-red-600 dark:hover:text-red-500 transition-colors p-1.5 rounded-full hover:bg-red-100 dark:hover:bg-red-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                  title="Delete post"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
             )}
           </div>
 
           {/* Post Content */}
           <div className="mb-2">
-            <p className="text-sm md:text-base text-text_primary-light dark:text-text_primary-dark whitespace-pre-wrap">
-              {post.content}
-            </p>
+            {isEditing ? (
+              <div className="space-y-2">
+                <textarea
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  className="w-full p-3 border border-border-light dark:border-border-dark rounded-lg bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                  rows={4}
+                  placeholder="Edit your post..."
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleEditPost}
+                    disabled={saving || !editContent.trim()}
+                    className="px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
+                  >
+                    {saving ? 'Saving...' : 'Save'}
+                  </button>
+                  <button
+                    onClick={cancelEdit}
+                    disabled={saving}
+                    className="px-4 py-2 bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark rounded-lg hover:bg-background-light dark:hover:bg-background-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm md:text-base text-text_primary-light dark:text-text_primary-dark whitespace-pre-wrap">
+                {post.content}
+              </p>
+            )}
           </div>
 
           {/* Job Post Details */}

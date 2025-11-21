@@ -126,11 +126,15 @@ const JobOpeningSchema = new Schema<IJobOpening>({
 })
 
 // Create indexes
-JobOpeningSchema.index({ status: 1, publishedAt: -1 })
-JobOpeningSchema.index({ company: 1 })
+JobOpeningSchema.index({ status: 1, publishedAt: -1 }) // Compound index for active jobs
+JobOpeningSchema.index({ status: 1, createdAt: -1 })
+JobOpeningSchema.index({ company: 1, createdAt: -1 })
 JobOpeningSchema.index({ tags: 1 })
+JobOpeningSchema.index({ jobType: 1, status: 1 })
+JobOpeningSchema.index({ location: 1, status: 1 })
 JobOpeningSchema.index({ deadline: 1 })
-JobOpeningSchema.index({ title: 'text', content: 'text', company: 'text' })
+JobOpeningSchema.index({ createdAt: -1 })
+JobOpeningSchema.index({ title: 'text', content: 'text', company: 'text', tags: 'text' })
 
 // Middleware to calculate days until deadline and generate embeddings
 JobOpeningSchema.pre('save', async function(next) {

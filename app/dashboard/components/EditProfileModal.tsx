@@ -448,20 +448,26 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
   }
 
   const uploadResumeFile = async (file: File): Promise<string> => {
-    // This is a mock implementation
-    // In a real app, you would:
-    // 1. Upload to a cloud service (Cloudinary, AWS S3, etc.)
-    // 2. Get the public URL back
-    // 3. Return that URL
-    
-    // For now, we'll create a data URL
-    return new Promise((resolve) => {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        resolve(e.target?.result as string)
+    try {
+      const formData = new FormData()
+      formData.append("file", file)
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      })
+
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.error || "Upload failed")
       }
-      reader.readAsDataURL(file)
-    })
+
+      const result = await response.json()
+      return result.url
+    } catch (error: any) {
+      console.error("Error uploading resume to Cloudinary:", error)
+      throw error
+    }
   }
 
   const handleRemoveResume = (index: number) => {

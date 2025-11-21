@@ -48,17 +48,21 @@ export async function GET(request: NextRequest) {
     
     const skip = (page - 1) * limit
     
+    // Optimized query with selective field projection
     const jobs = await JobPost.find(query)
-      .populate('postedBy', 'name email isProfessional')
-      .select('-__v')
+      .populate('postedBy', 'name email isProfessional profilePicture')
+      .select('postedBy title shortDescription detailedDescription jobType tags salary location skillsRequired company hashtags matchPercentage commentsEnabled applicationCount interviewRounds roundDetails customQuestions isActive createdAt')
       .limit(limit)
       .skip(skip)
       .sort({ createdAt: -1 })
       .lean()
     
-    const total = await JobPost.countDocuments(query)
+    // Use estimatedDocumentCount for better performance when no filters
+    const total = Object.keys(query).length > 0 
+      ? await JobPost.countDocuments(query)
+      : await JobPost.estimatedDocumentCount()
     
-    return NextResponse.json({
+    const response = NextResponse.json({
       jobs,
       pagination: {
         page,
@@ -67,6 +71,11 @@ export async function GET(request: NextRequest) {
         pages: Math.ceil(total / limit)
       }
     })
+    
+    // Add caching headers for GET requests (5 minutes)
+    response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600')
+    
+    return response
   } catch (error) {
     console.error('Error fetching jobs:', error)
     errorLogger.logError('Failed to fetch jobs', error, undefined, '/api/jobs')
@@ -181,7 +190,8 @@ export async function POST(request: NextRequest) {
     
     // Fetch again with populate for response
     const populatedJob = await JobPost.findById(jobPost._id)
-      .populate('postedBy', 'name email isProfessional')
+      .populate('postedBy', 'name email isProfessional profilePicture')
+      .select('postedBy title shortDescription detailedDescription jobType tags salary location skillsRequired company hashtags matchPercentage commentsEnabled applicationCount interviewRounds roundDetails customQuestions isActive createdAt')
       .lean() as any
     
     // Ensure these fields are always included in the response

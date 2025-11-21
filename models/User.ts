@@ -173,10 +173,13 @@ const UserSchema = new Schema<IUser>({
 })
 
 // Create indexes for better performance
-UserSchema.index({ email: 1 })
+// Note: authId already has an index from unique: true, so we don't need to add it again
+UserSchema.index({ email: 1 }, { unique: true })
 UserSchema.index({ isProfessional: 1 })
 UserSchema.index({ 'professionalDetails.status': 1 })
 UserSchema.index({ 'professionalDetails.organizationId': 1 })
+UserSchema.index({ createdAt: -1 })
+UserSchema.index({ name: 'text', bio: 'text', skills: 'text' })
 
 // Middleware to auto-generate embeddings when profile changes
 UserSchema.pre('save', async function(next) {

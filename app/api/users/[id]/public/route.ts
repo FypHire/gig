@@ -27,7 +27,7 @@ export async function GET(
     // Get user public data (exclude sensitive information)
     const user = await User.findById(userId)
       .populate('syncedUsers', 'name email profilePicture')
-      .select('name email bio location website profilePicture bannerImage resumes createdAt isProfessional professionalDetails syncedUsers')
+      .select('name email bio location website profilePicture bannerImage resumes createdAt isProfessional professionalDetails.organizationId professionalDetails.organizationName syncedUsers')
       .lean()
 
     if (!user) {
@@ -37,13 +37,13 @@ export async function GET(
       )
     }
 
-    // Get user's public posts
+    // Get user's public posts with optimized query
     const skip = (page - 1) * limit
     const posts = await SocialPost.find({ postedBy: userId })
       .populate('postedBy', 'name email profilePicture isProfessional')
       .populate('likes', 'name email')
       .populate('comments.postedBy', 'name email profilePicture')
-      .select('-__v')
+      .select('postedBy content images hashtags likes comments postType commentsEnabled type createdAt')
       .limit(limit)
       .skip(skip)
       .sort({ createdAt: -1 })
@@ -73,7 +73,7 @@ export async function GET(
       description: post.description
     }))
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       user: {
         _id: user._id,
@@ -101,6 +101,11 @@ export async function GET(
         pages: Math.ceil(totalPosts / limit)
       }
     })
+    
+    // Add caching headers (2 minutes for user profiles)
+    response.headers.set('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300')
+    
+    return response
   } catch (error) {
     console.error('Error fetching public profile:', error)
     return NextResponse.json(

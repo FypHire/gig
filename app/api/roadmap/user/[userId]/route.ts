@@ -10,14 +10,21 @@ export async function GET(
   try {
     await dbConnect()
 
+    // Optimized query with selective fields (exclude large nested data)
     const roadmaps = await Roadmap.find({ userId: params.userId })
+      .select('userId title goal description assessmentData visualizationType currentLevel overallProgress status createdAt updatedAt lastAccessedAt')
       .sort({ lastAccessedAt: -1 })
       .lean()
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       data: roadmaps
     })
+    
+    // Add caching headers (1 minute for user roadmaps)
+    response.headers.set('Cache-Control', 'private, s-maxage=60, stale-while-revalidate=120')
+    
+    return response
 
   } catch (error: any) {
     console.error('Error fetching roadmaps:', error)

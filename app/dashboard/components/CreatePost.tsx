@@ -95,13 +95,21 @@ export default function CreatePost({ onPost }: CreatePostProps) {
         
         // Check if it's a video
         if (file.type.startsWith('video/')) {
-          // For videos, just convert to base64 without cropping
-          const reader = new FileReader()
-          const base64 = await new Promise<string>((resolve) => {
-            reader.onloadend = () => resolve(reader.result as string)
-            reader.readAsDataURL(file)
+          // For videos, upload directly to Cloudinary
+          const formData = new FormData()
+          formData.append("file", file)
+          
+          const response = await fetch("/api/upload", {
+            method: "POST",
+            body: formData,
           })
-          setImages(prev => [...prev, base64])
+          
+          if (!response.ok) {
+            throw new Error("Failed to upload video")
+          }
+          
+          const result = await response.json()
+          setImages(prev => [...prev, result.url])
         } else if (file.type.startsWith('image/')) {
           // For images, show crop modal
           const reader = new FileReader()
@@ -128,10 +136,10 @@ export default function CreatePost({ onPost }: CreatePostProps) {
   }
 
   const createImage = (url: string): Promise<HTMLImageElement> =>
-    new Promise((resolve, reject) => {
-      const image = new Image()
+    new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = document.createElement('img')
       image.addEventListener('load', () => resolve(image))
-      image.addEventListener('error', (error) => reject(error))
+      image.addEventListener('error', (error: Event) => reject(error))
       image.src = url
     })
 
@@ -174,16 +182,38 @@ export default function CreatePost({ onPost }: CreatePostProps) {
     }
 
     try {
+      setUploading(true)
       const croppedImage = await getCroppedImg(imageToCrop, croppedAreaPixels)
-      setImages(prev => [...prev, croppedImage])
+      
+      // Convert data URL to blob and upload to Cloudinary
+      const response = await fetch(croppedImage)
+      const blob = await response.blob()
+      const file = new File([blob], "cropped-image.jpg", { type: "image/jpeg" })
+      
+      const formData = new FormData()
+      formData.append("file", file)
+      
+      const uploadResponse = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      })
+      
+      if (!uploadResponse.ok) {
+        throw new Error("Failed to upload cropped image")
+      }
+      
+      const result = await uploadResponse.json()
+      setImages(prev => [...prev, result.url])
       setShowCropModal(false)
       setImageToCrop(null)
       setCroppedAreaPixels(null)
       setCrop({ x: 0, y: 0 })
       setZoom(1)
     } catch (error) {
-      console.error('Error cropping image:', error)
-      alert('Failed to crop image. Please try again.')
+      console.error('Error cropping/uploading image:', error)
+      alert('Failed to crop/upload image. Please try again.')
+    } finally {
+      setUploading(false)
     }
   }
 

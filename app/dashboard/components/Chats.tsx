@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { Search, Phone, Video, Info, Paperclip, Smile, Send, MessageSquare, Users, Loader2, Plus, X, UserPlus } from 'lucide-react'
+import { Search, Phone, Video, Info, Paperclip, Smile, Send, MessageSquare, Users, Loader2, Plus, X, UserPlus, Download, FileText } from 'lucide-react'
 import { useUser } from '../../contexts/UserContext'
 import { useSocket } from '../../components/SocketProvider'
 import { generateRoomId } from '@/app/utils/chatUtils'
@@ -11,9 +11,15 @@ interface Message {
   _id: string
   roomId: string
   senderId: string
-  text: string
+  content?: string // Cloudinary URL for files
+  text: string // Text content or legacy field
+  type?: 'text' | 'image' | 'video' | 'file' | 'document' // Message type
+  fileName?: string // Original filename for file/document messages
+  fileSize?: number // File size in bytes
+  fileType?: string // MIME type of the file
   createdAt: string | Date
   read?: boolean
+  readAt?: Date
 }
 
 interface ChatRoom {
@@ -59,12 +65,29 @@ export default function Chats() {
   const [searchingUsers, setSearchingUsers] = useState(false)
   const [loading, setLoading] = useState(true)
   const [messagesLoading, setMessagesLoading] = useState(false)
+  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false)
+  const [hasMoreMessages, setHasMoreMessages] = useState(true)
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [typingUser, setTypingUser] = useState<string | null>(null)
   const [isTyping, setIsTyping] = useState(false)
+  const [previewFile, setPreviewFile] = useState<{
+    url: string
+    fileName?: string
+    fileType?: string
+    type: 'image' | 'video' | 'file' | 'document'
+  } | null>(null)
+  const [fileToSend, setFileToSend] = useState<{
+    file: File
+    preview: string
+    type: 'image' | 'video' | 'file' | 'document'
+  } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const currentRoomIdRef = useRef<string | null>(null)
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const isInitialLoadRef = useRef(true)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Helper function to generate room ID
   const getRoomId = useCallback((userId1: string, userId2: string): string => {
@@ -136,25 +159,40 @@ export default function Chats() {
     }
   }, [userSearchQuery, user?._id, chats])
 
-  // Load messages for selected chat - Initial load and refresh
+  // Load messages for selected chat - OPTIMIZED with cursor pagination
   useEffect(() => {
     const loadMessages = async () => {
       if (!selectedChat || !user?._id) return
 
       try {
         setMessagesLoading(true)
-        const response = await fetch(`/api/chat/messages/${selectedChat.roomId}`)
+        isInitialLoadRef.current = true
+        
+        // Load initial 30 messages (cursor-based pagination)
+        const response = await fetch(`/api/chat/messages/${selectedChat.roomId}?limit=30`)
+        
         if (response.ok) {
           const data = await response.json()
           
+          // Handle new cursor-based response format
+          const messagesList = data.messages || data || []
+          
           // Sort messages by createdAt to ensure proper order
-          const sortedMessages = (data || []).sort((a: Message, b: Message) => {
+          const sortedMessages = messagesList.sort((a: Message, b: Message) => {
             const timeA = new Date(a.createdAt).getTime()
             const timeB = new Date(b.createdAt).getTime()
             return timeA - timeB
           })
           
           setMessages(sortedMessages)
+          setNextCursor(data.nextCursor || null)
+          setHasMoreMessages(data.hasMore !== false)
+          
+          // Scroll to bottom after initial load - FIXED: Wait for DOM update
+          setTimeout(() => {
+            scrollToBottom()
+            isInitialLoadRef.current = false
+          }, 300) // Wait for DOM to update
           
           // Mark messages as read
           await fetch(`/api/chat/messages/${selectedChat.roomId}/read`, {
@@ -172,8 +210,78 @@ export default function Chats() {
       }
     }
 
+    // Reset pagination state when switching chats
+    setMessages([])
+    setNextCursor(null)
+    setHasMoreMessages(true)
     loadMessages()
   }, [selectedChat?.roomId, user?._id]) // Only reload when roomId changes
+
+  // Load older messages (infinite scroll) - OPTIMIZED
+  const loadOlderMessages = useCallback(async () => {
+    if (!selectedChat || !nextCursor || loadingOlderMessages || !hasMoreMessages) return
+
+    try {
+      setLoadingOlderMessages(true)
+      
+      // Save current scroll position
+      const container = messagesContainerRef.current
+      const scrollHeight = container?.scrollHeight || 0
+      
+      const response = await fetch(`/api/chat/messages/${selectedChat.roomId}?limit=30&cursor=${nextCursor}`)
+      
+      if (response.ok) {
+        const data = await response.json()
+        const olderMessages = data.messages || []
+        
+        if (olderMessages.length > 0) {
+          // Prepend older messages to existing messages
+          setMessages(prev => {
+            const combined = [...olderMessages, ...prev]
+            // Sort to ensure proper order
+            return combined.sort((a: Message, b: Message) => {
+              const timeA = new Date(a.createdAt).getTime()
+              const timeB = new Date(b.createdAt).getTime()
+              return timeA - timeB
+            })
+          })
+          
+          setNextCursor(data.nextCursor || null)
+          setHasMoreMessages(data.hasMore !== false)
+          
+          // Restore scroll position after loading
+          setTimeout(() => {
+            if (container) {
+              const newScrollHeight = container.scrollHeight
+              container.scrollTop = newScrollHeight - scrollHeight
+            }
+          }, 50)
+        } else {
+          setHasMoreMessages(false)
+        }
+      }
+    } catch (error) {
+      console.error('Error loading older messages:', error)
+    } finally {
+      setLoadingOlderMessages(false)
+    }
+  }, [selectedChat, nextCursor, loadingOlderMessages, hasMoreMessages])
+
+  // Infinite scroll handler - OPTIMIZED
+  useEffect(() => {
+    const container = messagesContainerRef.current
+    if (!container || !selectedChat) return
+
+    const handleScroll = () => {
+      // Load more when user scrolls to top (within 200px)
+      if (container.scrollTop < 200 && hasMoreMessages && !loadingOlderMessages) {
+        loadOlderMessages()
+      }
+    }
+
+    container.addEventListener('scroll', handleScroll)
+    return () => container.removeEventListener('scroll', handleScroll)
+  }, [selectedChat, hasMoreMessages, loadingOlderMessages, loadOlderMessages])
 
   // Stop typing helper function
   const stopTyping = useCallback(() => {
@@ -287,7 +395,17 @@ export default function Chats() {
           const withoutOptimistic = prev.filter(m => !m._id.startsWith('temp-'))
           
           // Add new message and sort by createdAt
-          const updated = [...withoutOptimistic, message].sort((a, b) => {
+          // Ensure message has content field (support both formats) - INCLUDES FILE METADATA
+          const normalizedMessage = {
+            ...message,
+            content: message.content || message.text || '',
+            type: message.type || 'text',
+            text: message.text || message.content || '', // Legacy support
+            fileName: message.fileName,
+            fileSize: message.fileSize,
+            fileType: message.fileType
+          }
+          const updated = [...withoutOptimistic, normalizedMessage].sort((a, b) => {
             const timeA = new Date(a.createdAt).getTime()
             const timeB = new Date(b.createdAt).getTime()
             return timeA - timeB
@@ -319,7 +437,7 @@ export default function Chats() {
               ? {
                   ...chat,
                   lastMessage: {
-                    text: message.text,
+                    text: message.content || message.text || '',
                     senderId: message.senderId,
                     createdAt: message.createdAt
                   },
@@ -343,7 +461,7 @@ export default function Chats() {
             roomId: message.roomId,
             otherUser: null, // Will be populated when we reload chats
             lastMessage: {
-              text: message.text,
+              text: message.content || message.text || '',
               senderId: message.senderId,
               createdAt: message.createdAt
             },
@@ -429,13 +547,134 @@ export default function Chats() {
     }
   }, [socket, user?._id, isConnected]) // Include isConnected to re-setup when connection changes
 
-  // Auto-scroll to bottom when new messages arrive
-  useEffect(() => {
-    scrollToBottom()
-  }, [messages])
+  // Handle universal file upload - SUPPORTS ALL FILE TYPES
+  const handleFileUpload = async (file: File) => {
+    if (!selectedChat || !user?._id) return
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    try {
+      // Determine message type based on file type
+      let messageType: 'image' | 'video' | 'file' | 'document' = 'file'
+      
+      if (file.type.startsWith('image/')) {
+        messageType = 'image'
+      } else if (file.type.startsWith('video/')) {
+        messageType = 'video'
+      } else if (file.type.includes('pdf') || file.type.includes('document') || 
+                  file.type.includes('msword') || file.type.includes('wordprocessingml') ||
+                  file.name.endsWith('.pdf') || file.name.endsWith('.doc') || 
+                  file.name.endsWith('.docx') || file.name.endsWith('.txt')) {
+        messageType = 'document'
+      } else {
+        messageType = 'file' // For all other file types
+      }
+
+      // Upload to Cloudinary
+      const formData = new FormData()
+      formData.append('file', file)
+
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to upload file')
+      }
+
+      const result = await response.json()
+      
+      // Send message with Cloudinary URL and file metadata
+      await handleSendFileMessage(result.url, messageType, result.fileName, result.fileSize, result.fileType)
+    } catch (error) {
+      console.error('Error uploading file:', error)
+      alert('Failed to upload file. Please try again.')
+    }
+  }
+
+  // Send file message with metadata
+  const handleSendFileMessage = async (
+    url: string, 
+    type: 'image' | 'video' | 'file' | 'document',
+    fileName?: string,
+    fileSize?: number,
+    fileType?: string
+  ) => {
+    if (!selectedChat || !user?._id) return
+
+    if (!socket || !isConnected) {
+      console.error('❌ Socket not connected! Cannot send message.')
+      alert('Connection lost. Please refresh the page.')
+      return
+    }
+
+    const messageData = {
+      roomId: selectedChat.roomId,
+      senderId: user._id,
+      content: url,
+      type: type,
+      text: fileName || url, // Legacy field
+      fileName: fileName,
+      fileSize: fileSize,
+      fileType: fileType
+    }
+
+    console.log('📤 Sending file message via Socket.IO:', messageData)
+
+    // Optimistic update
+    const optimisticMessage: Message = {
+      _id: `temp-${Date.now()}`,
+      roomId: selectedChat.roomId,
+      senderId: user._id,
+      content: url,
+      type: type,
+      text: fileName || url,
+      fileName: fileName,
+      fileSize: fileSize,
+      fileType: fileType,
+      createdAt: new Date().toISOString(),
+      read: false
+    }
+
+    setMessages((prev) => {
+      const updated = [...prev, optimisticMessage].sort((a, b) => {
+        const timeA = new Date(a.createdAt).getTime()
+        const timeB = new Date(b.createdAt).getTime()
+        return timeA - timeB
+      })
+      return updated
+    })
+
+    // Update chat list
+    const previewText = type === 'image' ? '📷 Image' : 
+                       type === 'video' ? '🎥 Video' : 
+                       type === 'document' ? '📄 Document' : 
+                       '📎 File'
+    setChats((prev) => {
+      const updated = prev.map((chat) =>
+        chat.roomId === selectedChat.roomId
+          ? {
+              ...chat,
+              lastMessage: {
+                text: previewText,
+                senderId: user._id,
+                createdAt: new Date()
+              }
+            }
+          : chat
+      )
+      return updated.sort((a, b) => {
+        const timeA = new Date(a.lastMessage.createdAt).getTime()
+        const timeB = new Date(b.lastMessage.createdAt).getTime()
+        return timeB - timeA
+      })
+    })
+
+    // Send via Socket.IO
+    socket.emit('send_message', messageData)
+    
+    socket.once('error', (error) => {
+      console.error('❌ Server error sending file message:', error)
+    })
   }
 
   const handleSelectChat = (chat: ChatRoom) => {
@@ -492,8 +731,11 @@ export default function Chats() {
     setSearchedUsers([])
   }
 
-  const handleSendMessage = () => {
-    if (!newMessage.trim() || !selectedChat || !user?._id) {
+  // Send text message - OPTIMIZED
+  const handleSendMessage = async (content?: string, type: 'text' | 'image' | 'video' | 'file' | 'document' = 'text') => {
+    const messageContent = content || newMessage.trim()
+    
+    if (!messageContent || !selectedChat || !user?._id) {
       console.log('⚠️ Cannot send message: missing requirements')
       return
     }
@@ -504,21 +746,24 @@ export default function Chats() {
       return
     }
 
-    const messageText = newMessage.trim()
     const messageData = {
       roomId: selectedChat.roomId,
       senderId: user._id,
-      text: messageText
+      content: messageContent,
+      type: type,
+      text: messageContent // Legacy field for backward compatibility
     }
 
     console.log('📤 Sending message via Socket.IO:', messageData)
 
-    // Optimistic update - add message immediately to UI (NO API CALL)
+    // Optimistic update - add message immediately to UI
     const optimisticMessage: Message = {
       _id: `temp-${Date.now()}`,
       roomId: selectedChat.roomId,
       senderId: user._id,
-      text: messageText,
+      content: messageContent,
+      type: type,
+      text: messageContent,
       createdAt: new Date().toISOString(),
       read: false
     }
@@ -534,13 +779,18 @@ export default function Chats() {
     })
 
     // Update chat list optimistically
+    const previewText = type === 'text' ? messageContent : 
+                       type === 'image' ? '📷 Image' : 
+                       type === 'video' ? '🎥 Video' : 
+                       type === 'document' ? '📄 Document' : 
+                       '📎 File'
     setChats((prev) => {
       const updated = prev.map((chat) =>
         chat.roomId === selectedChat.roomId
           ? {
               ...chat,
               lastMessage: {
-                text: messageText,
+                text: previewText,
                 senderId: user._id,
                 createdAt: new Date()
               }
@@ -555,7 +805,7 @@ export default function Chats() {
       })
     })
 
-    // Send message via Socket.IO ONLY (NO API FETCH)
+    // Send message via Socket.IO
     console.log('📤 Emitting send_message to Socket.IO server:', messageData)
     socket.emit('send_message', messageData)
     
@@ -619,8 +869,97 @@ export default function Chats() {
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      handleSendMessage()
+      if (newMessage.trim()) {
+        handleSendMessage()
+        setNewMessage('') // Clear input after sending
+      }
     }
+  }
+
+  // Scroll to bottom helper function - IMPROVED with requestAnimationFrame
+  const scrollToBottom = useCallback(() => {
+    // Use requestAnimationFrame to ensure DOM is updated
+    requestAnimationFrame(() => {
+      if (messagesContainerRef.current) {
+        messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight
+      }
+      if (messagesEndRef.current) {
+        messagesEndRef.current.scrollIntoView({ behavior: 'auto' })
+      }
+    })
+  }, [])
+
+  // Auto-scroll to bottom when messages change (but not during initial load or loading older messages)
+  useEffect(() => {
+    if (!isInitialLoadRef.current && !loadingOlderMessages && messages.length > 0) {
+      scrollToBottom()
+    }
+  }, [messages, loadingOlderMessages, scrollToBottom])
+
+  // Handle file input change - Show preview BEFORE sending (WhatsApp style)
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // Determine message type based on file type
+    let messageType: 'image' | 'video' | 'file' | 'document' = 'file'
+    
+    if (file.type.startsWith('image/')) {
+      messageType = 'image'
+    } else if (file.type.startsWith('video/')) {
+      messageType = 'video'
+    } else if (file.type.includes('pdf') || file.type.includes('document') || 
+                file.type.includes('msword') || file.type.includes('wordprocessingml') ||
+                file.name.endsWith('.pdf') || file.name.endsWith('.doc') || 
+                file.name.endsWith('.docx') || file.name.endsWith('.txt')) {
+      messageType = 'document'
+    } else {
+      messageType = 'file'
+    }
+
+    // Create preview URL
+    let preview = ''
+    if (messageType === 'image') {
+      preview = URL.createObjectURL(file)
+    } else if (messageType === 'video') {
+      preview = URL.createObjectURL(file)
+    } else {
+      // For documents/files, we'll show file info in preview
+      preview = ''
+    }
+
+    // Show preview modal before sending
+    setFileToSend({
+      file,
+      preview,
+      type: messageType
+    })
+
+    // Reset input so same file can be selected again
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
+  // Confirm and send file after preview
+  const confirmSendFile = async () => {
+    if (!fileToSend) return
+    
+    // Clean up preview URL if it exists
+    if (fileToSend.preview) {
+      URL.revokeObjectURL(fileToSend.preview)
+    }
+    
+    await handleFileUpload(fileToSend.file)
+    setFileToSend(null)
+  }
+
+  // Cancel file send
+  const cancelSendFile = () => {
+    if (fileToSend?.preview) {
+      URL.revokeObjectURL(fileToSend.preview)
+    }
+    setFileToSend(null)
   }
 
   const formatTime = (date: Date | string) => {
@@ -760,7 +1099,7 @@ export default function Chats() {
                   </div>
                 )}
                 {userSearchQuery && !searchingUsers && searchedUsers.length > 0 && (
-                  <div className="mt-3 max-h-48 overflow-y-auto space-y-2">
+                  <div className="mt-3 max-h-48 overflow-y-auto scrollbar-hide space-y-2">
                     {searchedUsers.map((searchedUser) => (
                       <div
                         key={searchedUser._id}
@@ -952,7 +1291,29 @@ export default function Chats() {
                     <Loader2 size={32} className="animate-spin text-primary" />
                   </div>
                 ) : (
-                  <div className="p-6 space-y-4 pb-4">
+                  <div 
+                    ref={messagesContainerRef}
+                    className="p-6 space-y-4 pb-4 overflow-y-auto scrollbar-hide flex-1"
+                    style={{ maxHeight: 'calc(100vh - 200px)' }}
+                  >
+                    {/* Load older messages indicator */}
+                    {loadingOlderMessages && (
+                      <div className="flex justify-center py-2">
+                        <Loader2 size={20} className="animate-spin text-primary" />
+                      </div>
+                    )}
+                    
+                    {hasMoreMessages && !loadingOlderMessages && (
+                      <div className="flex justify-center py-2">
+                        <button
+                          onClick={loadOlderMessages}
+                          className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors"
+                        >
+                          Load older messages
+                        </button>
+                      </div>
+                    )}
+
                     {messages.length === 0 ? (
                       <div className="text-center text-text_secondary-light dark:text-text_secondary-dark py-8">
                         <MessageSquare size={48} className="mx-auto mb-4 opacity-50" />
@@ -960,37 +1321,104 @@ export default function Chats() {
                         <p className="text-sm">Start the conversation by sending a message!</p>
                       </div>
                     ) : (
-                      messages.map((message) => (
-                        <div
-                          key={message._id}
-                          className={`flex ${
-                            message.senderId === user?._id
-                              ? 'justify-end'
-                              : 'justify-start'
-                          }`}
-                        >
+                      messages.map((message) => {
+                        const messageContent = message.content || message.text || ''
+                        const messageType = message.type || 'text'
+                        const isOwnMessage = message.senderId === user?._id
+
+                        return (
                           <div
-                            className={`max-w-[70%] rounded-2xl px-4 py-3 ${
-                              message.senderId === user?._id
-                                ? 'bg-primary text-black'
-                                : 'bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark border border-border-light/50 dark:border-border-dark/50'
+                            key={message._id}
+                            className={`flex ${
+                              isOwnMessage
+                                ? 'justify-end'
+                                : 'justify-start'
                             }`}
                           >
-                            <p className="text-sm leading-relaxed">
-                              {message.text}
-                            </p>
-                            <p
-                              className={`text-xs mt-2 ${
-                                message.senderId === user?._id
-                                  ? 'text-black/70'
-                                  : 'text-text_secondary-light dark:text-text_secondary-dark'
+                            <div
+                              className={`max-w-[70%] rounded-2xl px-4 py-3 ${
+                                isOwnMessage
+                                  ? 'bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark border border-border-light/30 dark:border-border-dark/30'
+                                  : 'bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark border border-border-light/30 dark:border-border-dark/30'
                               }`}
                             >
-                              {formatTime(message.createdAt)}
-                            </p>
+                              {/* Render based on message type - UNIVERSAL FILE SUPPORT */}
+                              {messageType === 'image' ? (
+                                <img
+                                  src={messageContent}
+                                  alt="Shared image"
+                                  className="max-w-full h-auto rounded-lg mb-2 cursor-pointer hover:opacity-90 transition-opacity"
+                                  onClick={() => setPreviewFile({
+                                    url: messageContent,
+                                    fileName: message.fileName,
+                                    fileType: message.fileType,
+                                    type: 'image'
+                                  })}
+                                />
+                              ) : messageType === 'video' ? (
+                                <div className="relative">
+                                  <video
+                                    src={messageContent}
+                                    controls
+                                    className="max-w-full h-auto rounded-lg mb-2"
+                                  />
+                                  <button
+                                    onClick={() => setPreviewFile({
+                                      url: messageContent,
+                                      fileName: message.fileName,
+                                      fileType: message.fileType,
+                                      type: 'video'
+                                    })}
+                                    className="absolute top-2 right-2 p-2 bg-black/50 rounded-lg hover:bg-black/70 transition-colors"
+                                    title="Fullscreen preview"
+                                  >
+                                    <Video size={16} className="text-white" />
+                                  </button>
+                                </div>
+                              ) : messageType === 'file' || messageType === 'document' ? (
+                                <div
+                                  onClick={() => setPreviewFile({
+                                    url: messageContent,
+                                    fileName: message.fileName,
+                                    fileType: message.fileType,
+                                    type: messageType
+                                  })}
+                                  className="flex items-center gap-3 p-3 rounded-lg border border-primary/30 hover:border-primary/40 transition-colors mb-2 cursor-pointer bg-surface-light dark:bg-surface-dark"
+                                  style={{ borderWidth: '0.5px' }}
+                                >
+                                  <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-background-light dark:bg-background-dark flex items-center justify-center border border-border-light/20 dark:border-border-dark/20">
+                                    {messageType === 'document' ? (
+                                      <span className="text-2xl">📄</span>
+                                    ) : (
+                                      <span className="text-2xl">📎</span>
+                                    )}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark truncate">
+                                      {message.fileName || 'Download file'}
+                                    </p>
+                                    {message.fileSize && (
+                                      <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-0.5">
+                                        {(message.fileSize / 1024).toFixed(1)} KB
+                                      </p>
+                                    )}
+                                  </div>
+                                  <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">Tap to preview</span>
+                                </div>
+                              ) : (
+                                <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                                  {messageContent}
+                                </p>
+                              )}
+                              <p
+                                className="text-xs mt-2 text-primary"
+                              >
+                                {formatTime(message.createdAt)}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      ))
+                        )
+                      })
                     )}
                     {typingUser && (
                       <div className="flex justify-start">
@@ -1016,8 +1444,19 @@ export default function Chats() {
 
               {/* Message Input */}
               <div className="p-6 border-t border-border-light/50 dark:border-border-dark/50 bg-background-light dark:bg-background-dark">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="hidden"
+                  onChange={handleFileInputChange}
+                  accept="*/*" // Accept all file types
+                />
                 <div className="flex items-center gap-3">
-                  <button className="p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors duration-200">
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors duration-200"
+                    title="Attach file"
+                  >
                     <Paperclip
                       size={18}
                       className="text-text_secondary-light dark:text-text_secondary-dark"
@@ -1039,7 +1478,12 @@ export default function Chats() {
                     />
                   </button>
                   <button
-                    onClick={handleSendMessage}
+                    onClick={() => {
+                      if (newMessage.trim()) {
+                        handleSendMessage()
+                        setNewMessage('') // Clear input after sending
+                      }
+                    }}
                     disabled={!newMessage.trim() || !isConnected}
                     className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                   >
@@ -1068,6 +1512,192 @@ export default function Chats() {
           )}
         </div>
       </div>
+
+      {/* File Preview Modal - WhatsApp Style */}
+      {previewFile && (
+        <div
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => setPreviewFile(null)}
+        >
+          <div
+            className="bg-background-light dark:bg-background-dark rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-border-light/30 dark:border-border-dark/30"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between p-4 border-b border-border-light/30 dark:border-border-dark/30">
+              <div className="flex items-center gap-3">
+                {previewFile.type === 'document' ? (
+                  <FileText size={24} className="text-primary" />
+                ) : (
+                  <Download size={24} className="text-primary" />
+                )}
+                <div>
+                  <h3 className="font-semibold text-text_primary-light dark:text-text_primary-dark">
+                    {previewFile.fileName || 'File Preview'}
+                  </h3>
+                  {previewFile.fileType && (
+                    <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                      {previewFile.fileType}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                onClick={() => setPreviewFile(null)}
+                className="p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors"
+              >
+                <X size={20} className="text-text_secondary-light dark:text-text_secondary-dark" />
+              </button>
+            </div>
+
+            {/* Preview Content */}
+            <div className="flex-1 overflow-auto scrollbar-hide p-4">
+              {previewFile.type === 'image' ? (
+                <div className="flex items-center justify-center">
+                  <img
+                    src={previewFile.url}
+                    alt={previewFile.fileName || 'Preview'}
+                    className="max-w-full max-h-[70vh] rounded-lg object-contain"
+                  />
+                </div>
+              ) : previewFile.type === 'video' ? (
+                <div className="flex items-center justify-center">
+                  <video
+                    src={previewFile.url}
+                    controls
+                    className="max-w-full max-h-[70vh] rounded-lg"
+                  />
+                </div>
+              ) : previewFile.type === 'document' && previewFile.fileType?.includes('pdf') ? (
+                <div className="w-full h-[70vh]">
+                  <iframe
+                    src={previewFile.url}
+                    className="w-full h-full rounded-lg border border-border-light/30 dark:border-border-dark/30"
+                    title={previewFile.fileName || 'Document Preview'}
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center h-[70vh] text-center p-8">
+                  <FileText size={64} className="text-text_secondary-light dark:text-text_secondary-dark mb-4" />
+                  <p className="text-text_primary-light dark:text-text_primary-dark font-medium mb-2">
+                    {previewFile.fileName || 'File Preview'}
+                  </p>
+                  <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark mb-6">
+                    Preview not available for this file type
+                  </p>
+                  <a
+                    href={previewFile.url}
+                    download={previewFile.fileName}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary flex items-center gap-2"
+                  >
+                    <Download size={18} />
+                    Download File
+                  </a>
+                </div>
+              )}
+            </div>
+
+            {/* Footer Actions */}
+            <div className="p-4 border-t border-border-light/30 dark:border-border-dark/30 flex items-center justify-end gap-3">
+              <button
+                onClick={() => setPreviewFile(null)}
+                className="px-4 py-2 rounded-lg bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark hover:bg-surface-light/80 dark:hover:bg-surface-dark/80 transition-colors"
+              >
+                Close
+              </button>
+              <a
+                href={previewFile.url}
+                download={previewFile.fileName}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary flex items-center gap-2"
+              >
+                <Download size={18} />
+                Download
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pre-Send File Preview Modal - WhatsApp Style */}
+      {fileToSend && (
+        <div
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={cancelSendFile}
+        >
+          <div
+            className="bg-background-light dark:bg-background-dark rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-hidden flex flex-col border border-border-light/30 dark:border-border-dark/30"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between p-4 border-b border-border-light/30 dark:border-border-dark/30">
+              <h3 className="font-semibold text-text_primary-light dark:text-text_primary-dark">
+                Preview File
+              </h3>
+              <button
+                onClick={cancelSendFile}
+                className="p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors"
+              >
+                <X size={20} className="text-text_secondary-light dark:text-text_secondary-dark" />
+              </button>
+            </div>
+
+            {/* Preview Content */}
+            <div className="flex-1 overflow-auto scrollbar-hide p-4">
+              {fileToSend.type === 'image' ? (
+                <div className="flex items-center justify-center">
+                  <img
+                    src={fileToSend.preview}
+                    alt={fileToSend.file.name}
+                    className="max-w-full max-h-[60vh] rounded-lg object-contain"
+                  />
+                </div>
+              ) : fileToSend.type === 'video' ? (
+                <div className="flex items-center justify-center">
+                  <video
+                    src={fileToSend.preview}
+                    controls
+                    className="max-w-full max-h-[60vh] rounded-lg"
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center min-h-[40vh] text-center p-8">
+                  <FileText size={64} className="text-text_secondary-light dark:text-text_secondary-dark mb-4" />
+                  <p className="text-text_primary-light dark:text-text_primary-dark font-medium mb-2 text-lg">
+                    {fileToSend.file.name}
+                  </p>
+                  <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                    {(fileToSend.file.size / 1024).toFixed(1)} KB
+                  </p>
+                  <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-4">
+                    {fileToSend.file.type || 'File type not specified'}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Footer Actions */}
+            <div className="p-4 border-t border-border-light/30 dark:border-border-dark/30 flex items-center justify-end gap-3">
+              <button
+                onClick={cancelSendFile}
+                className="px-4 py-2 rounded-lg bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark hover:bg-surface-light/80 dark:hover:bg-surface-dark/80 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmSendFile}
+                className="btn-primary flex items-center gap-2"
+              >
+                <Send size={18} />
+                Send File
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

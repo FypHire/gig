@@ -117,13 +117,32 @@ export default function ImageUpload({
     try {
       setIsUploading(true)
       const croppedImage = await getCroppedImg(imageToCrop, croppedAreaPixels)
-      setPreview(croppedImage)
-      onImageChange(croppedImage)
+      
+      // Convert data URL to blob and upload to Cloudinary
+      const response = await fetch(croppedImage)
+      const blob = await response.blob()
+      const file = new File([blob], "cropped-image.jpg", { type: "image/jpeg" })
+      
+      const formData = new FormData()
+      formData.append("file", file)
+      
+      const uploadResponse = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      })
+      
+      if (!uploadResponse.ok) {
+        throw new Error("Failed to upload image")
+      }
+      
+      const result = await uploadResponse.json()
+      setPreview(result.url)
+      onImageChange(result.url)
       setShowCropper(false)
       setImageToCrop(null)
     } catch (error) {
-      console.error('Error cropping image:', error)
-      alert('Failed to crop image. Please try again.')
+      console.error('Error cropping/uploading image:', error)
+      alert('Failed to crop/upload image. Please try again.')
     } finally {
       setIsUploading(false)
     }

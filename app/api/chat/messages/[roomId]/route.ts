@@ -10,16 +10,52 @@ export async function GET(
     await connectDB()
     const { roomId } = params
     const searchParams = request.nextUrl.searchParams
-    const limit = parseInt(searchParams.get('limit') || '50')
-    const skip = parseInt(searchParams.get('skip') || '0')
+    
+    // Cursor-based pagination (BEST for chat)
+    const cursor = searchParams.get('cursor') // ISO date string of last message
+    const limit = Math.min(parseInt(searchParams.get('limit') || '30'), 50) // Max 50 messages per load
 
-    const messages = await Message.find({ roomId })
-      .sort({ createdAt: 1 })
+    // Build query with cursor for pagination
+    const query: any = { roomId }
+    
+    // If cursor exists, fetch messages older than cursor (for loading older messages)
+    if (cursor) {
+      query.createdAt = { $lt: new Date(cursor) }
+    }
+
+    // Optimized query with cursor-based pagination
+    const messages = await Message.find(query)
+      .select('roomId senderId content type text fileName fileSize fileType createdAt read readAt')
+      .sort({ createdAt: -1 }) // Get latest messages first
       .limit(limit)
-      .skip(skip)
       .lean()
 
-    return NextResponse.json(messages)
+    // Reverse to show oldest first in chat UI
+    const sortedMessages = messages.reverse()
+
+    // Get cursor for next page (oldest message timestamp)
+    const nextCursor = sortedMessages.length > 0 
+      ? new Date(sortedMessages[0].createdAt).toISOString()
+      : null
+
+    // Check if there are more messages
+    let hasMore = false
+    if (sortedMessages.length === limit) {
+      const olderMessage = await Message.findOne({
+        roomId,
+        createdAt: { $lt: new Date(sortedMessages[0].createdAt) }
+      })
+      .select('_id')
+      .lean()
+      hasMore = !!olderMessage
+    }
+
+    return NextResponse.json({
+      messages: sortedMessages,
+      nextCursor,
+      hasMore,
+      count: sortedMessages.length
+    })
   } catch (error: any) {
     console.error('Error fetching messages:', error)
     return NextResponse.json(

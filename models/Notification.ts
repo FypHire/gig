@@ -100,8 +100,11 @@ const NotificationSchema = new Schema<INotification>({
 })
 
 // Create indexes
-NotificationSchema.index({ userId: 1, read: 1, createdAt: -1 })
+NotificationSchema.index({ userId: 1, read: 1, createdAt: -1 }) // Compound index for user notifications
+NotificationSchema.index({ userId: 1, createdAt: -1 })
 NotificationSchema.index({ createdAt: -1 })
+NotificationSchema.index({ type: 1 })
+NotificationSchema.index({ 'metadata.postId': 1 }) // For post-related notifications
 
 // Delete the old model from cache if it exists
 if (mongoose.models.Notification) {

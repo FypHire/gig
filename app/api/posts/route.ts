@@ -42,12 +42,13 @@ export async function GET(request: NextRequest) {
     
     const skip = (page - 1) * limit
     
+    // Optimized query with selective field projection
     const posts = await SocialPost.find(query)
-      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails')
+      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails.organizationId professionalDetails.organizationName')
       .populate('postedByOrganization', 'name profilePicture')
-      .populate('likes', 'name email')
+      .populate('likes', 'name email') // Only populate essential fields
       .populate('comments.postedBy', 'name email profilePicture')
-      .select('-__v')
+      .select('postedBy postedByOrganization content images hashtags likes comments reposts type postType commentsEnabled location createdAt')
       .limit(limit)
       .skip(skip)
       .sort({ createdAt: -1 })
@@ -91,9 +92,13 @@ export async function GET(request: NextRequest) {
       return post
     })
     
-    const total = await SocialPost.countDocuments(query)
+    // Use estimatedDocumentCount for better performance on large collections
+    // Only use countDocuments if we need exact count (e.g., when filtering)
+    const total = Object.keys(query).length > 0 
+      ? await SocialPost.countDocuments(query)
+      : await SocialPost.estimatedDocumentCount()
     
-    return NextResponse.json({
+    const response = NextResponse.json({
       posts: enrichedPosts,
       pagination: {
         page,
@@ -102,6 +107,11 @@ export async function GET(request: NextRequest) {
         pages: Math.ceil(total / limit)
       }
     })
+    
+    // Add caching headers for GET requests (5 minutes)
+    response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600')
+    
+    return response
   } catch (error) {
     console.error('Error fetching posts:', error)
     return NextResponse.json(
@@ -145,9 +155,9 @@ export async function POST(request: NextRequest) {
     await post.save()
     
     const populatedPost = await SocialPost.findById(post._id)
-      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails')
+      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails.organizationId professionalDetails.organizationName')
       .populate('postedByOrganization', 'name profilePicture')
-      .select('-__v')
+      .select('postedBy postedByOrganization content images hashtags likes comments reposts type postType commentsEnabled location createdAt')
       .lean() as any
     
     if (!populatedPost) {
@@ -161,7 +171,7 @@ export async function POST(request: NextRequest) {
     if (!populatedPost.postedByOrganization && populatedPost.postedBy?.isProfessional && populatedPost.postedBy?.professionalDetails?.organizationId) {
       const orgId = populatedPost.postedBy.professionalDetails.organizationId
       const org = await Organization.findOne({ organizationId: orgId })
-        .select('organizationId name profilePicture')
+        .select('_id organizationId name profilePicture')
         .lean()
       
       if (org) {
@@ -208,7 +218,9 @@ export async function POST(request: NextRequest) {
             { name: { $in: mentionedUsernames } },
             { email: { $in: mentionedUsernames.map((u: string) => `${u}@`) } } // Partial match for email
           ]
-        }).select('_id name')
+        })
+        .select('_id name')
+        .lean()
         
         const authorName = postAuthor?.name || 'Someone'
         const mentionNotifications = mentionedUsers
@@ -306,11 +318,11 @@ export async function PUT(request: NextRequest) {
     
     // Populate and return updated post
     const updatedPost = await SocialPost.findById(postId)
-      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails')
+      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails.organizationId professionalDetails.organizationName')
       .populate('postedByOrganization', 'name profilePicture')
       .populate('likes', 'name email')
       .populate('comments.postedBy', 'name email profilePicture')
-      .select('-__v')
+      .select('postedBy postedByOrganization content images hashtags likes comments reposts type postType commentsEnabled location createdAt')
       .lean()
     
     return NextResponse.json({

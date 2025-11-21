@@ -272,8 +272,10 @@ const RoadmapSchema = new Schema<IRoadmap>({
 })
 
 // Create indexes
-RoadmapSchema.index({ userId: 1, status: 1 })
+RoadmapSchema.index({ userId: 1, status: 1 }) // Compound index for user roadmaps
+RoadmapSchema.index({ userId: 1, createdAt: -1 })
 RoadmapSchema.index({ createdAt: -1 })
+RoadmapSchema.index({ lastAccessedAt: -1 })
 
 // Delete the old model from cache if it exists
 if (mongoose.models.Roadmap) {

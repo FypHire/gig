@@ -18,12 +18,38 @@ export async function GET(request: NextRequest) {
       )
     }
     
-    const notifications = await Notification.find({ userId })
+    // Optimized query with pagination and selective fields
+    const limit = parseInt(request.nextUrl.searchParams.get('limit') || '50')
+    const page = parseInt(request.nextUrl.searchParams.get('page') || '1')
+    const read = request.nextUrl.searchParams.get('read')
+    const skip = (page - 1) * limit
+    
+    let query: any = { userId }
+    if (read !== null && read !== undefined) {
+      query.read = read === 'true'
+    }
+    
+    const notifications = await Notification.find(query)
+      .select('userId type title message read actionUrl metadata createdAt')
       .sort({ createdAt: -1 })
-      .limit(50)
+      .limit(limit)
+      .skip(skip)
       .lean()
     
-    return NextResponse.json({ notifications })
+    const total = await Notification.countDocuments(query)
+    
+    const response = NextResponse.json({ 
+      notifications,
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit)
+      }
+    })
+    
+    // No caching for notifications (real-time data)
+    return response
   } catch (error) {
     console.error('Error fetching notifications:', error)
     return NextResponse.json(

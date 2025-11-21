@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, Suspense } from 'react'
 import { Star, MessageSquare, User, Building, PlusSquare, LogOut, Loader2, Shield, Settings, LogIn as LoginIcon } from 'lucide-react'
 import { useAuthInfo, useLogoutFunction } from '@propelauth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -10,21 +10,131 @@ import { professionalApi } from '../utils/api'
 import { AdminStatus } from '../utils/admin'
 import { useModal } from '../contexts/ModalContext'
 import { useToast } from '../components/Toaster'
+import dynamic from 'next/dynamic'
 import Navigation from './components/Navigation'
-import JobFeed from './components/JobFeed'
-import UserProfile from './components/UserProfile'
-import CompanyProfile from './components/orgProfile'
-import JobPosting from './components/JobPosting'
-import Chats from './components/Chats'
-import ProfessionalDashboard from './components/ProfessionalDashboard'
-import ProfessionalVerificationPage from './components/ProfessionalVerificationPage'
-import AdminPanel from './components/AdminPanel'
-import JobDetailsPage from './components/JobDetailsPage'
-import NewsJobs from './components/NewsJobs'
-import OnboardingFlow from './components/OnboardingFlow'
-import ProfilePopup from './components/ProfilePopup'
-import CoursesTab from './components/CoursesTab'
-import PostDetailView from './components/PostDetailView'
+
+// Lazy load all heavy components for better performance
+const JobFeed = dynamic(() => import('./components/JobFeed'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const UserProfile = dynamic(() => import('./components/UserProfile'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const CompanyProfile = dynamic(() => import('./components/orgProfile'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const JobPosting = dynamic(() => import('./components/JobPosting'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const Chats = dynamic(() => import('./components/Chats'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const ProfessionalDashboard = dynamic(() => import('./components/ProfessionalDashboard'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const ProfessionalVerificationPage = dynamic(() => import('./components/ProfessionalVerificationPage'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const AdminPanel = dynamic(() => import('./components/AdminPanel'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const JobDetailsPage = dynamic(() => import('./components/JobDetailsPage'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const NewsJobs = dynamic(() => import('./components/NewsJobs'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const OnboardingFlow = dynamic(() => import('./components/OnboardingFlow'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const ProfilePopup = dynamic(() => import('./components/ProfilePopup'), {
+  loading: () => null, // No loading state for popup
+  ssr: false
+})
+
+const CoursesTab = dynamic(() => import('./components/CoursesTab'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
+
+const PostDetailView = dynamic(() => import('./components/PostDetailView'), {
+  loading: () => (
+    <div className="flex items-center justify-center p-12">
+      <Loader2 size={32} className="animate-spin text-primary" />
+    </div>
+  ),
+  ssr: false
+})
 
 function DashboardContent() {
   const authInfo = useAuthInfo()
@@ -299,65 +409,146 @@ function DashboardContent() {
     window.history.replaceState({}, '', url.toString())
   }
 
+  // Loading fallback component for lazy-loaded components
+  const LoadingFallback = () => (
+    <div className="flex items-center justify-center p-12 min-h-[400px]">
+      <div className="text-center">
+        <Loader2 size={32} className="animate-spin text-primary mx-auto mb-4" />
+        <p className="text-text_secondary-light dark:text-text_secondary-dark">Loading...</p>
+      </div>
+    </div>
+  )
+
   const renderContent = () => {
     // Remove global login check - let individual components handle their own login requirements
 
     if (showOnboarding) {
-      return <OnboardingFlow onComplete={handleOnboardingComplete} />
+      return (
+        <Suspense fallback={<LoadingFallback />}>
+          <OnboardingFlow onComplete={handleOnboardingComplete} />
+        </Suspense>
+      )
     }
 
     if (showVerificationPage) {
       return (
-        <ProfessionalVerificationPage
-          onBack={() => setShowVerificationPage(false)}
-          onSubmit={handleProfessionalVerification}
-        />
+        <Suspense fallback={<LoadingFallback />}>
+          <ProfessionalVerificationPage
+            onBack={() => setShowVerificationPage(false)}
+            onSubmit={handleProfessionalVerification}
+          />
+        </Suspense>
       )
     }
 
     if (selectedJob) {
       return (
-        <JobDetailsPage
-          job={selectedJob}
-          onBack={() => setSelectedJob(null)}
-        />
+        <Suspense fallback={<LoadingFallback />}>
+          <JobDetailsPage
+            job={selectedJob}
+            onBack={() => setSelectedJob(null)}
+          />
+        </Suspense>
       )
     }
 
     // Show post detail view if a post is selected
     if (selectedPostId) {
-      return <PostDetailView postId={selectedPostId} onBack={() => setSelectedPostId(null)} />
+      return (
+        <Suspense fallback={<LoadingFallback />}>
+          <PostDetailView postId={selectedPostId} onBack={() => setSelectedPostId(null)} />
+        </Suspense>
+      )
     }
 
     switch (activeTab) {
-      case 'feed': return <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} onOpenProfilePopup={setProfilePopupUserId} onPostClick={setSelectedPostId} />
-      case 'courses': return <CoursesTab />
-      case 'news-jobs': return <NewsJobs />
-      case 'chats': return <Chats />
-      case 'profile': return <UserProfile viewingUserId={viewingUserId} onBackToMyProfile={() => setViewingUserId(undefined)} onViewUser={setViewingUserId} onOpenProfilePopup={setProfilePopupUserId} />
+      case 'feed': 
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} onOpenProfilePopup={setProfilePopupUserId} onPostClick={setSelectedPostId} />
+          </Suspense>
+        )
+      case 'courses': 
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <CoursesTab />
+          </Suspense>
+        )
+      case 'news-jobs': 
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <NewsJobs />
+          </Suspense>
+        )
+      case 'chats': 
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <Chats />
+          </Suspense>
+        )
+      case 'profile': 
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <UserProfile viewingUserId={viewingUserId} onBackToMyProfile={() => setViewingUserId(undefined)} onViewUser={setViewingUserId} onOpenProfilePopup={setProfilePopupUserId} />
+          </Suspense>
+        )
       case 'company': 
         if (!isProfessional) {
           // Redirect non-professional users to feed
           handleTabChange('feed')
-          return <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} />
+          return (
+            <Suspense fallback={<LoadingFallback />}>
+              <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} />
+            </Suspense>
+          )
         }
-        return <CompanyProfile onPostNewJob={() => handleTabChange('post-job')} />
-      case 'post-job': return <JobPosting />
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <CompanyProfile onPostNewJob={() => handleTabChange('post-job')} />
+          </Suspense>
+        )
+      case 'post-job': 
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <JobPosting />
+          </Suspense>
+        )
       case 'professional': 
         if (!isProfessional) {
           // Redirect non-professional users to feed
           handleTabChange('feed')
-          return <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} />
+          return (
+            <Suspense fallback={<LoadingFallback />}>
+              <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} />
+            </Suspense>
+          )
         }
-        return <ProfessionalDashboard onPostNewJob={() => handleTabChange('post-job')} />
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <ProfessionalDashboard onPostNewJob={() => handleTabChange('post-job')} />
+          </Suspense>
+        )
       case 'admin':
         if (!isAdmin) {
           // Redirect non-admin users to feed
           setActiveTab('feed')
-          return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+          return (
+            <Suspense fallback={<LoadingFallback />}>
+              <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+            </Suspense>
+          )
         }
-        return <AdminPanel />
-      default: return <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <AdminPanel />
+          </Suspense>
+        )
+      default: 
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+          </Suspense>
+        )
     }
   }
 
@@ -494,16 +685,20 @@ function DashboardContent() {
         </main>
       </div>
 
-      {/* Profile Popup */}
-      <ProfilePopup
-        isOpen={!!profilePopupUserId}
-        onClose={() => setProfilePopupUserId(null)}
-        userId={profilePopupUserId || ''}
-        onViewFullProfile={(userId) => {
-          setViewingUserId(userId)
-          setActiveTab('profile')
-        }}
-      />
+      {/* Profile Popup - Lazy loaded */}
+      {profilePopupUserId && (
+        <Suspense fallback={null}>
+          <ProfilePopup
+            isOpen={!!profilePopupUserId}
+            onClose={() => setProfilePopupUserId(null)}
+            userId={profilePopupUserId || ''}
+            onViewFullProfile={(userId) => {
+              setViewingUserId(userId)
+              setActiveTab('profile')
+            }}
+          />
+        </Suspense>
+      )}
     </div>
     </ToastProvider>
   )

@@ -33,15 +33,20 @@ export async function GET(request: NextRequest) {
       query.jobType = jobType
     }
 
+    // Optimized query with selective field projection
     const jobOpenings = await JobOpening.find(query)
+      .select('title company companyLogo excerpt featuredImage location jobType salary tags status deadline daysUntilDeadline applyUrl requirements benefits views applications publishedAt createdAt')
       .sort({ publishedAt: -1, createdAt: -1 })
       .limit(limit)
       .skip(skip)
       .lean()
 
-    const total = await JobOpening.countDocuments(query)
+    // Use estimatedDocumentCount when no filters for better performance
+    const total = Object.keys(query).length > 0 
+      ? await JobOpening.countDocuments(query)
+      : await JobOpening.estimatedDocumentCount()
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       data: jobOpenings,
       pagination: {
@@ -51,6 +56,11 @@ export async function GET(request: NextRequest) {
         pages: Math.ceil(total / limit)
       }
     })
+    
+    // Add caching headers (5 minutes)
+    response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600')
+    
+    return response
 
   } catch (error: any) {
     console.error('Error fetching job openings:', error)

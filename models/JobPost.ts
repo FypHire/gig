@@ -213,13 +213,14 @@ const JobPostSchema = new Schema<IJobPost>({
 })
 
 // Create indexes for better performance
-JobPostSchema.index({ postedBy: 1 })
-JobPostSchema.index({ isActive: 1 })
-JobPostSchema.index({ jobType: 1 })
-JobPostSchema.index({ location: 1 })
+JobPostSchema.index({ postedBy: 1, createdAt: -1 }) // Compound index for user jobs
+JobPostSchema.index({ isActive: 1, createdAt: -1 })
+JobPostSchema.index({ jobType: 1, createdAt: -1 })
+JobPostSchema.index({ location: 1, createdAt: -1 })
 JobPostSchema.index({ skillsRequired: 1 })
 JobPostSchema.index({ createdAt: -1 })
-JobPostSchema.index({ title: 'text', shortDescription: 'text', detailedDescription: 'text' })
+JobPostSchema.index({ 'applicants.userId': 1 }) // For finding user applications
+JobPostSchema.index({ title: 'text', shortDescription: 'text', detailedDescription: 'text', tags: 'text' })
 
 // Middleware to auto-generate embeddings when job post content changes
 JobPostSchema.pre('save', async function(next) {

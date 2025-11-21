@@ -5,7 +5,7 @@ const mongoose = require('mongoose')
 const cors = require('cors')
 require('dotenv').config()
 
-// Define Message schema directly (since we can't import TypeScript files)
+// Define Message schema directly (since we can't import TypeScript files) - OPTIMIZED
 const MessageSchema = new mongoose.Schema(
   {
     roomId: {
@@ -18,13 +18,36 @@ const MessageSchema = new mongoose.Schema(
       required: true,
       index: true
     },
-    text: {
+    content: {
       type: String,
       required: true
     },
+    type: {
+      type: String,
+      enum: ['text', 'image', 'video', 'file', 'document'],
+      default: 'text',
+      index: true
+    },
+    text: {
+      type: String,
+      // Legacy field - will be populated from content for backward compatibility
+    },
+    fileName: {
+      type: String,
+      // Original filename for file/document messages
+    },
+    fileSize: {
+      type: Number,
+      // File size in bytes
+    },
+    fileType: {
+      type: String,
+      // MIME type of the file
+    },
     read: {
       type: Boolean,
-      default: false
+      default: false,
+      index: true
     },
     readAt: {
       type: Date
@@ -35,8 +58,19 @@ const MessageSchema = new mongoose.Schema(
   }
 )
 
-// Compound index for efficient room queries
-MessageSchema.index({ roomId: 1, createdAt: 1 })
+// Optimized compound indexes for efficient queries
+MessageSchema.index({ roomId: 1, createdAt: -1 }) // Primary index for cursor pagination
+MessageSchema.index({ senderId: 1, createdAt: -1 })
+MessageSchema.index({ read: 1, createdAt: -1 })
+MessageSchema.index({ roomId: 1, read: 1 }) // For unread count queries
+
+// Middleware to populate text field from content for backward compatibility
+MessageSchema.pre('save', function(next) {
+  if (this.isNew && !this.text && this.content) {
+    this.text = this.content
+  }
+  next()
+})
 
 // Get or create Message model
 const Message = mongoose.models.Message || mongoose.model('Message', MessageSchema)
@@ -73,20 +107,52 @@ mongoose
     process.exit(1)
   })
 
-// REST endpoint to get previous messages of a room
+// REST endpoint to get previous messages of a room - OPTIMIZED with cursor pagination
 app.get('/messages/:roomId', async (req, res) => {
   try {
     const { roomId } = req.params
-    const limit = parseInt(req.query.limit) || 50
-    const skip = parseInt(req.query.skip) || 0
+    const cursor = req.query.cursor // ISO date string
+    const limit = Math.min(parseInt(req.query.limit) || 30, 50) // Max 50 messages per load
 
-    const messages = await Message.find({ roomId })
-      .sort({ createdAt: 1 })
+    // Build query with cursor for pagination
+    const query = { roomId }
+    if (cursor) {
+      query.createdAt = { $lt: new Date(cursor) }
+    }
+
+    // Optimized query with cursor-based pagination
+    const messages = await Message.find(query)
+      .select('roomId senderId content type text createdAt read readAt')
+      .sort({ createdAt: -1 }) // Get latest messages first
       .limit(limit)
-      .skip(skip)
       .lean()
 
-    res.json(messages)
+    // Reverse to show oldest first in chat UI
+    const sortedMessages = messages.reverse()
+
+    // Get cursor for next page
+    const nextCursor = sortedMessages.length > 0 
+      ? new Date(sortedMessages[0].createdAt).toISOString()
+      : null
+
+    // Check if there are more messages
+    let hasMore = false
+    if (sortedMessages.length === limit) {
+      const olderMessage = await Message.findOne({
+        roomId,
+        createdAt: { $lt: new Date(sortedMessages[0].createdAt) }
+      })
+      .select('_id')
+      .lean()
+      hasMore = !!olderMessage
+    }
+
+    res.json({
+      messages: sortedMessages,
+      nextCursor,
+      hasMore,
+      count: sortedMessages.length
+    })
   } catch (error) {
     console.error('Error fetching messages:', error)
     res.status(500).json({ error: 'Failed to fetch messages' })
@@ -130,24 +196,33 @@ io.on('connection', (socket) => {
     console.log(`📤 Socket ${socket.id} left room: ${roomId}`)
   })
 
-  // Send a message
+  // Send a message - OPTIMIZED with content/type support
   socket.on('send_message', async (data) => {
     try {
-      const { roomId, senderId, text } = data
+      const { roomId, senderId, content, type, text, fileName, fileSize, fileType } = data
 
-      console.log(`📤 Received send_message event:`, { roomId, senderId, text: text?.substring(0, 50) })
+      // Support both new format (content/type) and legacy format (text)
+      const messageContent = content || text
+      const messageType = type || 'text'
 
-      if (!roomId || !senderId || !text) {
-        console.error('❌ Missing required fields:', { roomId, senderId, text: !!text })
+      console.log(`📤 Received send_message event:`, { roomId, senderId, type: messageType, content: messageContent?.substring(0, 50), fileName })
+
+      if (!roomId || !senderId || !messageContent) {
+        console.error('❌ Missing required fields:', { roomId, senderId, content: !!messageContent })
         socket.emit('error', { message: 'Missing required fields' })
         return
       }
 
-      // Create and save message
+      // Create and save message with optimized schema - SUPPORTS ALL FILE TYPES
       const message = await Message.create({
         roomId,
         senderId,
-        text: text.trim(),
+        content: messageContent.trim(),
+        type: messageType,
+        text: messageContent.trim(), // Legacy field for backward compatibility
+        fileName: fileName,
+        fileSize: fileSize,
+        fileType: fileType,
         read: false
       })
 
@@ -155,7 +230,12 @@ io.on('connection', (socket) => {
         _id: message._id.toString(),
         roomId: message.roomId,
         senderId: message.senderId,
-        text: message.text,
+        content: message.content || message.text,
+        type: message.type || 'text',
+        text: message.text || message.content, // Legacy field
+        fileName: message.fileName,
+        fileSize: message.fileSize,
+        fileType: message.fileType,
         createdAt: message.createdAt,
         read: message.read
       }

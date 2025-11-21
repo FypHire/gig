@@ -37,8 +37,9 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
   const [semanticSearchParams, setSemanticSearchParams] = useState<SemanticSearchParams | null>(null)
   const [isSemanticSearch, setIsSemanticSearch] = useState(false)
   const [semanticLoading, setSemanticLoading] = useState(false)
-  const [jobsLimit, setJobsLimit] = useState(20)
-  const [postsLimit, setPostsLimit] = useState(10)
+  // Reduced initial load for faster first render - OPTIMIZED
+  const [jobsLimit, setJobsLimit] = useState(15) // Reduced from 20 to 15
+  const [postsLimit, setPostsLimit] = useState(8) // Reduced from 10 to 8
   
   // Advanced filters
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
@@ -51,54 +52,73 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
 
 
 
-  // Load jobs and posts on component mount
+  // Helper function to transform posts (extracted for reuse)
+  const transformPost = (post: any) => ({
+    id: post._id,
+    author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
+    username: post.postedBy?.email?.split('@')[0] || 'unknown',
+    authorId: post.postedBy?._id || post.postedBy,
+    content: post.content,
+    postType: post.postType,
+    commentsEnabled: post.commentsEnabled,
+    createdAt: new Date(post.createdAt),
+    likes: post.likes?.length || 0,
+    comments: 0, // Don't show dummy counts, actual count loaded in detail view
+    image: post.images?.[0],
+    // Use organization profile picture if post is from organization, otherwise use user profile picture
+    profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
+    postedByOrganization: post.postedByOrganization,
+    hashtags: post.hashtags || [],
+    // Job-specific fields
+    title: post.title,
+    company: post.company,
+    location: post.location,
+    salary: post.salary,
+    type: post.type,
+    description: post.description
+  })
+
+  // Load jobs and posts on component mount - OPTIMIZED: Load in parallel
   useEffect(() => {
+    let isCancelled = false
+
     const loadData = async () => {
       try {
         setLoading(true)
 
-        // Load jobs
-        const jobsResponse = await jobApi.getJobs({ isActive: true, limit: jobsLimit })
-        setJobs(jobsResponse.jobs)
+        // Load jobs and posts in parallel for faster loading
+        const [jobsResponse, postsResponse] = await Promise.all([
+          jobApi.getJobs({ isActive: true, limit: jobsLimit }),
+          postsApi.getPosts({ type: 'social', limit: postsLimit })
+        ])
 
-        // Load social posts
-        const postsResponse = await postsApi.getPosts({ type: 'social', limit: postsLimit })
-        // Transform posts to match SocialPost interface
-        const transformedPosts = postsResponse.posts.map((post: any) => ({
-          id: post._id,
-          author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
-          username: post.postedBy?.email?.split('@')[0] || 'unknown',
-          authorId: post.postedBy?._id || post.postedBy,
-          content: post.content,
-          postType: post.postType,
-          commentsEnabled: post.commentsEnabled,
-          createdAt: new Date(post.createdAt),
-          likes: post.likes?.length || 0,
-          comments: 0, // Don't show dummy counts, actual count loaded in detail view
-          image: post.images?.[0],
-          // Use organization profile picture if post is from organization, otherwise use user profile picture
-          profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
-          postedByOrganization: post.postedByOrganization,
-          hashtags: post.hashtags || [],
-          // Job-specific fields
-          title: post.title,
-          company: post.company,
-          location: post.location,
-          salary: post.salary,
-          type: post.type,
-          description: post.description
-        }))
-        setSocialPosts(transformedPosts)
+        // Only update state if component is still mounted
+        if (!isCancelled) {
+          setJobs(jobsResponse.jobs)
+          
+          // Transform posts to match SocialPost interface
+          const transformedPosts = postsResponse.posts.map(transformPost)
+          setSocialPosts(transformedPosts)
+        }
 
       } catch (error) {
-        console.error('Error loading data:', error)
-        toast?.('Failed to load data', 'error')
+        if (!isCancelled) {
+          console.error('Error loading data:', error)
+          toast?.('Failed to load data', 'error')
+        }
       } finally {
-        setLoading(false)
+        if (!isCancelled) {
+          setLoading(false)
+        }
       }
     }
 
     loadData()
+
+    // Cleanup function to cancel requests if component unmounts
+    return () => {
+      isCancelled = true
+    }
   }, [])
 
   // Handle post deletion
@@ -106,43 +126,39 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
     setSocialPosts(prevPosts => prevPosts.filter(post => post.id !== postId))
   }
 
-  // Refresh posts periodically to get real-time updates
+  // Refresh posts periodically to get real-time updates - OPTIMIZED: Only refresh when tab is visible
   useEffect(() => {
-    const interval = setInterval(async () => {
+    let interval: NodeJS.Timeout | null = null
+
+    const refreshPosts = async () => {
+      // Only refresh if tab is visible (saves resources)
+      if (document.hidden) return
+
       try {
-        const postsResponse = await postsApi.getPosts({ type: 'social', limit: 10 })
-        const transformedPosts = postsResponse.posts.map((post: any) => ({
-          id: post._id,
-          author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
-          username: post.postedBy?.email?.split('@')[0] || 'unknown',
-          authorId: post.postedBy?._id || post.postedBy,
-          content: post.content,
-          postType: post.postType,
-          commentsEnabled: post.commentsEnabled,
-          createdAt: new Date(post.createdAt),
-          likes: post.likes?.length || 0,
-          comments: 0, // Don't show dummy counts, actual count loaded in detail view
-          image: post.images?.[0],
-          // Use organization profile picture if post is from organization, otherwise use user profile picture
-          profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
-          postedByOrganization: post.postedByOrganization,
-          hashtags: post.hashtags || [],
-          // Job-specific fields
-          title: post.title,
-          company: post.company,
-          location: post.location,
-          salary: post.salary,
-          type: post.type,
-          description: post.description
-        }))
+        const postsResponse = await postsApi.getPosts({ type: 'social', limit: postsLimit })
+        const transformedPosts = postsResponse.posts.map(transformPost)
         setSocialPosts(transformedPosts)
       } catch (error) {
         console.error('Error refreshing posts:', error)
       }
-    }, 30000) // Refresh every 30 seconds
+    }
 
-    return () => clearInterval(interval)
-  }, [])
+    // Refresh every 60 seconds (reduced from 30s to save resources)
+    interval = setInterval(refreshPosts, 60000)
+
+    // Also refresh when tab becomes visible
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        refreshPosts()
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      if (interval) clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [postsLimit])
 
   // Listen for job posted events to refresh the feed
   useEffect(() => {
@@ -284,22 +300,9 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
 
         // Update social posts with search results
         if (data.results.socialPosts && Array.isArray(data.results.socialPosts)) {
-          // Transform to match the expected format
+          // Transform using helper function - OPTIMIZED
           const transformedPosts = data.results.socialPosts.map((post: any) => ({
-            id: post._id,
-            author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
-            username: post.postedBy?.email?.split('@')[0] || 'unknown',
-            authorId: post.postedBy?._id || post.postedBy,
-            content: post.content,
-            postType: post.postType,
-            commentsEnabled: post.commentsEnabled,
-            createdAt: new Date(post.createdAt),
-            likes: post.likes?.length || 0,
-            comments: 0,
-            image: post.images?.[0],
-            profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
-            postedByOrganization: post.postedByOrganization,
-            hashtags: post.hashtags || [],
+            ...transformPost(post),
             searchScore: post.searchScore
           }))
           setSocialPosts(transformedPosts)
@@ -444,22 +447,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
         
         setJobs(jobsResponse.jobs)
         
-        const transformedPosts = postsResponse.posts.map((post: any) => ({
-          id: post._id,
-          author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
-          username: post.postedBy?.email?.split('@')[0] || 'unknown',
-          authorId: post.postedBy?._id || post.postedBy,
-          content: post.content,
-          postType: post.postType,
-          commentsEnabled: post.commentsEnabled,
-          createdAt: new Date(post.createdAt),
-          likes: post.likes?.length || 0,
-          comments: 0,
-          image: post.images?.[0],
-          profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
-          postedByOrganization: post.postedByOrganization,
-          hashtags: post.hashtags || []
-        }))
+        const transformedPosts = postsResponse.posts.map(transformPost)
         setSocialPosts(transformedPosts)
         
         toast?.('Showing all posts', 'info')
@@ -474,38 +462,15 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
       setJobsLoading(true)
       toast?.('Refreshing feed...', 'info')
 
-      // Reload jobs and posts
+      // Reload jobs and posts in parallel - OPTIMIZED
       const [jobsResponse, postsResponse] = await Promise.all([
         jobApi.getJobs({ isActive: true, limit: jobsLimit }),
         postsApi.getPosts({ type: 'social', limit: postsLimit })
       ])
 
       setJobs(jobsResponse.jobs)
-      // Transform posts to match SocialPost interface
-      const transformedPosts = postsResponse.posts.map((post: any) => ({
-        id: post._id,
-        author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
-        username: post.postedBy?.email?.split('@')[0] || 'unknown',
-        authorId: post.postedBy?._id || post.postedBy,
-        content: post.content,
-        postType: post.postType,
-        commentsEnabled: post.commentsEnabled,
-        createdAt: new Date(post.createdAt),
-        likes: post.likes?.length || 0,
-        comments: 0, // Don't show dummy counts, actual count loaded in detail view
-        image: post.images?.[0],
-        // Use organization profile picture if post is from organization, otherwise use user profile picture
-        profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
-        postedByOrganization: post.postedByOrganization,
-        hashtags: post.hashtags || [],
-        // Job-specific fields
-        title: post.title,
-        company: post.company,
-        location: post.location,
-        salary: post.salary,
-        type: post.type,
-        description: post.description
-      }))
+      // Transform posts using helper function - OPTIMIZED
+      const transformedPosts = postsResponse.posts.map(transformPost)
       setSocialPosts(transformedPosts)
       toast?.('Feed refreshed!', 'success')
     } catch (error) {
@@ -1074,9 +1039,24 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
           /* Normal Feed - Mixed Social Posts + Job Posts */
           <>
             {loading ? (
-              <div className="p-12 text-center">
-                <Loader2 size={32} className="animate-spin mx-auto mb-4 text-primary" />
-                <p className="text-text_secondary-light dark:text-text_secondary-dark">Loading feed...</p>
+              // Skeleton loaders for better perceived performance - OPTIMIZED
+              <div className="space-y-4">
+                {[...Array(5)].map((_, i) => (
+                  <div key={i} className="bg-surface-light dark:bg-surface-dark rounded-lg p-4 animate-pulse">
+                    <div className="flex gap-3 mb-3">
+                      <div className="w-12 h-12 bg-gray-300 dark:bg-gray-700 rounded-full"></div>
+                      <div className="flex-1">
+                        <div className="h-4 bg-gray-300 dark:bg-gray-700 rounded w-1/3 mb-2"></div>
+                        <div className="h-3 bg-gray-300 dark:bg-gray-700 rounded w-1/4"></div>
+                      </div>
+                    </div>
+                    <div className="h-20 bg-gray-300 dark:bg-gray-700 rounded mb-3"></div>
+                    <div className="flex gap-2">
+                      <div className="h-8 bg-gray-300 dark:bg-gray-700 rounded w-20"></div>
+                      <div className="h-8 bg-gray-300 dark:bg-gray-700 rounded w-20"></div>
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : filteredJobs.length > 0 ? (
               <>

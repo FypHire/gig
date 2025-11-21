@@ -107,11 +107,13 @@ const SocialPostSchema = new Schema<ISocialPost>({
 })
 
 // Create indexes for better performance
-SocialPostSchema.index({ postedBy: 1 })
-SocialPostSchema.index({ postedByOrganization: 1 })
-SocialPostSchema.index({ type: 1 })
+SocialPostSchema.index({ postedBy: 1, createdAt: -1 }) // Compound index for user posts
+SocialPostSchema.index({ postedByOrganization: 1, createdAt: -1 })
+SocialPostSchema.index({ type: 1, createdAt: -1 })
+SocialPostSchema.index({ postType: 1, createdAt: -1 })
 SocialPostSchema.index({ createdAt: -1 })
-SocialPostSchema.index({ content: 'text' })
+SocialPostSchema.index({ hashtags: 1 })
+SocialPostSchema.index({ content: 'text', hashtags: 'text' })
 
 // Middleware to auto-generate embeddings when post content changes
 SocialPostSchema.pre('save', async function(next) {

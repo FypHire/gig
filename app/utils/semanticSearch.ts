@@ -218,8 +218,8 @@ export function rankSocialPostsByRelevance(posts: any[], params: SemanticSearchP
     }
 
     // Boost for engagement (likes, comments)
-    score += (post.likes || 0) * 0.5
-    score += (post.comments || 0) * 1
+    score += (post.likeCount || 0) * 0.5
+    score += (post.commentCount || 0) * 1
 
     return { ...post, relevanceScore: score }
   }).sort((a, b) => b.relevanceScore - a.relevanceScore)

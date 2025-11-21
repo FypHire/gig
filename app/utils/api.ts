@@ -263,9 +263,15 @@ export const postsApi = {
   },
 
   // Comments API
-  async getPostComments(postId: string) {
-    const response = await fetch(`${API_BASE_URL}/api/posts/${postId}/comments`)
-    return handleResponse<{ success: boolean; comments: any[]; count: number }>(response)
+  async getPostComments(postId: string, params?: { limit?: number; skip?: number; before?: string }) {
+    const searchParams = new URLSearchParams()
+    if (params?.limit) searchParams.set('limit', params.limit.toString())
+    if (params?.skip) searchParams.set('skip', params.skip.toString())
+    if (params?.before) searchParams.set('before', params.before)
+    
+    const url = `${API_BASE_URL}/api/posts/${postId}/comments${searchParams.toString() ? `?${searchParams}` : ''}`
+    const response = await fetch(url)
+    return handleResponse<{ success: boolean; comments: any[]; count: number; totalCount: number; hasMore: boolean }>(response)
   },
 
   async addComment(postId: string, userId: string, content: string) {
@@ -274,7 +280,7 @@ export const postsApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId, content })
     })
-    return handleResponse<{ success: boolean; message: string; comment: any }>(response)
+    return handleResponse<{ success: boolean; message: string; data: any }>(response)
   },
 
   async updateComment(postId: string, commentId: string, userId: string, content: string) {
@@ -300,7 +306,7 @@ export const postsApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId })
     })
-    return handleResponse<{ success: boolean; message: string; isLiked: boolean; likeCount: number; likes: any[] }>(response)
+    return handleResponse<{ success: boolean; message: string; isLiked: boolean; likeCount: number }>(response)
   },
 
   async getLikeStatus(postId: string, userId?: string) {
@@ -309,7 +315,26 @@ export const postsApi = {
       : `${API_BASE_URL}/api/posts/${postId}/like`
     
     const response = await fetch(url)
-    return handleResponse<{ success: boolean; isLiked: boolean; likeCount: number; likes: any[] }>(response)
+    return handleResponse<{ success: boolean; isLiked: boolean; likeCount: number }>(response)
+  },
+
+  // Comment likes API
+  async toggleCommentLike(postId: string, commentId: string, userId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/posts/${postId}/comments/${commentId}/like`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId })
+    })
+    return handleResponse<{ success: boolean; message: string; isLiked: boolean; likeCount: number }>(response)
+  },
+
+  async getCommentLikeStatus(postId: string, commentId: string, userId?: string) {
+    const url = userId 
+      ? `${API_BASE_URL}/api/posts/${postId}/comments/${commentId}/like?userId=${userId}`
+      : `${API_BASE_URL}/api/posts/${postId}/comments/${commentId}/like`
+    
+    const response = await fetch(url)
+    return handleResponse<{ success: boolean; isLiked: boolean; likeCount: number }>(response)
   },
 
   async deletePost(postId: string, userId: string) {

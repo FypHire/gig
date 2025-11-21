@@ -15,6 +15,7 @@ export async function GET(
     const post = await SocialPost.findById(params.id)
       .populate('postedBy', 'name email profilePicture')
       .populate('postedByOrganization', 'name logo')
+      .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .lean()
 
     if (!post) {
@@ -24,15 +25,9 @@ export async function GET(
       )
     }
 
-    // Get comment count
-    const commentCount = post.comments?.length || 0
-
     return NextResponse.json({
       success: true,
-      data: {
-        ...post,
-        comments: commentCount
-      }
+      data: post
     })
 
   } catch (error: any) {

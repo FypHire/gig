@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../../../lib/mongodb'
 import SocialPost from '../../../../../models/SocialPost'
+import Comment from '../../../../../models/Comment'
 import User from '../../../../../models/User'
 import Notification from '../../../../../models/Notification'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/posts/[id]/comments - Get all comments for a post
+// GET /api/posts/[id]/comments - Get comments for a post with pagination
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -15,6 +16,10 @@ export async function GET(
     await connectDB()
     
     const postId = params.id
+    const searchParams = request.nextUrl.searchParams
+    const limit = parseInt(searchParams.get('limit') || '20', 10)
+    const skip = parseInt(searchParams.get('skip') || '0', 10)
+    const before = searchParams.get('before') // For cursor-based pagination (timestamp)
     
     if (!postId) {
       return NextResponse.json(
@@ -23,12 +28,8 @@ export async function GET(
       )
     }
 
-    // Find the post and populate comments with user details
-    const post = await SocialPost.findById(postId)
-      .populate('comments.postedBy', 'name email profilePicture')
-      .select('comments')
-      .lean()
-
+    // Verify post exists
+    const post = await SocialPost.findById(postId).select('_id').lean()
     if (!post) {
       return NextResponse.json(
         { error: 'Post not found' },
@@ -36,15 +37,43 @@ export async function GET(
       )
     }
 
-    // Sort comments by creation date (newest first)
-    const sortedComments = post.comments.sort((a: any, b: any) => 
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    )
+    // Build query for pagination
+    const query: any = { postId }
+    if (before) {
+      query.createdAt = { $lt: new Date(before) }
+    }
+
+    // Fetch comments with pagination (newest first)
+    const comments = await Comment.find(query)
+      .populate('userId', 'name email profilePicture')
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .skip(skip)
+      .lean()
+
+    // Get total count for this post
+    const totalCount = await Comment.countDocuments({ postId })
+
+    // Format comments for response
+    const formattedComments = comments.map((comment: any) => ({
+      _id: comment._id,
+      postedBy: {
+        _id: comment.userId._id,
+        name: comment.userId.name,
+        email: comment.userId.email,
+        profilePicture: comment.userId.profilePicture
+      },
+      content: comment.content,
+      createdAt: comment.createdAt,
+      likeCount: comment.likeCount || 0
+    }))
 
     return NextResponse.json({
       success: true,
-      comments: sortedComments,
-      count: sortedComments.length
+      comments: formattedComments,
+      count: formattedComments.length,
+      totalCount,
+      hasMore: skip + limit < totalCount
     })
   } catch (error) {
     console.error('Error fetching comments:', error)
@@ -114,28 +143,38 @@ export async function POST(
       )
     }
 
-    // Create new comment
-    const newComment = {
-      postedBy: userId,
+    // Create new comment in separate Comment collection
+    const newComment = await Comment.create({
+      postId,
+      userId,
       content: content.trim(),
-      likes: []
-    }
+      likeCount: 0
+    })
 
-    // Add comment to post
-    post.comments.push(newComment)
-    await post.save()
+    // Increment comment count on post (atomic operation)
+    await SocialPost.updateOne(
+      { _id: postId },
+      { $inc: { commentCount: 1 } }
+    )
 
     // Populate the comment with user details
-    const populatedPost = await SocialPost.findById(postId)
-      .populate('comments.postedBy', 'name email profilePicture')
-      .select('comments')
+    const populatedComment = await Comment.findById(newComment._id)
+      .populate('userId', 'name email profilePicture')
       .lean()
 
-    // Find the newly added comment
-    const addedComment = populatedPost?.comments.find(
-      (comment: any) => comment.postedBy._id.toString() === userId && 
-      comment.content === content.trim()
-    )
+    // Format comment for response
+    const addedComment = {
+      _id: populatedComment?._id,
+      postedBy: {
+        _id: populatedComment?.userId._id,
+        name: populatedComment?.userId.name,
+        email: populatedComment?.userId.email,
+        profilePicture: populatedComment?.userId.profilePicture
+      },
+      content: populatedComment?.content,
+      createdAt: populatedComment?.createdAt,
+      likeCount: populatedComment?.likeCount || 0
+    }
 
     // Create notifications
     try {
@@ -199,7 +238,7 @@ export async function POST(
     return NextResponse.json({
       success: true,
       message: 'Comment added successfully',
-      comment: addedComment
+      data: addedComment
     }, { status: 201 })
   } catch (error) {
     console.error('Error adding comment:', error)

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../../../../lib/mongodb'
 import SocialPost from '../../../../../../models/SocialPost'
+import Comment from '../../../../../../models/Comment'
 import User from '../../../../../../models/User'
 
 export const dynamic = 'force-dynamic'
@@ -39,8 +40,8 @@ export async function PUT(
       )
     }
 
-    // Find the post
-    const post = await SocialPost.findById(postId)
+    // Verify post exists
+    const post = await SocialPost.findById(postId).select('_id').lean()
     if (!post) {
       return NextResponse.json(
         { error: 'Post not found' },
@@ -48,8 +49,8 @@ export async function PUT(
       )
     }
 
-    // Find the comment
-    const comment = post.comments.id(commentId)
+    // Find the comment in separate Comment collection
+    const comment = await Comment.findById(commentId)
     if (!comment) {
       return NextResponse.json(
         { error: 'Comment not found' },
@@ -57,8 +58,16 @@ export async function PUT(
       )
     }
 
+    // Verify comment belongs to this post
+    if (comment.postId.toString() !== postId) {
+      return NextResponse.json(
+        { error: 'Comment does not belong to this post' },
+        { status: 400 }
+      )
+    }
+
     // Check if user is the author of the comment
-    if (comment.postedBy.toString() !== userId) {
+    if (comment.userId.toString() !== userId) {
       return NextResponse.json(
         { error: 'You can only edit your own comments' },
         { status: 403 }
@@ -67,22 +76,30 @@ export async function PUT(
 
     // Update the comment
     comment.content = content.trim()
-    await post.save()
+    await comment.save()
 
     // Populate and return the updated comment
-    const updatedPost = await SocialPost.findById(postId)
-      .populate('comments.postedBy', 'name email profilePicture')
-      .select('comments')
-      .lean() as { comments: any[] } | null
+    const updatedComment = await Comment.findById(commentId)
+      .populate('userId', 'name email profilePicture')
+      .lean()
 
-    const updatedComment = updatedPost?.comments?.find(
-      (c: any) => c._id.toString() === commentId
-    )
+    const formattedComment = {
+      _id: updatedComment?._id,
+      postedBy: {
+        _id: updatedComment?.userId._id,
+        name: updatedComment?.userId.name,
+        email: updatedComment?.userId.email,
+        profilePicture: updatedComment?.userId.profilePicture
+      },
+      content: updatedComment?.content,
+      createdAt: updatedComment?.createdAt,
+      likeCount: updatedComment?.likeCount || 0
+    }
 
     return NextResponse.json({
       success: true,
       message: 'Comment updated successfully',
-      comment: updatedComment
+      comment: formattedComment
     })
   } catch (error) {
     console.error('Error updating comment:', error)
@@ -111,8 +128,8 @@ export async function DELETE(
       )
     }
 
-    // Find the post
-    const post = await SocialPost.findById(postId)
+    // Verify post exists
+    const post = await SocialPost.findById(postId).select('postedBy').lean()
     if (!post) {
       return NextResponse.json(
         { error: 'Post not found' },
@@ -120,8 +137,8 @@ export async function DELETE(
       )
     }
 
-    // Find the comment
-    const comment = post.comments.id(commentId)
+    // Find the comment in separate Comment collection
+    const comment = await Comment.findById(commentId)
     if (!comment) {
       return NextResponse.json(
         { error: 'Comment not found' },
@@ -129,8 +146,16 @@ export async function DELETE(
       )
     }
 
+    // Verify comment belongs to this post
+    if (comment.postId.toString() !== postId) {
+      return NextResponse.json(
+        { error: 'Comment does not belong to this post' },
+        { status: 400 }
+      )
+    }
+
     // Check if user is the author of the comment or the post author
-    const isCommentAuthor = comment.postedBy.toString() === userId
+    const isCommentAuthor = comment.userId.toString() === userId
     const isPostAuthor = post.postedBy.toString() === userId
 
     if (!isCommentAuthor && !isPostAuthor) {
@@ -140,9 +165,21 @@ export async function DELETE(
       )
     }
 
-    // Remove the comment
-    post.comments.pull(commentId)
-    await post.save()
+    // Delete the comment from Comment collection
+    await Comment.deleteOne({ _id: commentId })
+
+    // Decrement comment count on post (atomic operation)
+    await SocialPost.updateOne(
+      { _id: postId },
+      { $inc: { commentCount: -1 } }
+    )
+
+    // Also delete all likes associated with this comment
+    const Like = (await import('../../../../../../models/Like')).default
+    await Like.deleteMany({
+      targetId: commentId,
+      targetType: 'comment'
+    })
 
     return NextResponse.json({
       success: true,

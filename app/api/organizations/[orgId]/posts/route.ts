@@ -28,12 +28,13 @@ export async function GET(
     const page = parseInt(searchParams.get('page') || '1')
     const skip = (page - 1) * limit
     
-    // Get posts by organization
+    // Get posts by organization (using counters)
     const posts = await SocialPost.find({
       postedByOrganization: organization._id
     })
       .populate('postedBy', 'name email profilePicture')
       .populate('postedByOrganization', 'name profilePicture')
+      .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .sort({ createdAt: -1 })
       .limit(limit)
       .skip(skip)
@@ -104,8 +105,8 @@ export async function POST(
       postType: postType || 'post',
       commentsEnabled: commentsEnabled !== false,
       location,
-      likes: [],
-      comments: [],
+      likeCount: 0,
+      commentCount: 0,
       reposts: []
     })
     
@@ -114,7 +115,7 @@ export async function POST(
     const populatedPost = await SocialPost.findById(post._id)
       .populate('postedBy', 'name email profilePicture')
       .populate('postedByOrganization', 'name profilePicture')
-      .select('-__v')
+      .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .lean()
     
     return NextResponse.json({

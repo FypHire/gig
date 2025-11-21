@@ -37,13 +37,11 @@ export async function GET(
       )
     }
 
-    // Get user's public posts with optimized query
+    // Get user's public posts with optimized query (using counters)
     const skip = (page - 1) * limit
     const posts = await SocialPost.find({ postedBy: userId })
       .populate('postedBy', 'name email profilePicture isProfessional')
-      .populate('likes', 'name email')
-      .populate('comments.postedBy', 'name email profilePicture')
-      .select('postedBy content images hashtags likes comments postType commentsEnabled type createdAt')
+      .select('postedBy content images hashtags likeCount commentCount postType commentsEnabled type createdAt')
       .limit(limit)
       .skip(skip)
       .sort({ createdAt: -1 })
@@ -52,7 +50,7 @@ export async function GET(
     const totalPosts = await SocialPost.countDocuments({ postedBy: userId })
 
     // Transform posts for frontend
-    const transformedPosts = posts.map(post => ({
+    const transformedPosts = posts.map((post: any) => ({
       id: post._id,
       author: post.postedBy?.name || 'Unknown User',
       username: post.postedBy?.email?.split('@')[0] || 'unknown',
@@ -60,8 +58,8 @@ export async function GET(
       postType: post.postType,
       commentsEnabled: post.commentsEnabled,
       createdAt: new Date(post.createdAt),
-      likes: post.likes?.length || 0,
-      comments: post.comments?.length || 0,
+      likes: post.likeCount || 0,
+      comments: post.commentCount || 0,
       image: post.images?.[0],
       hashtags: post.hashtags || [],
       // Job-specific fields

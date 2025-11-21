@@ -1,11 +1,12 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Heart, MessageCircle, Share2, Bookmark, Edit3, Trash2 } from 'lucide-react'
 import { timeAgo } from '../../utils/dateUtils'
 import { useUser } from '../../contexts/UserContext'
 import { postsApi, savedPostsApi } from '../../utils/api'
+import { getSocket, disconnectSocket, PostLikeEvent, PostCommentEvent, CommentLikeEvent } from '../../utils/socket'
 import ShareModal from './ShareModal'
 import DeletePostModal from './DeletePostModal'
 
@@ -45,12 +46,13 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const [isLiked, setIsLiked] = useState(false)
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [isSaved, setIsSaved] = useState(false)
-  const [likeCount, setLikeCount] = useState(post.likes)
-  const [commentCount, setCommentCount] = useState(post.comments)
+  const [likeCount, setLikeCount] = useState(0) // Always start with 0, will be updated from API
+  const [commentCount, setCommentCount] = useState(0) // Always start with 0, will be updated from API
   const [showComments, setShowComments] = useState(false)
   const [showShare, setShowShare] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [comments, setComments] = useState<any[]>([])
+  const [commentLikes, setCommentLikes] = useState<Record<string, boolean>>({}) // Track which comments user has liked
   const [newComment, setNewComment] = useState('')
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
@@ -60,37 +62,89 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const [editContent, setEditContent] = useState(post.content)
   const [saving, setSaving] = useState(false)
   const commentsEnabled = post.commentsEnabled !== false // Default to true
+  const socketRef = useRef<any>(null)
 
-  // Load like status on component mount
+  // Load like status and counts on component mount - ALWAYS from API
   useEffect(() => {
     const loadLikeStatus = async () => {
-      if (!user) return
-      
       try {
-        const response = await postsApi.getLikeStatus(post.id, user._id)
-        setIsLiked(response.isLiked)
-        setLikeCount(response.likeCount)
+        // Always fetch like count from API, even if no user
+        const response = await postsApi.getLikeStatus(post.id, user?._id)
+        setLikeCount(response.likeCount || 0)
+        if (user) {
+          setIsLiked(response.isLiked || false)
+        }
       } catch (error) {
         console.error('Failed to load like status:', error)
-        // Fallback to post data if API fails
+        // On error, set to 0 (not random values)
+        setLikeCount(0)
         setIsLiked(false)
-        setLikeCount(post.likes || 0)
       }
     }
 
-    // If no user, use post data directly
-    if (!user) {
-      setIsLiked(false)
-      setLikeCount(post.likes || 0)
-    } else {
-      loadLikeStatus()
-    }
-  }, [post.id, user, post.likes])
+    loadLikeStatus()
+  }, [post.id, user?._id])
 
-  // Load initial comment count
+  // Load comment count from post prop (should be from API response)
   useEffect(() => {
-    setCommentCount(post.comments || 0)
+    // Only use post.comments if it's a number (from new API structure)
+    // Otherwise default to 0
+    if (typeof post.comments === 'number') {
+      setCommentCount(post.comments)
+    } else {
+      setCommentCount(0)
+    }
   }, [post.comments])
+
+  // Set up real-time socket listeners
+  useEffect(() => {
+    if (!user) return
+
+    const socket = getSocket(user._id)
+    if (!socket) return
+
+    socketRef.current = socket
+
+    // Listen for post like updates
+    const handlePostLike = (data: PostLikeEvent) => {
+      if (data.postId === post.id) {
+        setLikeCount(data.likeCount)
+        // Only update isLiked if it's not our own action (optimistic update already handled)
+      }
+    }
+
+    // Listen for post comment updates
+    const handlePostComment = (data: PostCommentEvent) => {
+      if (data.postId === post.id) {
+        setCommentCount(data.commentCount)
+        // Add new comment to list if comments are visible
+        if (showComments && data.comment) {
+          setComments(prev => [data.comment, ...prev])
+        }
+      }
+    }
+
+    // Listen for comment like updates
+    const handleCommentLike = (data: CommentLikeEvent) => {
+      if (data.postId === post.id) {
+        setComments(prev => prev.map(comment => 
+          comment._id === data.commentId
+            ? { ...comment, likeCount: data.likeCount }
+            : comment
+        ))
+      }
+    }
+
+    socket.on('post_like_updated', handlePostLike)
+    socket.on('post_comment_added', handlePostComment)
+    socket.on('comment_like_updated', handleCommentLike)
+
+    return () => {
+      socket.off('post_like_updated', handlePostLike)
+      socket.off('post_comment_added', handlePostComment)
+      socket.off('comment_like_updated', handleCommentLike)
+    }
+  }, [post.id, user, showComments])
 
   // Like functionality using real API
   const handleLike = async (e: React.MouseEvent) => {
@@ -158,14 +212,37 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   // Load comments for this post using real API
   const loadComments = async () => {
     try {
-      const response = await postsApi.getPostComments(post.id)
-      setComments(response.comments)
-      setCommentCount(response.comments.length) // Update comment count with real data
+      const response = await postsApi.getPostComments(post.id, { limit: 20 })
+      const loadedComments = response.comments || []
+      setComments(loadedComments)
+      
+      // Update comment count from API response
+      if (response.totalCount !== undefined) {
+        setCommentCount(response.totalCount)
+      }
+      
+      // Load like status for each comment if user is logged in
+      if (user && loadedComments.length > 0) {
+        const likeStatusPromises = loadedComments.map(async (comment: any) => {
+          try {
+            const likeResponse = await postsApi.getCommentLikeStatus(post.id, comment._id, user._id)
+            return { commentId: comment._id, isLiked: likeResponse.isLiked }
+          } catch {
+            return { commentId: comment._id, isLiked: false }
+          }
+        })
+        
+        const likeStatuses = await Promise.all(likeStatusPromises)
+        const likesMap: Record<string, boolean> = {}
+        likeStatuses.forEach(({ commentId, isLiked }) => {
+          likesMap[commentId] = isLiked
+        })
+        setCommentLikes(likesMap)
+      }
     } catch (error) {
       console.error('Failed to load comments:', error)
       // Fallback to empty array if API fails
       setComments([])
-      setCommentCount(0)
     }
   }
 
@@ -177,8 +254,12 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     setSubmitting(true)
     try {
       const response = await postsApi.addComment(post.id, user._id, newComment.trim())
-      setComments([response.comment, ...comments])
-      setCommentCount(prev => prev + 1) // Increment comment count
+      // Real-time update will handle adding the comment and updating count
+      // But we can optimistically update for better UX
+      if (response.data) {
+        setComments([response.data, ...comments])
+        setCommentCount(prev => prev + 1)
+      }
       setNewComment('')
     } catch (error) {
       console.error('Failed to submit comment:', error)
@@ -243,7 +324,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
       }
       
       setComments(comments.map(comment => 
-        comment.id === commentId 
+        comment._id === commentId 
           ? { ...comment, replies: [...(comment.replies || []), mockReply] }
           : comment
       ))
@@ -257,32 +338,38 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     }
   }
 
-  // 🔄 BACKEND: Like comment
+  // Like comment using real API
   const handleLikeComment = async (commentId: string) => {
     if (!user) return
 
+    // Optimistic update
+    const currentLiked = commentLikes[commentId] || false
+    setCommentLikes(prev => ({ ...prev, [commentId]: !currentLiked }))
+    setComments(prev => prev.map(comment => 
+      comment._id === commentId
+        ? { ...comment, likeCount: (comment.likeCount || 0) + (currentLiked ? -1 : 1) }
+        : comment
+    ))
+
     try {
-      // const response = await fetch(`/api/posts/${post.id}/comments/${commentId}/like`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ userId: user._id })
-      // })
-      
-      // Mock implementation
-      setComments(comments.map(comment => {
-        if (comment.id === commentId) {
-          const hasLiked = comment.likes.includes(user._id || '')
-          return {
-            ...comment,
-            likes: hasLiked 
-              ? comment.likes.filter((id: string) => id !== user._id)
-              : [...comment.likes, user._id || '']
-          }
-        }
-        return comment
-      }))
+      const response = await postsApi.toggleCommentLike(post.id, commentId, user._id)
+      // Update with actual response
+      setCommentLikes(prev => ({ ...prev, [commentId]: response.isLiked }))
+      setComments(prev => prev.map(comment => 
+        comment._id === commentId
+          ? { ...comment, likeCount: response.likeCount }
+          : comment
+      ))
+      // Real-time update will also handle this, but optimistic update provides instant feedback
     } catch (error) {
       console.error('Failed to like comment:', error)
+      // Revert on error
+      setCommentLikes(prev => ({ ...prev, [commentId]: currentLiked }))
+      setComments(prev => prev.map(comment => 
+        comment._id === commentId
+          ? { ...comment, likeCount: (comment.likeCount || 0) + (currentLiked ? 1 : -1) }
+          : comment
+      ))
     }
   }
 
@@ -802,7 +889,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
             {/* Comments List */}
             <div className="space-y-4">
               {comments.map((comment) => (
-                <div key={comment.id} className="space-y-2">
+                <div key={comment._id} className="space-y-2">
                   {/* Main Comment */}
                   <div className="flex gap-3">
                     <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
@@ -854,21 +941,21 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                       </div>
                       <div className="flex items-center gap-4 mt-1 px-2">
                         <button
-                          onClick={() => handleLikeComment(comment.id)}
+                          onClick={() => handleLikeComment(comment._id)}
                           className={`flex items-center gap-1 text-xs font-medium transition-colors ${
-                            comment.likes.includes(user?._id || '')
+                            commentLikes[comment._id]
                               ? 'text-red-500'
                               : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'
                           }`}
                         >
                           <Heart 
                             size={12} 
-                            className={comment.likes.includes(user?._id || '') ? 'fill-current' : ''}
+                            className={commentLikes[comment._id] ? 'fill-current' : ''}
                           />
-                          {comment.likes.length > 0 && comment.likes.length}
+                          {(comment.likeCount || 0) > 0 && comment.likeCount}
                         </button>
                         <button
-                          onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}
+                          onClick={() => setReplyingTo(replyingTo === comment._id ? null : comment._id)}
                           className="text-xs font-medium text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors"
                         >
                           Reply
@@ -876,7 +963,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                       </div>
 
                       {/* Reply Input */}
-                      {replyingTo === comment.id && (
+                      {replyingTo === comment._id && (
                         <div className="mt-2 flex gap-2">
                           <div className="w-6 h-6 bg-blue-100 dark:bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
                             <span className="text-blue-700 dark:text-primary font-medium text-xs">
@@ -899,7 +986,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                                 Cancel
                               </button>
                               <button
-                                onClick={() => handleSubmitReply(comment.id)}
+                                onClick={() => handleSubmitReply(comment._id)}
                                 disabled={!replyText.trim() || submitting}
                                 className="px-2 py-1 bg-primary text-black text-xs rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
                               >

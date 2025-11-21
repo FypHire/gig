@@ -62,8 +62,8 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
     postType: post.postType,
     commentsEnabled: post.commentsEnabled,
     createdAt: new Date(post.createdAt),
-    likes: post.likes?.length || 0,
-    comments: 0, // Don't show dummy counts, actual count loaded in detail view
+    likes: post.likeCount || 0, // Use likeCount from new structure
+    comments: post.commentCount || 0, // Use commentCount from new structure
     image: post.images?.[0],
     // Use organization profile picture if post is from organization, otherwise use user profile picture
     profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
@@ -204,8 +204,8 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
         postType: newPost.post.postType,
         commentsEnabled: newPost.post.commentsEnabled,
         createdAt: new Date(newPost.post.createdAt),
-        likes: newPost.post.likes?.length || 0,
-        comments: newPost.post.comments?.length || 0,
+        likes: newPost.post.likeCount || 0,
+        comments: newPost.post.commentCount || 0,
         image: newPost.post.images?.[0],
         // Job-specific fields
         title: newPost.post.title,
@@ -1123,7 +1123,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
                   postType: post.postType,
                   commentsEnabled: post.commentsEnabled,
                   createdAt: new Date(post.createdAt),
-                  likes: post.likes?.length || 0,
+                  likes: post.likeCount || 0,
                   comments: 0, // Don't show dummy counts, actual count loaded in detail view
                   image: post.images?.[0],
                   // Use organization profile picture if post is from organization, otherwise use user profile picture

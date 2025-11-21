@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../../../lib/mongodb'
 import SocialPost from '../../../../../models/SocialPost'
+import Like from '../../../../../models/Like'
 import User from '../../../../../models/User'
 import Notification from '../../../../../models/Notification'
 
@@ -43,18 +44,38 @@ export async function POST(
       )
     }
 
-    // Check if user has already liked the post
-    const isLiked = post.likes.includes(userId)
+    // Check if user has already liked the post (using separate Like collection)
+    const existingLike = await Like.findOne({
+      userId,
+      targetId: postId,
+      targetType: 'post'
+    })
+
+    const isLiked = !!existingLike
     
     if (isLiked) {
-      // Unlike the post
-      post.likes.pull(userId)
+      // Unlike: Remove from Like collection and decrement counter
+      await Like.deleteOne({ _id: existingLike._id })
+      await SocialPost.updateOne(
+        { _id: postId },
+        { $inc: { likeCount: -1 } }
+      )
     } else {
-      // Like the post
-      post.likes.push(userId)
+      // Like: Add to Like collection and increment counter
+      await Like.create({
+        userId,
+        targetId: postId,
+        targetType: 'post'
+      })
+      await SocialPost.updateOne(
+        { _id: postId },
+        { $inc: { likeCount: 1 } }
+      )
     }
 
-    await post.save()
+    // Get updated like count
+    const updatedPost = await SocialPost.findById(postId).select('likeCount').lean()
+    const likeCount = updatedPost?.likeCount || 0
 
     // Create notification for post author when someone likes (only on like, not unlike)
     try {
@@ -81,18 +102,11 @@ export async function POST(
       console.error('Error creating like notification:', notificationError)
     }
 
-    // Populate likes with user details for response
-    const populatedPost = await SocialPost.findById(postId)
-      .populate('likes', 'name email profilePicture')
-      .select('likes')
-      .lean()
-
     return NextResponse.json({
       success: true,
       message: isLiked ? 'Post unliked successfully' : 'Post liked successfully',
       isLiked: !isLiked,
-      likeCount: (populatedPost as any)?.likes?.length || 0,
-      likes: (populatedPost as any)?.likes || []
+      likeCount
     })
   } catch (error) {
     console.error('Error toggling like:', error)
@@ -121,10 +135,9 @@ export async function GET(
       )
     }
 
-    // Find the post
+    // Find the post to get like count
     const post = await SocialPost.findById(postId)
-      .populate('likes', 'name email profilePicture')
-      .select('likes')
+      .select('likeCount')
       .lean()
 
     if (!post) {
@@ -134,13 +147,21 @@ export async function GET(
       )
     }
 
-    const isLiked = userId ? (post as any).likes?.some((like: any) => like._id.toString() === userId) : false
+    // Check if user has liked the post (using separate Like collection)
+    let isLiked = false
+    if (userId) {
+      const like = await Like.findOne({
+        userId,
+        targetId: postId,
+        targetType: 'post'
+      }).lean()
+      isLiked = !!like
+    }
 
     return NextResponse.json({
       success: true,
       isLiked,
-      likeCount: (post as any).likes?.length || 0,
-      likes: (post as any).likes || []
+      likeCount: post.likeCount || 0
     })
   } catch (error) {
     console.error('Error checking like status:', error)

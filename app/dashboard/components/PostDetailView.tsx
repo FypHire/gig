@@ -54,9 +54,18 @@ export default function PostDetailView({ postId, onBack }: PostDetailViewProps) 
       
       if (data.success) {
         setPost(data.data)
-        setLikeCount(data.data.likes?.length || 0)
-        setCommentCount(data.data.comments || 0)
-        setIsLiked(data.data.likes?.includes(user?._id))
+        setLikeCount(data.data.likeCount || 0)
+        setCommentCount(data.data.commentCount || 0)
+        
+        // Check if user has liked the post
+        if (user) {
+          const likeResponse = await fetch(`/api/posts/${postId}/like?userId=${user._id}`)
+          const likeData = await likeResponse.json()
+          if (likeData.success) {
+            setIsLiked(likeData.isLiked)
+            setLikeCount(likeData.likeCount)
+          }
+        }
       }
     } catch (error) {
       console.error('Error fetching post:', error)
@@ -72,7 +81,8 @@ export default function PostDetailView({ postId, onBack }: PostDetailViewProps) 
       const data = await response.json()
       
       if (data.success) {
-        setComments(data.data || [])
+        setComments(data.comments || [])
+        setCommentCount(data.totalCount || data.comments?.length || 0)
       } else {
         setComments([])
       }

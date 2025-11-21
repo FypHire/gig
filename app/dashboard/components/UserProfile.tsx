@@ -103,8 +103,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
               postType: post.postType,
               commentsEnabled: post.commentsEnabled,
               createdAt: new Date(post.createdAt),
-              likes: post.likes?.length || 0,
-              comments: post.comments?.length || 0,
+              likes: post.likeCount || 0,
+              comments: post.commentCount || 0,
               image: post.images?.[0],
               // Job-specific fields
               title: post.title,
@@ -138,7 +138,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             postType: post.postType,
             commentsEnabled: post.commentsEnabled,
             createdAt: new Date(post.createdAt),
-            likes: post.likes?.length || 0,
+            likes: post.likeCount || 0,
             comments: post.comments?.length || 0,
             image: post.images?.[0],
             // Job-specific fields

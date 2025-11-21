@@ -1,13 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose'
 
-export interface IComment extends Document {
-  _id: string
-  postedBy: mongoose.Types.ObjectId
-  content: string
-  createdAt: string
-  likes: mongoose.Types.ObjectId[]
-}
-
 export interface ISocialPost extends Document {
   _id: string
   postedBy: mongoose.Types.ObjectId // User who created the post
@@ -15,8 +7,8 @@ export interface ISocialPost extends Document {
   content: string
   images?: string[]
   hashtags?: string[]
-  likes: mongoose.Types.ObjectId[]
-  comments: IComment[]
+  likeCount: number // Counter for likes (stored separately in Like collection)
+  commentCount: number // Counter for comments (stored separately in Comment collection)
   reposts: mongoose.Types.ObjectId[]
   createdAt: string
   type: 'social' | 'job'
@@ -27,25 +19,6 @@ export interface ISocialPost extends Document {
   // Vector embedding for semantic search
   contentEmbedding?: number[]
 }
-
-const CommentSchema = new Schema<IComment>({
-  postedBy: {
-    type: Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
-  },
-  content: {
-    type: String,
-    required: true,
-    maxlength: 500
-  },
-  likes: [{
-    type: Schema.Types.ObjectId,
-    ref: 'User'
-  }]
-}, {
-  timestamps: true
-})
 
 const SocialPostSchema = new Schema<ISocialPost>({
   postedBy: {
@@ -67,11 +40,16 @@ const SocialPostSchema = new Schema<ISocialPost>({
     type: String,
     trim: true
   }],
-  likes: [{
-    type: Schema.Types.ObjectId,
-    ref: 'User'
-  }],
-  comments: [CommentSchema],
+  likeCount: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+  commentCount: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
   reposts: [{
     type: Schema.Types.ObjectId,
     ref: 'User'

@@ -42,13 +42,11 @@ export async function GET(request: NextRequest) {
     
     const skip = (page - 1) * limit
     
-    // Optimized query with selective field projection
+    // Optimized query with selective field projection (using counters instead of arrays)
     const posts = await SocialPost.find(query)
       .populate('postedBy', 'name email isProfessional profilePicture professionalDetails.organizationId professionalDetails.organizationName')
       .populate('postedByOrganization', 'name profilePicture')
-      .populate('likes', 'name email') // Only populate essential fields
-      .populate('comments.postedBy', 'name email profilePicture')
-      .select('postedBy postedByOrganization content images hashtags likes comments reposts type postType commentsEnabled location createdAt')
+      .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .limit(limit)
       .skip(skip)
       .sort({ createdAt: -1 })
@@ -75,7 +73,7 @@ export async function GET(request: NextRequest) {
       })
     }
     
-    // Add organization data to posts from professional users
+    // Add organization data to posts from professional users and ensure likeCount/commentCount exist
     const enrichedPosts = posts.map((post: any) => {
       // If post doesn't have postedByOrganization but user is professional
       if (!post.postedByOrganization && post.postedBy?.isProfessional && post.postedBy?.professionalDetails?.organizationId) {
@@ -89,6 +87,9 @@ export async function GET(request: NextRequest) {
           }
         }
       }
+      // Ensure likeCount and commentCount are always numbers (default to 0 if missing)
+      post.likeCount = typeof post.likeCount === 'number' ? post.likeCount : 0
+      post.commentCount = typeof post.commentCount === 'number' ? post.commentCount : 0
       return post
     })
     
@@ -147,8 +148,8 @@ export async function POST(request: NextRequest) {
       type: type || 'social',
       postType: postType || 'post',
       commentsEnabled: commentsEnabled !== false,
-      likes: [],
-      comments: [],
+      likeCount: 0,
+      commentCount: 0,
       reposts: []
     })
     
@@ -157,7 +158,7 @@ export async function POST(request: NextRequest) {
     const populatedPost = await SocialPost.findById(post._id)
       .populate('postedBy', 'name email isProfessional profilePicture professionalDetails.organizationId professionalDetails.organizationName')
       .populate('postedByOrganization', 'name profilePicture')
-      .select('postedBy postedByOrganization content images hashtags likes comments reposts type postType commentsEnabled location createdAt')
+      .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .lean() as any
     
     if (!populatedPost) {
@@ -320,9 +321,7 @@ export async function PUT(request: NextRequest) {
     const updatedPost = await SocialPost.findById(postId)
       .populate('postedBy', 'name email isProfessional profilePicture professionalDetails.organizationId professionalDetails.organizationName')
       .populate('postedByOrganization', 'name profilePicture')
-      .populate('likes', 'name email')
-      .populate('comments.postedBy', 'name email profilePicture')
-      .select('postedBy postedByOrganization content images hashtags likes comments reposts type postType commentsEnabled location createdAt')
+      .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .lean()
     
     return NextResponse.json({
@@ -380,6 +379,36 @@ export async function DELETE(request: NextRequest) {
     
     // Delete the post
     await SocialPost.findByIdAndDelete(postId)
+    
+    // Delete related data: likes, comments, and their likes
+    try {
+      // Import models
+      const Like = (await import('../../../models/Like')).default
+      const Comment = (await import('../../../models/Comment')).default
+      
+      // Delete all likes on this post
+      await Like.deleteMany({
+        targetId: postId,
+        targetType: 'post'
+      })
+      
+      // Get all comment IDs for this post
+      const comments = await Comment.find({ postId }).select('_id').lean()
+      const commentIds = comments.map(c => c._id)
+      
+      // Delete all comments
+      await Comment.deleteMany({ postId })
+      
+      // Delete all likes on those comments
+      if (commentIds.length > 0) {
+        await Like.deleteMany({
+          targetId: { $in: commentIds },
+          targetType: 'comment'
+        })
+      }
+    } catch (cleanupError) {
+      console.error('Error cleaning up post-related data:', cleanupError)
+    }
     
     // Delete related notifications
     try {

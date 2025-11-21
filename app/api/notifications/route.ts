@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../lib/mongodb'
 import Notification from '../../../models/Notification'
+import { ALL_NOTIFICATION_TYPES } from '../../../types/notifications'
 
 // GET /api/notifications?userId=xxx - Get all notifications for a user
 export async function GET(request: NextRequest) {
@@ -43,6 +44,14 @@ export async function POST(request: NextRequest) {
     if (!userId || !type || !title || !message) {
       return NextResponse.json(
         { error: 'Missing required fields: userId, type, title, message' },
+        { status: 400 }
+      )
+    }
+
+    // Validate notification type
+    if (!ALL_NOTIFICATION_TYPES.includes(type)) {
+      return NextResponse.json(
+        { error: `Invalid notification type. Must be one of: ${ALL_NOTIFICATION_TYPES.join(', ')}` },
         { status: 400 }
       )
     }

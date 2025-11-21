@@ -1,21 +1,67 @@
 import mongoose, { Schema, Document } from 'mongoose'
+import { NotificationType, ALL_NOTIFICATION_TYPES } from '../types/notifications'
+
+export interface INotificationMetadata {
+  // Post-related
+  postId?: string
+  commentId?: string
+  replyId?: string
+  
+  // Job-related
+  jobId?: string
+  applicationId?: string
+  interviewId?: string
+  roundNumber?: number
+  
+  // User-related
+  fromUserId?: string
+  fromUserName?: string
+  fromUserAvatar?: string
+  toUserId?: string
+  
+  // Organization-related
+  organizationId?: string
+  organizationName?: string
+  teamMemberId?: string
+  
+  // Gig-related
+  gigId?: string
+  gigTitle?: string
+  milestoneId?: string
+  
+  // Course/Learning-related
+  courseId?: string
+  courseName?: string
+  roadmapNodeId?: string
+  quizId?: string
+  achievementId?: string
+  
+  // Profile/Network-related
+  profileId?: string
+  followerCount?: number
+  milestoneValue?: number
+  
+  // System-related
+  deviceInfo?: string
+  location?: string
+  ipAddress?: string
+  
+  // Additional fields for flexibility
+  status?: string
+  value?: string | number
+  [key: string]: any // Allow additional metadata fields
+}
 
 export interface INotification extends Document {
   userId: string
-  type: 'job_application' | 'application_update' | 'new_post' | 'like' | 'comment' | 'sync_request' | 'mention' | 'message'
+  type: NotificationType
   title: string
   message: string
   read: boolean
   actionUrl?: string
-  metadata?: {
-    postId?: string
-    jobId?: string
-    applicationId?: string
-    fromUserId?: string
-    fromUserName?: string
-    fromUserAvatar?: string
-  }
+  metadata?: INotificationMetadata
   createdAt: Date
+  updatedAt: Date
 }
 
 const NotificationSchema = new Schema<INotification>({
@@ -26,7 +72,7 @@ const NotificationSchema = new Schema<INotification>({
   },
   type: {
     type: String,
-    enum: ['job_application', 'application_update', 'new_post', 'like', 'comment', 'sync_request', 'mention', 'message'],
+    enum: ALL_NOTIFICATION_TYPES,
     required: true
   },
   title: {
@@ -46,12 +92,8 @@ const NotificationSchema = new Schema<INotification>({
     type: String
   },
   metadata: {
-    postId: String,
-    jobId: String,
-    applicationId: String,
-    fromUserId: String,
-    fromUserName: String,
-    fromUserAvatar: String
+    type: Schema.Types.Mixed,
+    default: {}
   }
 }, {
   timestamps: true

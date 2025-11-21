@@ -89,22 +89,180 @@ export default function NotificationBell() {
   // Get notification icon based on type
   const getNotificationIcon = (type: string) => {
     switch (type) {
-      case 'job_application':
-        return '💼'
-      case 'application_update':
-        return '📝'
-      case 'new_post':
-        return '📢'
+      // Common - Social Interactions
       case 'like':
         return '❤️'
       case 'comment':
         return '💬'
-      case 'sync_request':
-        return '🔗'
+      case 'reply_to_comment':
+        return '↩️'
       case 'mention':
         return '🔔'
+      case 'repost_share':
+        return '🔄'
+      case 'tag_in_post':
+        return '🏷️'
+      case 'follow':
+        return '➕'
+      case 'follow_back':
+        return '👥'
       case 'message':
         return '✉️'
+      // Common - Profile & Network
+      case 'profile_view':
+        return '👁️'
+      case 'follower_milestone':
+        return '🎉'
+      case 'post_milestone':
+        return '⭐'
+      // Common - System & Security
+      case 'account_security':
+        return '🔒'
+      case 'password_changed':
+        return '🔐'
+      case 'email_verified':
+        return '✅'
+      case 'system_announcement':
+        return '📢'
+      // User - Job Applications
+      case 'application_update':
+        return '📝'
+      case 'application_viewed':
+        return '👀'
+      case 'application_accepted':
+        return '✅'
+      case 'application_rejected':
+        return '❌'
+      case 'interview_scheduled':
+        return '📅'
+      case 'interview_reminder':
+        return '⏰'
+      case 'round_status_update':
+        return '🔄'
+      // User - Job Discovery
+      case 'new_job_match':
+        return '🎯'
+      case 'similar_job_posted':
+        return '🔍'
+      case 'application_deadline_reminder':
+        return '⏳'
+      case 'job_saved':
+        return '⭐'
+      // User - Gig/Freelance
+      case 'gig_application':
+        return '💼'
+      case 'gig_accepted':
+        return '✅'
+      case 'gig_completed':
+        return '🎊'
+      case 'gig_review':
+        return '⭐'
+      // User - Professional Growth
+      case 'new_course_available':
+        return '📚'
+      case 'course_completed':
+        return '🎓'
+      case 'roadmap_milestone':
+        return '🗺️'
+      case 'quiz_passed':
+        return '✅'
+      case 'achievement_unlocked':
+        return '🏆'
+      case 'skill_gap_identified':
+        return '💡'
+      // User - Professional Network
+      case 'endorsement':
+        return '👍'
+      case 'recommendation':
+        return '📜'
+      case 'professional_status_approved':
+        return '✅'
+      case 'professional_status_rejected':
+        return '❌'
+      // User - Engagement Reminders
+      case 'profile_incomplete':
+        return '📋'
+      case 'inactive_reminder':
+        return '💤'
+      case 'weekly_digest':
+        return '📊'
+      // Organization - Job Management
+      case 'job_application':
+        return '💼'
+      case 'new_applicant':
+        return '👤'
+      case 'application_withdrawn':
+        return '↩️'
+      case 'job_expiring_soon':
+        return '⏰'
+      case 'job_views_milestone':
+        return '👁️'
+      case 'job_application_milestone':
+        return '📈'
+      // Organization - Candidate Management
+      case 'candidate_profile_updated':
+        return '📝'
+      case 'candidate_available':
+        return '✅'
+      case 'interview_confirmed':
+        return '✅'
+      case 'interview_rescheduled':
+        return '🔄'
+      case 'candidate_accepted_offer':
+        return '🎉'
+      case 'candidate_rejected_offer':
+        return '❌'
+      // Organization - Team & Organization
+      case 'organization_invite_sent':
+        return '📤'
+      case 'organization_invite_accepted':
+        return '✅'
+      case 'organization_invite_rejected':
+        return '❌'
+      case 'team_member_added':
+        return '➕'
+      case 'team_member_left':
+        return '👋'
+      case 'role_changed':
+        return '🔄'
+      case 'organization_verified':
+        return '✅'
+      case 'organization_verification_rejected':
+        return '❌'
+      // Organization - Gig Management
+      case 'gig_application_received':
+        return '📥'
+      case 'gig_proposal_submitted':
+        return '📄'
+      case 'gig_started':
+        return '🚀'
+      case 'gig_milestone_completed':
+        return '✅'
+      case 'gig_delivered':
+        return '📦'
+      // Organization - Content & Engagement
+      case 'post_from_organization':
+        return '📢'
+      case 'organization_mentioned':
+        return '🔔'
+      case 'organization_followed':
+        return '➕'
+      case 'organization_page_views':
+        return '👁️'
+      // Organization - Analytics & Insights
+      case 'weekly_hiring_report':
+        return '📊'
+      case 'candidate_pool_update':
+        return '👥'
+      case 'job_performance_report':
+        return '📈'
+      case 'competitor_alert':
+        return '⚠️'
+      // Legacy
+      case 'new_post':
+        return '📢'
+      case 'sync_request':
+        return '🔗'
       default:
         return '🔔'
     }

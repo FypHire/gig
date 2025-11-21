@@ -48,6 +48,8 @@ export interface IUser extends Document {
   lastResumeAnalysis?: Date
   // Vector embedding for semantic search
   profileEmbedding?: number[]
+  // Firebase Cloud Messaging token for push notifications
+  fcmToken?: string
 }
 
 const UserSchema = new Schema<IUser>({
@@ -160,6 +162,11 @@ const UserSchema = new Schema<IUser>({
   profileEmbedding: {
     type: [Number],
     select: false // Don't return by default (large array)
+  },
+  // Firebase Cloud Messaging token for push notifications
+  fcmToken: {
+    type: String,
+    select: false // Don't return by default (security)
   }
 }, {
   timestamps: true

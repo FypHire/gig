@@ -27,7 +27,7 @@ export async function GET(
     // Get user public data (exclude sensitive information)
     const user = await User.findById(userId)
       .populate('syncedUsers', 'name email profilePicture')
-      .select('name email bio location website profilePicture bannerImage resumes createdAt isProfessional professionalDetails.organizationId professionalDetails.organizationName syncedUsers')
+      .select('name email bio location website profilePicture bannerImage resumes createdAt isProfessional professionalDetails.organizationId professionalDetails.organizationName syncedUsers skills projects experience education openSourceContributions')
       .lean()
 
     if (!user) {

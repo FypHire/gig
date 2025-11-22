@@ -53,21 +53,34 @@ class CourseService {
     }
   }
 
-  // Get AI-powered recommendations
-  async getRecommendations(userId: string, skills?: string[], goal?: string) {
+  // Get cached recommendations
+  async getCachedRecommendations(userId: string) {
+    try {
+      const response = await fetch(`${this.baseUrl}/recommendations?userId=${userId}`)
+      return await response.json()
+    } catch (error: any) {
+      return {
+        success: false,
+        error: error.message || 'Failed to get cached recommendations'
+      }
+    }
+  }
+
+  // Generate AI-powered recommendations
+  async generateRecommendations(userId: string, skills?: string[], goal?: string, forceRefresh = false) {
     try {
       const response = await fetch(`${this.baseUrl}/recommendations`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ userId, skills, goal })
+        body: JSON.stringify({ userId, skills, goal, forceRefresh })
       })
       return await response.json()
     } catch (error: any) {
       return {
         success: false,
-        error: error.message || 'Failed to get recommendations'
+        error: error.message || 'Failed to generate recommendations'
       }
     }
   }

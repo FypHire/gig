@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import dbConnect from '@/lib/mongodb'
 import User from '@/models/User'
+import CourseRecommendation from '@/models/CourseRecommendation'
 
-// AI-powered course recommendations based on user skills
-export async function POST(request: NextRequest) {
+// Get cached recommendations
+export async function GET(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { userId, skills, goal } = body
+    const { searchParams } = new URL(request.url)
+    const userId = searchParams.get('userId')
 
     if (!userId) {
       return NextResponse.json(
@@ -16,6 +17,73 @@ export async function POST(request: NextRequest) {
     }
 
     await dbConnect()
+
+    // Check for cached recommendations
+    const cached = await CourseRecommendation.findOne({ userId }).lean()
+    
+    if (cached) {
+      return NextResponse.json({
+        success: true,
+        data: {
+          recommendations: cached.recommendations,
+          userSkills: cached.userSkills,
+          analysisDate: cached.analysisDate,
+          cached: true
+        }
+      })
+    }
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        recommendations: [],
+        cached: false
+      }
+    })
+
+  } catch (error: any) {
+    console.error('Error fetching cached recommendations:', error)
+    return NextResponse.json(
+      { success: false, error: error.message || 'Failed to fetch recommendations' },
+      { status: 500 }
+    )
+  }
+}
+
+// AI-powered course recommendations based on user skills
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const { userId, skills, goal, forceRefresh } = body
+
+    if (!userId) {
+      return NextResponse.json(
+        { success: false, error: 'User ID is required' },
+        { status: 400 }
+      )
+    }
+
+    await dbConnect()
+
+    // Check for cached recommendations (unless force refresh)
+    if (!forceRefresh) {
+      const cached = await CourseRecommendation.findOne({ userId }).lean()
+      if (cached) {
+        // Return cached if less than 7 days old
+        const daysSinceAnalysis = (Date.now() - new Date(cached.analysisDate).getTime()) / (1000 * 60 * 60 * 24)
+        if (daysSinceAnalysis < 7) {
+          return NextResponse.json({
+            success: true,
+            data: {
+              recommendations: cached.recommendations,
+              userSkills: cached.userSkills,
+              analysisDate: cached.analysisDate,
+              cached: true
+            }
+          })
+        }
+      }
+    }
 
     // Get user data
     const user = await User.findById(userId).lean()
@@ -118,12 +186,25 @@ Only return the JSON array, no additional text.`
       recommendations = generateFallbackRecommendations(userSkills)
     }
 
+    // Save to database (upsert)
+    await CourseRecommendation.findOneAndUpdate(
+      { userId },
+      {
+        userId,
+        recommendations,
+        userSkills,
+        analysisDate: new Date()
+      },
+      { upsert: true, new: true }
+    )
+
     return NextResponse.json({
       success: true,
       data: {
         recommendations,
         userSkills,
-        analysisDate: new Date().toISOString()
+        analysisDate: new Date().toISOString(),
+        cached: false
       }
     })
 

@@ -5,6 +5,7 @@ import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter, Us
 import JobCard from './JobCard'
 import CreatePost from './CreatePost'
 import SocialPost from './SocialPost'
+import UserProfile from './UserProfile'
 import { timeAgo } from '../../utils/dateUtils'
 import { useToast } from '../../components/ToastProvider'
 import { useUser } from '../../contexts/UserContext'
@@ -24,6 +25,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
   const [filter, setFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchFocused, setIsSearchFocused] = useState(false)
+  const [viewingUserId, setViewingUserId] = useState<string | null>(null)
 
   const searchInputRef = useRef<HTMLInputElement>(null)
   const toast = useToast()
@@ -479,6 +481,18 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
     } finally {
       setJobsLoading(false)
     }
+  }
+
+  // If viewing a user profile, show UserProfile component instead
+  if (viewingUserId) {
+    return (
+      <UserProfile
+        viewingUserId={viewingUserId}
+        onBackToMyProfile={() => setViewingUserId(null)}
+        onViewUser={setViewingUserId}
+        onOpenProfilePopup={onOpenProfilePopup}
+      />
+    )
   }
 
   return (
@@ -1070,20 +1084,20 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
                     />
                     {/* Insert social post every 3 job posts */}
                     {(index + 1) % 3 === 0 && filteredSocialPosts[Math.floor(index / 3)] && (
-                      <SocialPost post={filteredSocialPosts[Math.floor(index / 3)]} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
+                      <SocialPost post={filteredSocialPosts[Math.floor(index / 3)]} onViewUser={setViewingUserId} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
                     )}
                   </React.Fragment>
                 ))}
                 {/* Remaining social posts */}
                 {filteredSocialPosts.slice(Math.ceil(filteredJobs.length / 3)).map((post) => (
-                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
+                  <SocialPost key={post._id || post.id} post={post} onViewUser={setViewingUserId} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
                 ))}
               </>
             ) : (
               <>
                 {/* Show social posts even when no jobs match */}
                 {filteredSocialPosts.map((post) => (
-                  <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
+                  <SocialPost key={post._id || post.id} post={post} onViewUser={setViewingUserId} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
                 ))}
               </>
             )}

@@ -486,12 +486,12 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
           {/* Avatar */}
           <button
             onClick={() => {
-              if (onOpenProfilePopup) {
-                onOpenProfilePopup(post.username || '')
-              } else if (onViewUser) {
-                onViewUser(post.username || '')
-              } else if (onUserClick) {
-                onUserClick(post.username || '')
+              if (onOpenProfilePopup && post.authorId) {
+                onOpenProfilePopup(post.authorId)
+              } else if (onViewUser && post.authorId) {
+                onViewUser(post.authorId)
+              } else if (onUserClick && post.authorId) {
+                onUserClick(post.authorId)
               }
             }}
             className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-primary flex items-center justify-center flex-shrink-0 hover:scale-105 transition-transform duration-200 cursor-pointer overflow-hidden"
@@ -516,13 +516,12 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 onClick={() => {
-                  if (onViewUser) {
-                    onViewUser(post.username || '')
-                  } else if (onUserClick) {
-                    onUserClick(post.username || '')
-                  } else {
-                    // Default behavior: navigate to profile page
-                    window.location.href = `/profile/${post.username || ''}`
+                  if (onOpenProfilePopup && post.authorId) {
+                    onOpenProfilePopup(post.authorId)
+                  } else if (onViewUser && post.authorId) {
+                    onViewUser(post.authorId)
+                  } else if (onUserClick && post.authorId) {
+                    onUserClick(post.authorId)
                   }
                 }}
                 className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline hover:text-primary transition-colors cursor-pointer"
@@ -531,13 +530,12 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
               </button>
               <button
                 onClick={() => {
-                  if (onViewUser) {
-                    onViewUser(post.username || '')
-                  } else if (onUserClick) {
-                    onUserClick(post.username || '')
-                  } else {
-                    // Default behavior: navigate to profile page
-                    window.location.href = `/profile/${post.username || ''}`
+                  if (onOpenProfilePopup && post.authorId) {
+                    onOpenProfilePopup(post.authorId)
+                  } else if (onViewUser && post.authorId) {
+                    onViewUser(post.authorId)
+                  } else if (onUserClick && post.authorId) {
+                    onUserClick(post.authorId)
                   }
                 }}
                 className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors cursor-pointer"

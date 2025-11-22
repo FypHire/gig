@@ -85,10 +85,20 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
           const data = await response.json()
 
           if (response.ok) {
-            setViewingUser(data.user)
+            // Map the API response to include all portfolio fields
+            const mappedUser = {
+              ...data.user,
+              skills: data.user.skills || [],
+              projects: data.user.projects || [],
+              experience: data.user.experience || [],
+              education: data.user.education || [],
+              openSourceContributions: data.user.openSourceContributions || [],
+              resumes: data.user.resumes || []
+            }
+            setViewingUser(mappedUser)
 
             // Debug: Log the user data to see what we're getting
-            console.log('User data from API:', data.user)
+            console.log('User data from API:', mappedUser)
             console.log('Stats:', data.user.stats)
 
             // Transform posts to match expected format
@@ -1255,8 +1265,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             { id: 'posts', label: 'Posts', count: profile.stats.posts },
             // Only show applications tab for current user (not for organizations or other users)
             ...((isViewingOtherUser || profile.isOrganization) ? [] : [{ id: 'applications', label: 'Applications', count: userApplications.length }]),
-            // Only show portfolio tab for current user (not for organizations or other users)
-            ...((isViewingOtherUser || profile.isOrganization) ? [] : [{ id: 'portfolio', label: 'Portfolio', count: null }]),
+            // Show portfolio tab for everyone (except organizations)
+            ...(profile.isOrganization ? [] : [{ id: 'portfolio', label: 'Portfolio', count: null }]),
           ].map((tab) => (
             <button
               key={tab.id}

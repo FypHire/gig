@@ -20,11 +20,13 @@ export default function CoursesTab() {
   const [showRoadmapChat, setShowRoadmapChat] = useState(false)
   const [selectedRoadmapId, setSelectedRoadmapId] = useState<string | null>(null)
   const [userRoadmaps, setUserRoadmaps] = useState<any[]>([])
+  const [recommendationsCached, setRecommendationsCached] = useState(false)
+  const [lastAnalysisDate, setLastAnalysisDate] = useState<string | null>(null)
 
-  // Load AI recommendations on mount
+  // Load cached recommendations on mount
   useEffect(() => {
     if (user && activeTab === 'recommended') {
-      loadRecommendations()
+      loadCachedRecommendations()
     }
   }, [user, activeTab])
 
@@ -55,17 +57,34 @@ export default function CoursesTab() {
     loadUserRoadmaps()
   }
 
-  const loadRecommendations = async () => {
+  const loadCachedRecommendations = async () => {
+    if (!user) return
+    
+    try {
+      const response = await courseService.getCachedRecommendations(user._id)
+      if (response.success && response.data.recommendations.length > 0) {
+        setRecommendations(response.data.recommendations)
+        setRecommendationsCached(response.data.cached)
+        setLastAnalysisDate(response.data.analysisDate)
+      }
+    } catch (error) {
+      console.error('Error loading cached recommendations:', error)
+    }
+  }
+
+  const generateRecommendations = async (forceRefresh = false) => {
     if (!user) return
     
     setRecommendationsLoading(true)
     try {
-      const response = await courseService.getRecommendations(user._id, user.skills)
+      const response = await courseService.generateRecommendations(user._id, user.skills, undefined, forceRefresh)
       if (response.success) {
         setRecommendations(response.data.recommendations)
+        setRecommendationsCached(response.data.cached)
+        setLastAnalysisDate(response.data.analysisDate)
       }
     } catch (error) {
-      console.error('Error loading recommendations:', error)
+      console.error('Error generating recommendations:', error)
     } finally {
       setRecommendationsLoading(false)
     }
@@ -250,17 +269,17 @@ export default function CoursesTab() {
                       </p>
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                          {roadmap.levels.length} levels
+                          {roadmap.levels?.length || 0} levels
                         </span>
                         <div className="flex items-center gap-2">
                           <div className="w-24 bg-background-light dark:bg-background-dark rounded-full h-2">
                             <div
                               className="bg-primary h-2 rounded-full"
-                              style={{ width: `${roadmap.overallProgress}%` }}
+                              style={{ width: `${roadmap.overallProgress || 0}%` }}
                             />
                           </div>
                           <span className="text-xs font-medium text-primary">
-                            {roadmap.overallProgress}%
+                            {roadmap.overallProgress || 0}%
                           </span>
                         </div>
                       </div>
@@ -292,27 +311,46 @@ export default function CoursesTab() {
       {/* AI Recommendations Tab */}
       {activeTab === 'recommended' && (
         <div className="space-y-6">
-          {/* User Skills Summary */}
+          {/* User Skills Summary & Generate Button */}
           {user?.skills && user.skills.length > 0 && (
             <div className="bg-gradient-to-r from-primary/10 to-accent/10 dark:from-primary/5 dark:to-accent/5 rounded-xl p-6 border border-primary/20">
-              <h3 className="font-semibold text-text_primary-light dark:text-text_primary-dark mb-3 flex items-center gap-2">
-                <TrendingUp size={20} className="text-primary" />
-                Based on Your Skills
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {user.skills.slice(0, 10).map((skill, index) => (
-                  <span
-                    key={index}
-                    className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-medium"
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex-1">
+                  <h3 className="font-semibold text-text_primary-light dark:text-text_primary-dark mb-3 flex items-center gap-2">
+                    <TrendingUp size={20} className="text-primary" />
+                    Based on Your Skills
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {user.skills.slice(0, 10).map((skill, index) => (
+                      <span
+                        key={index}
+                        className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-medium"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                    {user.skills.length > 10 && (
+                      <span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 text-text_secondary-light dark:text-text_secondary-dark rounded-full text-sm">
+                        +{user.skills.length - 10} more
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2 ml-4">
+                  <button
+                    onClick={() => generateRecommendations(false)}
+                    disabled={recommendationsLoading}
+                    className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-black rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                   >
-                    {skill}
-                  </span>
-                ))}
-                {user.skills.length > 10 && (
-                  <span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 text-text_secondary-light dark:text-text_secondary-dark rounded-full text-sm">
-                    +{user.skills.length - 10} more
-                  </span>
-                )}
+                    <Sparkles size={18} />
+                    {recommendations.length > 0 ? 'Refresh' : 'Generate'} AI Recommendations
+                  </button>
+                  {lastAnalysisDate && (
+                    <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark text-right">
+                      Last updated: {new Date(lastAnalysisDate).toLocaleDateString()}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -387,14 +425,10 @@ export default function CoursesTab() {
                 No recommendations yet
               </h3>
               <p className="text-text_secondary-light dark:text-text_secondary-dark mb-4">
-                Add skills to your profile to get personalized course recommendations
+                {user?.skills && user.skills.length > 0 
+                  ? 'Click the button above to generate AI-powered course recommendations'
+                  : 'Add skills to your profile to get personalized course recommendations'}
               </p>
-              <button
-                onClick={loadRecommendations}
-                className="px-6 py-2 bg-primary hover:bg-primary/90 text-black rounded-lg font-medium transition-all"
-              >
-                Generate Recommendations
-              </button>
             </div>
           )}
         </div>

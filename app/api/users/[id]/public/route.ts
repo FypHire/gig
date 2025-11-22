@@ -27,7 +27,7 @@ export async function GET(
     // Get user public data (exclude sensitive information)
     const user = await User.findById(userId)
       .populate('syncedUsers', 'name email profilePicture')
-      .select('name email bio location website profilePicture bannerImage resumes createdAt isProfessional professionalDetails.organizationId professionalDetails.organizationName syncedUsers')
+      .select('name email bio location website profilePicture bannerImage resumes createdAt isProfessional professionalDetails.organizationId professionalDetails.organizationName syncedUsers skills projects experience education openSourceContributions')
       .lean()
 
     if (!user) {
@@ -36,6 +36,16 @@ export async function GET(
         { status: 404 }
       )
     }
+
+    // Debug: Log what we got from database
+    console.log('=== PUBLIC PROFILE API DEBUG ===')
+    console.log('User ID:', userId)
+    console.log('Skills count:', user.skills?.length || 0)
+    console.log('Projects count:', user.projects?.length || 0)
+    console.log('Experience count:', user.experience?.length || 0)
+    console.log('Education count:', user.education?.length || 0)
+    console.log('Skills data:', user.skills)
+    console.log('================================')
 
     // Get user's public posts with optimized query (using counters)
     const skip = (page - 1) * limit
@@ -86,6 +96,12 @@ export async function GET(
         joinedDate: user.createdAt,
         isProfessional: user.isProfessional,
         professionalDetails: user.professionalDetails,
+        // Portfolio fields
+        skills: user.skills || [],
+        projects: user.projects || [],
+        experience: user.experience || [],
+        education: user.education || [],
+        openSourceContributions: user.openSourceContributions || [],
         stats: {
           synced: user.syncedUsers?.length || 0,
           posts: totalPosts

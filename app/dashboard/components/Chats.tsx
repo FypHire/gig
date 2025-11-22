@@ -1041,9 +1041,9 @@ export default function Chats() {
       </div>
 
       <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 overflow-hidden h-[calc(100vh-180px)] md:h-[calc(100vh-200px)]">
-        <div className="h-full flex flex-col md:flex-row">
-          {/* Chat List Sidebar */}
-          <div className="w-full md:w-80 lg:w-96 border-r-0 md:border-r border-border-light/50 dark:border-border-dark/50 flex flex-col">
+        <div className="h-full flex">
+          {/* Chat List Sidebar - Hidden on mobile when chat is selected */}
+          <div className={`w-full md:w-80 lg:w-96 border-r-0 md:border-r border-border-light/50 dark:border-border-dark/50 flex flex-col ${selectedChat && !showUserSearch ? 'hidden md:flex' : 'flex'}`}>
             {/* Search Header */}
             <div className="p-4 md:p-6 border-b border-border-light/50 dark:border-border-dark/50">
               <div className="relative">
@@ -1232,13 +1232,22 @@ export default function Chats() {
             </div>
           </div>
 
-          {/* Chat Window */}
+          {/* Chat Window - Show on mobile when chat is selected */}
           {selectedChat ? (
-            <div className="hidden md:flex flex-1 flex-col">
+            <div className="flex flex-1 flex-col w-full">
               {/* Chat Header */}
-              <div className="p-6 border-b border-border-light/50 dark:border-border-dark/50 bg-background-light dark:bg-background-dark">
+              <div className="p-4 md:p-6 border-b border-border-light/50 dark:border-border-dark/50 bg-background-light dark:bg-background-dark">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-3 md:gap-4">
+                    {/* Back button for mobile */}
+                    <button
+                      onClick={() => setSelectedChat(null)}
+                      className="md:hidden p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text_primary-light dark:text-text_primary-dark">
+                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                      </svg>
+                    </button>
                     {selectedChat.otherUser?.profilePicture ? (
                       <img
                         src={selectedChat.otherUser.profilePicture}
@@ -1443,7 +1452,7 @@ export default function Chats() {
               </div>
 
               {/* Message Input */}
-              <div className="p-6 border-t border-border-light/50 dark:border-border-dark/50 bg-background-light dark:bg-background-dark">
+              <div className="p-3 md:p-6 border-t border-border-light/50 dark:border-border-dark/50 bg-background-light dark:bg-background-dark">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -1451,10 +1460,10 @@ export default function Chats() {
                   onChange={handleFileInputChange}
                   accept="*/*" // Accept all file types
                 />
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 md:gap-3">
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors duration-200"
+                    className="p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors duration-200 flex-shrink-0"
                     title="Attach file"
                   >
                     <Paperclip
@@ -1469,9 +1478,9 @@ export default function Chats() {
                     onChange={handleInputChange}
                     onKeyPress={handleKeyPress}
                     onBlur={handleInputBlur}
-                    className="flex-1 px-4 py-3 bg-surface-light dark:bg-surface-dark border border-border-light/50 dark:border-border-dark/50 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-text_primary-light dark:text-text_primary-dark"
+                    className="flex-1 px-3 md:px-4 py-2 md:py-3 bg-surface-light dark:bg-surface-dark border border-border-light/50 dark:border-border-dark/50 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-text_primary-light dark:text-text_primary-dark"
                   />
-                  <button className="p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors duration-200">
+                  <button className="hidden md:block p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors duration-200 flex-shrink-0">
                     <Smile
                       size={18}
                       className="text-text_secondary-light dark:text-text_secondary-dark"
@@ -1485,10 +1494,10 @@ export default function Chats() {
                       }
                     }}
                     disabled={!newMessage.trim() || !isConnected}
-                    className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                    className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 flex-shrink-0 px-3 md:px-4"
                   >
                     <Send size={16} />
-                    Send
+                    <span className="hidden md:inline">Send</span>
                   </button>
                 </div>
               </div>

@@ -85,10 +85,26 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
           const data = await response.json()
 
           if (response.ok) {
-            setViewingUser(data.user)
+            // Map the API response to include all portfolio fields
+            const mappedUser = {
+              ...data.user,
+              skills: data.user.skills || [],
+              projects: data.user.projects || [],
+              experience: data.user.experience || [],
+              education: data.user.education || [],
+              openSourceContributions: data.user.openSourceContributions || [],
+              resumes: data.user.resumes || []
+            }
+            setViewingUser(mappedUser)
 
             // Debug: Log the user data to see what we're getting
-            console.log('User data from API:', data.user)
+            console.log('User data from API:', mappedUser)
+            console.log('Portfolio data:', {
+              skills: mappedUser.skills?.length || 0,
+              projects: mappedUser.projects?.length || 0,
+              experience: mappedUser.experience?.length || 0,
+              education: mappedUser.education?.length || 0
+            })
             console.log('Stats:', data.user.stats)
 
             // Transform posts to match expected format
@@ -1133,7 +1149,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
           {isViewingOtherUser ? (
             <button
               onClick={() => {
-                // Reset to current user's profile
+                // Reset to current user's profile or go back
                 if (onBackToMyProfile) {
                   onBackToMyProfile()
                 }
@@ -1141,7 +1157,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
               className="px-4 py-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-full text-sm font-medium hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 flex items-center gap-2 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
             >
               <ArrowLeft size={16} />
-              Back to My Profile
+              Back
             </button>
           ) : (
             <button
@@ -1255,8 +1271,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             { id: 'posts', label: 'Posts', count: profile.stats.posts },
             // Only show applications tab for current user (not for organizations or other users)
             ...((isViewingOtherUser || profile.isOrganization) ? [] : [{ id: 'applications', label: 'Applications', count: userApplications.length }]),
-            // Only show portfolio tab for current user (not for organizations or other users)
-            ...((isViewingOtherUser || profile.isOrganization) ? [] : [{ id: 'portfolio', label: 'Portfolio', count: null }]),
+            // Show portfolio tab for everyone except organizations
+            ...(profile.isOrganization ? [] : [{ id: 'portfolio', label: 'Portfolio', count: null }]),
           ].map((tab) => (
             <button
               key={tab.id}

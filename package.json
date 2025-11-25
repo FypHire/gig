@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "seed": "node scripts/seed.js",
-    "migrate:organizations": "tsx scripts/migrate-organizations.ts"
+    "migrate:organizations": "tsx scripts/migrate-organizations.ts",
+    "init-neo4j": "tsx scripts/init-neo4j.ts",
+    "sync-graph": "tsx scripts/sync-to-neo4j.ts"
   },
   "dependencies": {
     "@emoji-mart/data": "^1.2.1",
@@ -21,6 +23,7 @@
     "lucide-react": "^0.545.0",
     "mongodb": "^6.20.0",
     "mongoose": "^8.19.1",
+    "neo4j-driver": "^5.15.0",
     "next": "14.0.0",
     "pdf-parse": "^1.1.1",
     "react": "^18",

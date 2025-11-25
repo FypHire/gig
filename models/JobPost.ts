@@ -40,6 +40,8 @@ export interface IJobPost extends Document {
   matchPercentage?: number
   commentsEnabled?: boolean
   applicationCount?: number
+  likeCount?: number // Counter for likes (stored separately in Like collection)
+  commentCount?: number // Counter for comments (stored separately in Comment collection)
   interviewRounds?: number
   roundDetails?: Array<{
     roundNumber: number
@@ -156,6 +158,16 @@ const JobPostSchema = new Schema<IJobPost>({
   applicationCount: {
     type: Number,
     default: 0
+  },
+  likeCount: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+  commentCount: {
+    type: Number,
+    default: 0,
+    min: 0
   },
   interviewRounds: {
     type: Number,

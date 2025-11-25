@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Map, Clock, Heart, MessageCircle, Bookmark, Share2 } from 'lucide-react'
 import { timeAgo } from '../../utils/dateUtils'
 import { useUser } from '../../contexts/UserContext'
@@ -18,6 +18,8 @@ interface Job {
   hashtags: string[]
   createdAt: Date
   matchPercentage: number
+  likeCount?: number
+  commentCount?: number
 }
 
 interface JobCardProps {
@@ -30,18 +32,45 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
   const { user } = useUser()
   const [isLiked, setIsLiked] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
-  const [likeCount, setLikeCount] = useState(Math.floor(Math.random() * 50) + 10)
-  const [commentCount] = useState(0) // Don't show dummy counts
+  const [likeCount, setLikeCount] = useState(job.likeCount || 0) // Initialize from job prop
+  const [commentCount, setCommentCount] = useState(job.commentCount || 0) // Initialize from job prop
   const [showComments, setShowComments] = useState(false)
   const [showShare, setShowShare] = useState(false)
   const [comments, setComments] = useState<any[]>([])
   const [newComment, setNewComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [loadingComments, setLoadingComments] = useState(false)
 
-  // 🔄 BACKEND: Like functionality
-  // API Endpoint: POST /api/jobs/[jobId]/like
-  // Request body: { userId: string }
-  // Response: { likes: string[], likeCount: number }
+  // Load like status on component mount - ALWAYS from API
+  // Comment count is already in job object, no need to fetch separately
+  useEffect(() => {
+    const loadLikeStatus = async () => {
+      try {
+        const jobId = job.id || (job as any)._id
+        const url = user?._id 
+          ? `/api/jobs/${jobId}/like?userId=${user._id}`
+          : `/api/jobs/${jobId}/like`
+        
+        const response = await fetch(url)
+        const data = await response.json()
+        
+        if (data.success) {
+          setLikeCount(data.likeCount || 0)
+          if (user) {
+            setIsLiked(data.isLiked || false)
+          }
+        }
+      } catch (error) {
+        console.error('Failed to load like status:', error)
+        setLikeCount(job.likeCount || 0)
+        setIsLiked(false)
+      }
+    }
+
+    loadLikeStatus()
+  }, [job.id || (job as any)._id, user?._id, job.likeCount])
+
+  // Like functionality - Save to backend
   const handleLike = async (e: React.MouseEvent) => {
     e.stopPropagation()
     if (!user) {
@@ -50,20 +79,33 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
       return
     }
     
+    // Optimistic update
+    const newLikedState = !isLiked
+    setIsLiked(newLikedState)
+    setLikeCount(prev => newLikedState ? prev + 1 : prev - 1)
+    
     try {
-      // const response = await fetch(`/api/jobs/${job.id}/like`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ userId: user._id })
-      // })
-      // const data = await response.json()
-      // setIsLiked(data.likes.includes(user._id))
-      // setLikeCount(data.likeCount)
+      const jobId = job.id || (job as any)._id
+      const response = await fetch(`/api/jobs/${jobId}/like`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user._id })
+      })
+      const data = await response.json()
       
-      setIsLiked(!isLiked)
-      setLikeCount(prev => isLiked ? prev - 1 : prev + 1)
+      if (data.success) {
+        setIsLiked(data.isLiked)
+        setLikeCount(data.likeCount)
+      } else {
+        // Revert on error
+        setIsLiked(!newLikedState)
+        setLikeCount(prev => newLikedState ? prev - 1 : prev + 1)
+      }
     } catch (error) {
       console.error('Failed to like job:', error)
+      // Revert on error
+      setIsLiked(!newLikedState)
+      setLikeCount(prev => newLikedState ? prev - 1 : prev + 1)
     }
   }
 
@@ -96,52 +138,153 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
 
   const handleComment = (e: React.MouseEvent) => {
     e.stopPropagation()
-    setShowComments(!showComments)
-    if (!showComments && comments.length === 0) {
+    const newShowComments = !showComments
+    setShowComments(newShowComments)
+    if (newShowComments && comments.length === 0) {
       loadComments()
     }
   }
 
-  // 🔄 BACKEND: Load comments for this job
-  // API Endpoint: GET /api/jobs/[jobId]/comments
+  // Load comments for this job from API
   const loadComments = async () => {
     try {
-      // const response = await fetch(`/api/jobs/${job.id}/comments`)
-      // const data = await response.json()
-      // setComments(data.comments)
+      setLoadingComments(true)
+      const jobId = job.id || (job as any)._id
+      const response = await fetch(`/api/jobs/${jobId}/comments`)
+      const data = await response.json()
       
-      // Mock data for now
-      setComments([])
+      if (data.success) {
+        let commentsWithLikes = data.comments || []
+        
+        // Load like status for each comment if user is logged in
+        if (user?._id) {
+          commentsWithLikes = await Promise.all(
+            commentsWithLikes.map(async (comment: any) => {
+              try {
+                const commentId = comment.id || comment._id?.toString() || comment._id
+                const likeResponse = await fetch(`/api/jobs/${jobId}/comments/${commentId}/like?userId=${user._id}`)
+                const likeData = await likeResponse.json()
+                
+                if (likeData.success) {
+                  return {
+                    ...comment,
+                    isLiked: likeData.isLiked || false,
+                    likeCount: likeData.likeCount || 0
+                  }
+                }
+              } catch (error) {
+                console.error('Failed to load comment like status:', error)
+              }
+              return {
+                ...comment,
+                isLiked: false,
+                likeCount: comment.likeCount || 0
+              }
+            })
+          )
+        }
+        
+        setComments(commentsWithLikes)
+        setCommentCount(data.totalCount || 0)
+      }
     } catch (error) {
       console.error('Failed to load comments:', error)
+    } finally {
+      setLoadingComments(false)
     }
   }
 
-  // 🔄 BACKEND: Submit new comment
+  // Submit new comment to API
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newComment.trim() || !user) return
 
     setSubmitting(true)
     try {
-      // Mock implementation
-      const mockComment = {
-        id: `comment-${Date.now()}`,
-        author: user.name,
-        authorEmail: user.email,
-        authorId: user._id || 'mock-id',
-        content: newComment.trim(),
-        createdAt: new Date().toISOString(),
-        likes: [],
-        replies: []
-      }
+      const jobId = job.id || (job as any)._id
+      const response = await fetch(`/api/jobs/${jobId}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          userId: user._id, 
+          content: newComment.trim() 
+        })
+      })
       
-      setComments([mockComment, ...comments])
-      setNewComment('')
+      const data = await response.json()
+      
+      if (data.success && data.data) {
+        // Add the new comment to the list
+        setComments([data.data, ...comments])
+        setCommentCount(prev => prev + 1)
+        setNewComment('')
+      } else {
+        console.error('Failed to post comment:', data.error)
+      }
     } catch (error) {
       console.error('Failed to post comment:', error)
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  // Handle comment like
+  const handleCommentLike = async (e: React.MouseEvent, commentId: string, currentLiked: boolean, currentLikeCount: number) => {
+    e.stopPropagation()
+    if (!user) {
+      window.location.href = '/'
+      return
+    }
+    
+    // Optimistic update
+    const newLikedState = !currentLiked
+    const commentIdStr = commentId.toString()
+    setComments(comments.map(comment => {
+      const cId = comment.id || comment._id?.toString() || comment._id
+      return cId === commentIdStr
+        ? { ...comment, isLiked: newLikedState, likeCount: newLikedState ? currentLikeCount + 1 : currentLikeCount - 1 }
+        : comment
+    }))
+
+    try {
+      const jobId = job.id || (job as any)._id
+      const response = await fetch(`/api/jobs/${jobId}/comments/${commentId}/like`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user._id })
+      })
+      
+      const data = await response.json()
+      
+      if (data.success) {
+        // Update with actual data from server
+        const commentIdStr = commentId.toString()
+        setComments(comments.map(comment => {
+          const cId = comment.id || comment._id?.toString() || comment._id
+          return cId === commentIdStr
+            ? { ...comment, isLiked: data.isLiked, likeCount: data.likeCount }
+            : comment
+        }))
+      } else {
+        // Revert on error
+        const commentIdStr = commentId.toString()
+        setComments(comments.map(comment => {
+          const cId = comment.id || comment._id?.toString() || comment._id
+          return cId === commentIdStr
+            ? { ...comment, isLiked: currentLiked, likeCount: currentLikeCount }
+            : comment
+        }))
+      }
+    } catch (error) {
+      console.error('Failed to like comment:', error)
+      // Revert on error
+      const commentIdStr = commentId.toString()
+      setComments(comments.map(comment => {
+        const cId = comment.id || comment._id?.toString() || comment._id
+        return cId === commentIdStr
+          ? { ...comment, isLiked: currentLiked, likeCount: currentLikeCount }
+          : comment
+      }))
     }
   }
 
@@ -337,32 +480,61 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
 
               {/* Comments List */}
               <div className="space-y-3">
-                {comments.map((comment) => (
-                  <div key={comment.id} className="flex gap-3">
-                    <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
-                      <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
-                        {comment.author.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                    <div className="flex-1">
-                      <div className="bg-background-light dark:bg-background-dark rounded-lg px-3 py-2">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark">
-                            {comment.author}
-                          </span>
-                          <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                            {getTimeAgo(comment.createdAt)}
+                {loadingComments ? (
+                  <div className="text-center py-4">
+                    <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                      Loading comments...
+                    </p>
+                  </div>
+                ) : (
+                  comments.map((comment) => {
+                    const commentId = comment.id || comment._id?.toString() || comment._id
+                    const isLiked = comment.isLiked || false
+                    const likeCount = comment.likeCount || 0
+                    
+                    return (
+                      <div key={commentId || `comment-${Math.random()}`} className="flex gap-3">
+                        <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
+                          <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
+                            {(comment.author || comment.postedBy?.name || 'U').charAt(0).toUpperCase()}
                           </span>
                         </div>
-                        <p className="text-sm text-text_primary-light dark:text-text_primary-dark">
-                          {comment.content}
-                        </p>
+                        <div className="flex-1">
+                          <div className="bg-background-light dark:bg-background-dark rounded-lg px-3 py-2">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark">
+                                {comment.author || comment.postedBy?.name || 'Unknown'}
+                              </span>
+                              <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                                {getTimeAgo(comment.createdAt)}
+                              </span>
+                            </div>
+                            <p className="text-sm text-text_primary-light dark:text-text_primary-dark mb-2">
+                              {comment.content}
+                            </p>
+                            {/* Comment Like Button */}
+                            <button
+                              onClick={(e) => handleCommentLike(e, commentId, isLiked, likeCount)}
+                              className={`flex items-center gap-1 transition-colors group text-xs ${
+                                isLiked 
+                                  ? 'text-red-500 hover:bg-red-500/10' 
+                                  : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 hover:bg-red-500/10'
+                              } px-2 py-1 rounded-full`}
+                            >
+                              <Heart 
+                                size={12} 
+                                className={`group-hover:scale-110 transition-transform ${isLiked ? 'fill-current' : ''}`}
+                              />
+                              <span>{likeCount > 0 ? likeCount : ''}</span>
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                ))}
+                    )
+                  })
+                )}
 
-                {comments.length === 0 && (
+                {!loadingComments && comments.length === 0 && (
                   <div className="text-center py-4">
                     <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
                       No comments yet. Ask questions about this job!
@@ -379,7 +551,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
       <ShareModal
         isOpen={showShare}
         onClose={() => setShowShare(false)}
-        postId={job.id}
+        postId={job.id || (job as any)._id}
         postType="job"
         title={job.title}
       />

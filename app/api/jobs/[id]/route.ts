@@ -27,7 +27,9 @@ export async function GET(
       ...job,
       interviewRounds: job.interviewRounds ?? 0,
       roundDetails: job.roundDetails ?? [],
-      customQuestions: job.customQuestions ?? []
+      customQuestions: job.customQuestions ?? [],
+      likeCount: typeof job.likeCount === 'number' ? job.likeCount : 0,
+      commentCount: typeof job.commentCount === 'number' ? job.commentCount : 0
     }
     
     // Debug log to check if customQuestions are present

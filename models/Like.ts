@@ -4,7 +4,7 @@ export interface ILike extends Document {
   _id: string
   userId: mongoose.Types.ObjectId
   targetId: mongoose.Types.ObjectId // postId or commentId
-  targetType: 'post' | 'comment' // Type of target being liked
+  targetType: 'post' | 'comment' | 'job' // Type of target being liked
   createdAt: Date
 }
 
@@ -21,7 +21,7 @@ const LikeSchema = new Schema<ILike>({
   },
   targetType: {
     type: String,
-    enum: ['post', 'comment'],
+    enum: ['post', 'comment', 'job'],
     required: true,
     index: true
   },

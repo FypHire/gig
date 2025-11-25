@@ -46,16 +46,87 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
   const [isApplicationModalOpen, setIsApplicationModalOpen] = useState(false)
   const [hasApplied, setHasApplied] = useState(false)
   const [applicationStatus, setApplicationStatus] = useState<string | null>(null)
+  const [likedComments, setLikedComments] = useState<Set<string>>(new Set())
+  const [likingCommentId, setLikingCommentId] = useState<string | null>(null)
 
   // Load comments and check application status when component mounts
   useEffect(() => {
+    // RESET comments immediately when job._id changes so we don't show old data
+    setComments([])
+    setLikedComments(new Set())
+    setLoading(true)
+
     const loadData = async () => {
       try {
-        setLoading(true)
-        
-        // For now, we'll use an empty array since comments aren't implemented in the backend yet
-        // In the future, this would be: const response = await jobApi.getJobComments(job._id)
-        setComments([])
+        // Load comments from API
+        try {
+          const commentsResponse = await fetch(`/api/jobs/${job._id}/comments`)
+          const commentsData = await commentsResponse.json()
+          
+          if (commentsData.success) {
+            // Format comments to match the Comment interface (replies are already included from API)
+            const formattedComments = commentsData.comments.map((comment: any) => ({
+              id: comment.id || comment._id?.toString() || comment._id,
+              author: comment.author || comment.postedBy?.name || 'Unknown',
+              authorEmail: comment.authorEmail || comment.postedBy?.email || '',
+              content: comment.content,
+              createdAt: comment.createdAt,
+              likes: comment.likeCount || 0,
+              replies: (comment.replies || []).map((reply: any) => ({
+                id: reply.id || reply._id?.toString() || reply._id,
+                author: reply.author || 'Unknown',
+                authorEmail: reply.authorEmail || '',
+                content: reply.content,
+                createdAt: reply.createdAt,
+                likes: reply.likes || 0
+              }))
+            }))
+            
+            setComments(formattedComments)
+            
+            // Load like status for all comments and replies if user is logged in
+            if (user) {
+              const likedSet = new Set<string>()
+              
+              // Check like status for all comments and replies
+              const likeChecks = []
+              
+              for (const comment of formattedComments) {
+                likeChecks.push(
+                  fetch(`/api/jobs/${job._id}/comments/${comment.id}/like?userId=${user._id}`)
+                    .then(res => res.json())
+                    .then(data => {
+                      if (data.success && data.isLiked) {
+                        likedSet.add(comment.id)
+                      }
+                    })
+                    .catch(() => {}) // Silently fail for individual like checks
+                )
+                
+                // Check like status for replies
+                for (const reply of comment.replies || []) {
+                  likeChecks.push(
+                    fetch(`/api/jobs/${job._id}/comments/${reply.id}/like?userId=${user._id}`)
+                      .then(res => res.json())
+                      .then(data => {
+                        if (data.success && data.isLiked) {
+                          likedSet.add(reply.id)
+                        }
+                      })
+                      .catch(() => {}) // Silently fail for individual like checks
+                  )
+                }
+              }
+              
+              // Wait for all like checks to complete
+              await Promise.all(likeChecks)
+              setLikedComments(likedSet)
+            }
+          }
+        } catch (error) {
+          console.error('Error loading comments:', error)
+          setComments([])
+        }
         
         // Check if user has already applied to this job (only if they're not the job poster)
         if (user && user._id !== job.postedBy) {
@@ -105,25 +176,35 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
     setIsSubmittingComment(true)
     
     try {
-      // TODO: Implement job comments API endpoint
-      // const response = await jobApi.addJobComment(job._id, {
-      //   content: newComment.trim(),
-      //   postedBy: user._id
-      // })
+      // Save comment to API
+      const response = await fetch(`/api/jobs/${job._id}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          userId: user._id, 
+          content: newComment.trim() 
+        })
+      })
       
-      // For now, add comment locally (will be replaced with real API call)
-      const comment = {
-        id: `comment-${Date.now()}`,
-        author: user.name,
-        authorEmail: user.email,
-        content: newComment.trim(),
-        createdAt: new Date().toISOString(),
-        likes: 0,
-        replies: []
+      const data = await response.json()
+      
+      if (data.success && data.data) {
+        // Format the new comment to match the Comment interface
+        const newCommentData = {
+          id: data.data.id || data.data._id?.toString() || data.data._id,
+          author: data.data.author || data.data.postedBy?.name || user.name,
+          authorEmail: data.data.authorEmail || data.data.postedBy?.email || user.email,
+          content: data.data.content,
+          createdAt: data.data.createdAt,
+          likes: data.data.likeCount || 0,
+          replies: []
+        }
+        
+        setComments([newCommentData, ...comments])
+        setNewComment('')
+      } else {
+        console.error('Failed to post comment:', data.error)
       }
-      
-      setComments([comment, ...comments])
-      setNewComment('')
     } catch (error) {
       console.error('Error submitting comment:', error)
     } finally {
@@ -132,31 +213,62 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
   }
 
   const handleSubmitReply = async (commentId: string) => {
-    if (!replyText.trim()) return
+    if (!replyText.trim() || !user) return
 
     setIsSubmittingReply(true)
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      // Save reply to API
+      const response = await fetch(`/api/jobs/${job._id}/comments/${commentId}/replies`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          userId: user._id, 
+          content: replyText.trim() 
+        })
+      })
       
-      const reply = {
-        id: `reply-${Date.now()}`,
-        author: 'You',
-        authorEmail: 'you@email.com',
-        content: replyText.trim(),
-        createdAt: new Date().toISOString(),
-        likes: 0
+      const data = await response.json()
+      
+      if (data.success && data.data) {
+        // Format the reply to match the Reply interface
+        const newReply = {
+          id: data.data.id || data.data._id?.toString() || data.data._id,
+          author: data.data.author || data.data.postedBy?.name || user.name,
+          authorEmail: data.data.authorEmail || data.data.postedBy?.email || user.email,
+          content: data.data.content,
+          createdAt: data.data.createdAt,
+          likes: data.data.likeCount || 0
+        }
+        
+        // Check if reply already exists to prevent duplicates
+        const existingComment = comments.find(c => c.id === commentId)
+        if (existingComment) {
+          // Check if this reply ID already exists in the replies array
+          const replyExists = existingComment.replies?.some(r => r.id === newReply.id)
+          if (replyExists) {
+            return
+          }
+        }
+        
+        setComments(comments.map(comment => {
+          if (comment.id === commentId) {
+            // Ensure we don't add duplicates
+            const existingReplyIds = new Set(comment.replies?.map(r => r.id) || [])
+            if (!existingReplyIds.has(newReply.id)) {
+              return { ...comment, replies: [...(comment.replies || []), newReply] }
+            } else {
+              return comment
+            }
+          }
+          return comment
+        }))
+        
+        setReplyText('')
+        setReplyingTo(null)
+      } else {
+        console.error('Failed to post reply:', data.error)
       }
-      
-      setComments(comments.map(comment => 
-        comment.id === commentId 
-          ? { ...comment, replies: [...comment.replies, reply] }
-          : comment
-      ))
-      
-      setReplyText('')
-      setReplyingTo(null)
     } catch (error) {
       console.error('Error submitting reply:', error)
     } finally {
@@ -169,39 +281,131 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
     setReplyText('')
   }
 
+  const handleLikeComment = async (commentId: string) => {
+    if (!user || likingCommentId === commentId) return
+
+    setLikingCommentId(commentId)
+    
+    try {
+      const response = await fetch(`/api/jobs/${job._id}/comments/${commentId}/like`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user._id })
+      })
+      
+      const data = await response.json()
+      
+      if (data.success) {
+        // Update the liked state
+        const newLikedComments = new Set(likedComments)
+        if (data.isLiked) {
+          newLikedComments.add(commentId)
+        } else {
+          newLikedComments.delete(commentId)
+        }
+        setLikedComments(newLikedComments)
+        
+        // Update the like count in the comments state
+        setComments(comments.map(comment => 
+          comment.id === commentId 
+            ? { ...comment, likes: data.likeCount }
+            : comment
+        ))
+      }
+    } catch (error) {
+      console.error('Error liking comment:', error)
+    } finally {
+      setLikingCommentId(null)
+    }
+  }
+
+  const handleLikeReply = async (commentId: string, replyId: string) => {
+    if (!user || likingCommentId === replyId) return
+
+    setLikingCommentId(replyId)
+    
+    try {
+      const response = await fetch(`/api/jobs/${job._id}/comments/${replyId}/like`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user._id })
+      })
+      
+      const data = await response.json()
+      
+      if (data.success) {
+        // Update the liked state
+        const newLikedComments = new Set(likedComments)
+        if (data.isLiked) {
+          newLikedComments.add(replyId)
+        } else {
+          newLikedComments.delete(replyId)
+        }
+        setLikedComments(newLikedComments)
+        
+        // Update the like count in the comments state
+        setComments(comments.map(comment => 
+          comment.id === commentId 
+            ? { 
+                ...comment, 
+                replies: comment.replies.map(reply => 
+                  reply.id === replyId 
+                    ? { ...reply, likes: data.likeCount }
+                    : reply
+                )
+              }
+            : comment
+        ))
+      }
+    } catch (error) {
+      console.error('Error liking reply:', error)
+    } finally {
+      setLikingCommentId(null)
+    }
+  }
+
   const handleSubmitReplyToReply = async (commentId: string, replyId: string) => {
-    if (!replyText.trim()) return
+    if (!replyText.trim() || !user) return
 
     setIsSubmittingReply(true)
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      // For nested replies, we'll reply to the parent comment (not the reply itself)
+      // This keeps the structure flat in the database
+      const response = await fetch(`/api/jobs/${job._id}/comments/${commentId}/replies`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          userId: user._id, 
+          content: replyText.trim() 
+        })
+      })
       
-      const nestedReply = {
-        id: `nested-reply-${Date.now()}`,
-        author: 'You',
-        authorEmail: 'you@email.com',
-        content: replyText.trim(),
-        createdAt: new Date().toISOString(),
-        likes: 0
+      const data = await response.json()
+      
+      if (data.success && data.data) {
+        // Format the reply to match the Reply interface
+        const newReply = {
+          id: data.data.id || data.data._id?.toString() || data.data._id,
+          author: data.data.author || data.data.postedBy?.name || user.name,
+          authorEmail: data.data.authorEmail || data.data.postedBy?.email || user.email,
+          content: data.data.content,
+          createdAt: data.data.createdAt,
+          likes: data.data.likeCount || 0
+        }
+        
+        // Add the reply to the comment's replies list
+        setComments(comments.map(comment => 
+          comment.id === commentId 
+            ? { ...comment, replies: [...(comment.replies || []), newReply] }
+            : comment
+        ))
+        
+        setReplyText('')
+        setReplyingTo(null)
+      } else {
+        console.error('Failed to post reply:', data.error)
       }
-      
-      setComments(comments.map(comment => 
-        comment.id === commentId 
-          ? {
-              ...comment, 
-              replies: comment.replies.map(reply => 
-                reply.id === replyId 
-                  ? { ...reply, replies: [...(reply.replies || []), nestedReply] }
-                  : reply
-              )
-            }
-          : comment
-      ))
-      
-      setReplyText('')
-      setReplyingTo(null)
     } catch (error) {
       console.error('Error submitting nested reply:', error)
     } finally {
@@ -555,8 +759,19 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                         {comment.content}
                       </p>
                       <div className="flex items-center gap-4">
-                        <button className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors">
-                          <Heart size={16} />
+                        <button 
+                          onClick={() => handleLikeComment(comment.id)}
+                          disabled={!user || likingCommentId === comment.id}
+                          className={`flex items-center gap-1 transition-colors ${
+                            likedComments.has(comment.id)
+                              ? 'text-red-500 dark:text-red-400'
+                              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 dark:hover:text-red-400'
+                          } disabled:opacity-50 disabled:cursor-not-allowed`}
+                        >
+                          <Heart 
+                            size={16} 
+                            className={likedComments.has(comment.id) ? 'fill-current' : ''}
+                          />
                           <span className="text-sm">{comment.likes}</span>
                         </button>
                         <button 
@@ -628,8 +843,19 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                                 {reply.content}
                               </p>
                               <div className="flex items-center gap-3">
-                                <button className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors">
-                                  <Heart size={14} />
+                                <button 
+                                  onClick={() => handleLikeReply(comment.id, reply.id)}
+                                  disabled={!user || likingCommentId === reply.id}
+                                  className={`flex items-center gap-1 transition-colors ${
+                                    likedComments.has(reply.id)
+                                      ? 'text-red-500 dark:text-red-400'
+                                      : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 dark:hover:text-red-400'
+                                  } disabled:opacity-50 disabled:cursor-not-allowed`}
+                                >
+                                  <Heart 
+                                    size={14} 
+                                    className={likedComments.has(reply.id) ? 'fill-current' : ''}
+                                  />
                                   <span className="text-xs">{reply.likes}</span>
                                 </button>
                                 <button 
@@ -700,8 +926,19 @@ export default function JobDetailsPage({ job, onBack }: JobDetailsPageProps) {
                                       {nestedReply.content}
                                     </p>
                                     <div className="flex items-center gap-2">
-                                      <button className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors">
-                                        <Heart size={10} />
+                                      <button 
+                                        onClick={() => handleLikeReply(comment.id, nestedReply.id)}
+                                        disabled={!user || likingCommentId === nestedReply.id}
+                                        className={`flex items-center gap-1 transition-colors ${
+                                          likedComments.has(nestedReply.id)
+                                            ? 'text-red-500 dark:text-red-400'
+                                            : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 dark:hover:text-red-400'
+                                        } disabled:opacity-50 disabled:cursor-not-allowed`}
+                                      >
+                                        <Heart 
+                                          size={10} 
+                                          className={likedComments.has(nestedReply.id) ? 'fill-current' : ''}
+                                        />
                                         <span className="text-[10px]">{nestedReply.likes}</span>
                                       </button>
                                     </div>

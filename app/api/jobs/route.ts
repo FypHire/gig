@@ -51,11 +51,17 @@ export async function GET(request: NextRequest) {
     // Optimized query with selective field projection
     const jobs = await JobPost.find(query)
       .populate('postedBy', 'name email isProfessional profilePicture')
-      .select('postedBy title shortDescription detailedDescription jobType tags salary location skillsRequired company hashtags matchPercentage commentsEnabled applicationCount interviewRounds roundDetails customQuestions isActive createdAt')
+      .select('postedBy title shortDescription detailedDescription jobType tags salary location skillsRequired company hashtags matchPercentage commentsEnabled applicationCount likeCount commentCount interviewRounds roundDetails customQuestions isActive createdAt')
       .limit(limit)
       .skip(skip)
       .sort({ createdAt: -1 })
       .lean()
+    
+    // Ensure likeCount and commentCount are always numbers (default to 0 if missing)
+    jobs.forEach((job: any) => {
+      job.likeCount = typeof job.likeCount === 'number' ? job.likeCount : 0
+      job.commentCount = typeof job.commentCount === 'number' ? job.commentCount : 0
+    })
     
     // Use estimatedDocumentCount for better performance when no filters
     const total = Object.keys(query).length > 0 
@@ -191,7 +197,7 @@ export async function POST(request: NextRequest) {
     // Fetch again with populate for response
     const populatedJob = await JobPost.findById(jobPost._id)
       .populate('postedBy', 'name email isProfessional profilePicture')
-      .select('postedBy title shortDescription detailedDescription jobType tags salary location skillsRequired company hashtags matchPercentage commentsEnabled applicationCount interviewRounds roundDetails customQuestions isActive createdAt')
+      .select('postedBy title shortDescription detailedDescription jobType tags salary location skillsRequired company hashtags matchPercentage commentsEnabled applicationCount likeCount commentCount interviewRounds roundDetails customQuestions isActive createdAt')
       .lean() as any
     
     // Ensure these fields are always included in the response
@@ -200,6 +206,8 @@ export async function POST(request: NextRequest) {
       populatedJob.interviewRounds = verifyJob?.interviewRounds ?? jobPostData.interviewRounds ?? 0
       populatedJob.roundDetails = verifyJob?.roundDetails ?? jobPostData.roundDetails ?? []
       populatedJob.customQuestions = verifyJob?.customQuestions ?? jobPostData.customQuestions ?? []
+      populatedJob.likeCount = typeof populatedJob.likeCount === 'number' ? populatedJob.likeCount : 0
+      populatedJob.commentCount = typeof populatedJob.commentCount === 'number' ? populatedJob.commentCount : 0
       
       console.log('=== Final Response Data ===')
       console.log('  interviewRounds:', populatedJob.interviewRounds)

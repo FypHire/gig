@@ -33,7 +33,7 @@ async function syncAllData() {
     let syncedUsers = 0
     for (const user of users) {
       try {
-        await KnowledgeGraph.syncUser(user)
+        await KnowledgeGraph.syncUser(user as any)
         syncedUsers++
         if (syncedUsers % 10 === 0) {
           console.log(`  Synced ${syncedUsers}/${users.length} users...`)
@@ -49,7 +49,7 @@ async function syncAllData() {
     let syncedJobs = 0
     for (const job of jobs) {
       try {
-        await KnowledgeGraph.syncJob(job)
+        await KnowledgeGraph.syncJob(job as any)
         syncedJobs++
         if (syncedJobs % 10 === 0) {
           console.log(`  Synced ${syncedJobs}/${jobs.length} jobs...`)
@@ -65,7 +65,7 @@ async function syncAllData() {
     let syncedRoadmaps = 0
     for (const roadmap of roadmaps) {
       try {
-        await KnowledgeGraph.syncRoadmap(roadmap)
+        await KnowledgeGraph.syncRoadmap(roadmap as any)
         syncedRoadmaps++
         if (syncedRoadmaps % 10 === 0) {
           console.log(`  Synced ${syncedRoadmaps}/${roadmaps.length} roadmaps...`)

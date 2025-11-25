@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
         // Sync users
         for (const u of users) {
           try {
-            await KnowledgeGraph.syncUser(u)
+            await KnowledgeGraph.syncUser(u as any)
             syncedCount.users++
           } catch (error) {
             console.error(`Error syncing user ${u._id}:`, error)
@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
         // Sync jobs
         for (const j of jobs) {
           try {
-            await KnowledgeGraph.syncJob(j)
+            await KnowledgeGraph.syncJob(j as any)
             syncedCount.jobs++
           } catch (error) {
             console.error(`Error syncing job ${j._id}:`, error)
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
         // Sync roadmaps
         for (const r of roadmaps) {
           try {
-            await KnowledgeGraph.syncRoadmap(r)
+            await KnowledgeGraph.syncRoadmap(r as any)
             syncedCount.roadmaps++
           } catch (error) {
             console.error(`Error syncing roadmap ${r._id}:`, error)

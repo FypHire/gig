@@ -14,112 +14,116 @@ interface EmbeddingResponse {
 
 /**
  * Generate embeddings using Hugging Face Inference API (FREE with API key)
- * Uses sentence-transformers/all-MiniLM-L6-v2 model (384 dimensions)
+ * Uses Qwen/Qwen3-Embedding-8B model (optimized for multilingual embeddings)
  * Much more accurate than local TF-IDF approach
  */
 export async function generateEmbedding(text: string): Promise<number[]> {
-  const apiKey = process.env.HUGGINGFACE_API_KEY
+  const apiKey = process.env.HUGGINGFACE_API_KEY;
 
   // Fallback to local method if no API key
   if (!apiKey) {
-    console.warn('⚠️ HUGGINGFACE_API_KEY not found, using fallback local embeddings')
-    return generateLocalEmbedding(text)
+    console.warn('⚠️ HUGGINGFACE_API_KEY not found, using fallback local embeddings');
+    return generateLocalEmbedding(text);
   }
 
   try {
     // Clean and prepare text
-    const cleanText = text.replace(/\s+/g, ' ').trim().substring(0, 8000)
+    const cleanText = text.replace(/\s+/g, ' ').trim().substring(0, 8000);
 
-    // Use Hugging Face Inference API endpoint
+    // Use Hugging Face feature-extraction pipeline for multilingual-e5-large embeddings
     const response = await fetch(
-      'https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2',
+      'https://router.huggingface.co/hf-inference/models/intfloat/multilingual-e5-large/pipeline/feature-extraction',
       {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          inputs: cleanText,
-          options: {
-            wait_for_model: true
-          }
-        })
+        body: JSON.stringify({ inputs: cleanText }),
       }
-    )
+    );
 
     if (!response.ok) {
-      const error = await response.text().catch(() => 'Unknown error')
-      
+      const error = await response.text().catch(() => 'Unknown error');
       // If rate limited or error, fall back to local method
       if (response.status === 429 || response.status === 503) {
-        console.warn('⚠️ Hugging Face API rate limited, using fallback')
-        return generateLocalEmbedding(text)
+        console.warn('⚠️ Hugging Face API rate limited, using fallback');
+        return generateLocalEmbedding(text);
       }
-      
-      throw new Error(`Embedding API error: ${response.status} - ${error}`)
+      throw new Error(`Embedding API error: ${response.status} - ${error}`);
     }
 
-    const embedding = await response.json()
-    
-    // Hugging Face returns the embedding directly as an array
-    if (!Array.isArray(embedding) || embedding.length === 0) {
-      throw new Error('Invalid embedding response format')
+    const result = await response.json();
+    // Accept both array of arrays and single array
+    if (Array.isArray(result)) {
+      if (result.length === 0) {
+        throw new Error('Empty embedding response');
+      }
+      // If first element is an array, use it; else use result directly
+      if (Array.isArray(result[0])) {
+        return result[0];
+      } else {
+        return result;
+      }
+    } else {
+      throw new Error('Invalid embedding response format');
     }
-
-    return embedding
   } catch (error) {
-    console.error('Error generating embedding with Hugging Face:', error)
-    console.warn('⚠️ Falling back to local embeddings')
-    return generateLocalEmbedding(text)
+    console.error('Error generating embedding with Hugging Face:', error);
+    console.warn('⚠️ Falling back to local embeddings');
+    return generateLocalEmbedding(text);
   }
 }
 
 /**
  * Fallback: Generate simple TF-IDF style embeddings locally
  * Used when Hugging Face API is unavailable or no API key
+ * Note: Qwen3-Embedding-8B has variable dimensions, fallback uses 1024
  */
 function generateLocalEmbedding(text: string): number[] {
   // Clean and prepare text
   const cleanText = text.toLowerCase().replace(/\s+/g, ' ').trim()
   
   // Create a simple but effective embedding using text features
-  const embedding = new Array(384).fill(0)
+  // Using 1024 dimensions to match common embedding sizes
+  const embedding = new Array(1024).fill(0)
   
   // Extract features
   const words = cleanText.split(' ')
   const chars = cleanText.split('')
   
-  // Feature 1: Word-based features (first 128 dimensions)
-  for (let i = 0; i < words.length && i < 128; i++) {
+  // Feature 1: Word-based features (first 340 dimensions)
+  for (let i = 0; i < words.length && i < 340; i++) {
     const word = words[i]
     const hash = simpleHash(word)
     embedding[i] = Math.sin(hash) * 0.5 + 0.5
   }
   
-  // Feature 2: Character n-grams (next 128 dimensions)
-  for (let i = 0; i < chars.length - 2 && i < 128; i++) {
+  // Feature 2: Character n-grams (next 340 dimensions)
+  for (let i = 0; i < chars.length - 2 && i < 340; i++) {
     const trigram = chars[i] + chars[i + 1] + chars[i + 2]
     const hash = simpleHash(trigram)
-    embedding[128 + i] = Math.cos(hash) * 0.5 + 0.5
+    embedding[340 + i] = Math.cos(hash) * 0.5 + 0.5
   }
   
-  // Feature 3: Semantic keywords (last 128 dimensions)
+  // Feature 3: Semantic keywords (last 344 dimensions)
   const keywords = [
     'react', 'javascript', 'typescript', 'node', 'python', 'java', 'senior', 'junior',
     'developer', 'engineer', 'frontend', 'backend', 'fullstack', 'remote', 'onsite',
     'experience', 'skills', 'team', 'project', 'design', 'api', 'database', 'cloud',
-    'aws', 'azure', 'docker', 'kubernetes', 'agile', 'scrum', 'git', 'testing'
+    'aws', 'azure', 'docker', 'kubernetes', 'agile', 'scrum', 'git', 'testing',
+    'angular', 'vue', 'svelte', 'nextjs', 'nestjs', 'express', 'mongodb', 'postgresql',
+    'mysql', 'redis', 'graphql', 'rest', 'microservices', 'ci', 'cd', 'devops'
   ]
   
-  for (let i = 0; i < keywords.length && i < 128; i++) {
+  for (let i = 0; i < keywords.length && i < 344; i++) {
     const keyword = keywords[i]
     const count = (cleanText.match(new RegExp(keyword, 'g')) || []).length
-    embedding[256 + i] = Math.min(count / 10, 1.0)
+    embedding[680 + i] = Math.min(count / 10, 1.0)
   }
   
   // Normalize the vector
-  const magnitude = Math.sqrt(embedding.reduce((sum, val) => sum + val * val, 0))
+  const magnitude = Math.sqrt(embedding.reduce((sum: number, val: number) => sum + val * val, 0))
   if (magnitude > 0) {
     for (let i = 0; i < embedding.length; i++) {
       embedding[i] = embedding[i] / magnitude

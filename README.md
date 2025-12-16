@@ -380,9 +380,10 @@ The project uses a custom Tailwind configuration with:
 - **Create Posts**:
   - Animated placeholders with typewriter effect
   - Post types: Post, Job, Gig
-  - Character limit (280 chars)
+  - Character limit (500 chars)
   - Comments toggle
   - Media attachment buttons
+  - Automatic URL linkification (URLs become clickable links)
 - **Engage with Content**:
   - Like posts (with fill animation)
   - Comment with threading
@@ -390,9 +391,11 @@ The project uses a custom Tailwind configuration with:
   - Bookmark/save
 - **Comment System**:
   - Full-page comment view
-  - Reply to posts
+  - Reply to posts with profile pictures
   - Like individual comments
   - Auto-scroll to new comments
+  - Profile picture display for all commenters and replies
+  - Graceful fallback to initials when profile picture unavailable
   - Nested threading support
 
 ## 🔐 Authentication & Security

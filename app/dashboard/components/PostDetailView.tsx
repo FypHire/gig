@@ -7,6 +7,30 @@ import { timeAgo } from '@/app/utils/dateUtils'
 import { savedPostsApi } from '@/app/utils/api'
 import ShareModal from './ShareModal'
 
+// Utility function to linkify URLs in text
+const linkifyText = (text: string) => {
+  const urlRegex = /(https?:\/\/[^\s]+)/g
+  const parts = text.split(urlRegex)
+  
+  return parts.map((part, index) => {
+    if (part.match(urlRegex)) {
+      return (
+        <a
+          key={index}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 dark:text-blue-400 hover:underline"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {part}
+        </a>
+      )
+    }
+    return part
+  })
+}
+
 interface PostDetailViewProps {
   postId: string
   onBack: () => void
@@ -40,7 +64,7 @@ export default function PostDetailView({ postId, onBack }: PostDetailViewProps) 
     
     try {
       const response = await savedPostsApi.getSavedPosts(user._id)
-      const savedPosts = response.savedPosts || []
+      const savedPosts = response.posts || []
       setIsSaved(savedPosts.some((p: any) => p._id === postId || p.id === postId))
     } catch (error) {
       console.error('Error checking saved status:', error)
@@ -358,7 +382,7 @@ export default function PostDetailView({ postId, onBack }: PostDetailViewProps) 
 
           {/* Content */}
           <div className="text-text_primary-light dark:text-text_primary-dark text-lg mb-4 whitespace-pre-wrap">
-            {post.content}
+            {linkifyText(post.content)}
           </div>
 
           {/* Job Details */}
@@ -542,8 +566,8 @@ export default function PostDetailView({ postId, onBack }: PostDetailViewProps) 
                         {timeAgo(comment.createdAt)}
                       </span>
                     </div>
-                    <p className="text-text_primary-light dark:text-text_primary-dark mb-2">
-                      {comment.content}
+                    <p className="text-text_primary-light dark:text-text_primary-dark mb-2 whitespace-pre-wrap">
+                      {linkifyText(comment.content)}
                     </p>
                     
                     {/* Comment Actions */}
@@ -592,10 +616,16 @@ export default function PostDetailView({ postId, onBack }: PostDetailViewProps) 
       {/* Share Modal */}
       {showShare && (
         <ShareModal
+          isOpen={showShare}
           postId={postId}
+          postType={post.postType as 'job' | 'post' || 'post'}
+          title={post.title || post.content?.substring(0, 50)}
           onClose={() => setShowShare(false)}
         />
       )}
     </div>
   )
 }
+
+
+

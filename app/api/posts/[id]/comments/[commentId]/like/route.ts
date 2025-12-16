@@ -80,7 +80,7 @@ export async function POST(
     }
 
     // Get updated like count
-    const updatedComment = await Comment.findById(commentId).select('likeCount').lean()
+    const updatedComment = await Comment.findById(commentId).select('likeCount').lean() as { likeCount?: number } | null
     const likeCount = updatedComment?.likeCount || 0
 
     return NextResponse.json({

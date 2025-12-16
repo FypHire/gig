@@ -916,17 +916,25 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                 <div key={comment._id} className="space-y-2">
                   {/* Main Comment */}
                   <div className="flex gap-3">
-                    <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
-                      <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
-                        {comment.author.charAt(0).toUpperCase()}
-                      </span>
+                    <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                      {comment.postedBy?.profilePicture ? (
+                        <img 
+                          src={comment.postedBy.profilePicture} 
+                          alt={comment.author || 'User'} 
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
+                          {(comment.author || '?').charAt(0).toUpperCase()}
+                        </span>
+                      )}
                     </div>
                     <div className="flex-1">
                       <div className="bg-background-light dark:bg-background-dark rounded-lg px-3 py-2">
                         <div className="flex items-center justify-between mb-1">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark">
-                              {comment.postedBy?.name || comment.author}
+                              {comment.postedBy?.name || comment.author || 'Unknown'}
                             </span>
                             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
                               {getTimeAgo(comment.createdAt)}
@@ -989,10 +997,18 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                       {/* Reply Input */}
                       {replyingTo === comment._id && (
                         <div className="mt-2 flex gap-2">
-                          <div className="w-6 h-6 bg-blue-100 dark:bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
-                            <span className="text-blue-700 dark:text-primary font-medium text-xs">
-                              {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                            </span>
+                          <div className="w-6 h-6 bg-blue-100 dark:bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                            {user?.profilePicture ? (
+                              <img 
+                                src={user.profilePicture} 
+                                alt={user.name || 'User'} 
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <span className="text-blue-700 dark:text-primary font-medium text-xs">
+                                {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                              </span>
+                            )}
                           </div>
                           <div className="flex-1">
                             <textarea
@@ -1026,10 +1042,18 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                         <div className="mt-2 space-y-2 ml-4 pl-3 border-l-2 border-border-light dark:border-border-dark">
                           {comment.replies.map((reply: any) => (
                             <div key={reply.id} className="flex gap-2">
-                              <div className="w-6 h-6 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
-                                <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
-                                  {reply.author.charAt(0).toUpperCase()}
-                                </span>
+                              <div className="w-6 h-6 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                {reply.postedBy?.profilePicture ? (
+                                  <img 
+                                    src={reply.postedBy.profilePicture} 
+                                    alt={reply.author || 'User'} 
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
+                                    {(reply.author || '?').charAt(0).toUpperCase()}
+                                  </span>
+                                )}
                               </div>
                               <div className="flex-1">
                                 <div className="bg-background-light dark:bg-background-dark rounded-lg px-2 py-1.5">

@@ -10,6 +10,30 @@ import { getSocket, disconnectSocket, PostLikeEvent, PostCommentEvent, CommentLi
 import ShareModal from './ShareModal'
 import DeletePostModal from './DeletePostModal'
 
+// Utility function to linkify URLs in text
+const linkifyText = (text: string) => {
+  const urlRegex = /(https?:\/\/[^\s]+)/g
+  const parts = text.split(urlRegex)
+  
+  return parts.map((part, index) => {
+    if (part.match(urlRegex)) {
+      return (
+        <a
+          key={index}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 dark:text-blue-400 hover:underline"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {part}
+        </a>
+      )
+    }
+    return part
+  })
+}
+
 interface SocialPostProps {
   post: {
     id: string
@@ -615,7 +639,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
               </div>
             ) : (
               <p className="text-sm md:text-base text-text_primary-light dark:text-text_primary-dark whitespace-pre-wrap">
-                {post.content}
+                {linkifyText(post.content)}
               </p>
             )}
           </div>

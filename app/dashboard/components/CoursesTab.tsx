@@ -250,17 +250,17 @@ export default function CoursesTab() {
                       </p>
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                          {roadmap.levels.length} levels
+                          {roadmap.levels?.length || 0} levels
                         </span>
                         <div className="flex items-center gap-2">
                           <div className="w-24 bg-background-light dark:bg-background-dark rounded-full h-2">
                             <div
                               className="bg-primary h-2 rounded-full"
-                              style={{ width: `${roadmap.overallProgress}%` }}
+                              style={{ width: `${roadmap.overallProgress || 0}%` }}
                             />
                           </div>
                           <span className="text-xs font-medium text-primary">
-                            {roadmap.overallProgress}%
+                            {roadmap.overallProgress || 0}%
                           </span>
                         </div>
                       </div>

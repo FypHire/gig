@@ -252,7 +252,7 @@ export default function CreatePost({ onPost }: CreatePostProps) {
     }
   }
 
-  const maxChars = 280
+  const maxChars = 500
 
   return (
     <div className="bg-surface-light dark:bg-surface-dark border-b border-border-light/50 dark:border-border-dark/50 p-3 md:p-4">

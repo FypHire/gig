@@ -4,6 +4,8 @@ import Message from '@/models/Message'
 import User from '@/models/User'
 import { generateRoomId } from '@/app/utils/chatUtils'
 
+export const dynamic = 'force-dynamic'
+
 // Get all chat rooms for a user
 export async function GET(request: NextRequest) {
   try {

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { KnowledgeGraph } from '@/lib/knowledgeGraph'
 
+export const dynamic = 'force-dynamic'
+
 /**
  * GET /api/graph/trending
  * Get trending skills and market insights

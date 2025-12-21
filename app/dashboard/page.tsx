@@ -136,7 +136,7 @@ const PostDetailView = dynamic(() => import('./components/PostDetailView'), {
   ssr: false
 })
 
-function DashboardContent() {
+function DashboardContentInner() {
   const authInfo = useAuthInfo()
   const logout = useLogoutFunction()
   const router = useRouter()
@@ -701,6 +701,18 @@ function DashboardContent() {
       )}
     </div>
     </ToastProvider>
+  )
+}
+
+function DashboardContent() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-background-light dark:bg-background-dark flex items-center justify-center">
+        <Loader2 size={64} className="animate-spin text-primary" />
+      </div>
+    }>
+      <DashboardContentInner />
+    </Suspense>
   )
 }
 

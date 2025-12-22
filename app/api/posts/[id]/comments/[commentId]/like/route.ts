@@ -43,7 +43,7 @@ export async function POST(
       )
     }
 
-    if (comment.postId.toString() !== postId) {
+    if (comment.postId && comment.postId.toString() !== postId) {
       return NextResponse.json(
         { error: 'Comment does not belong to this post' },
         { status: 400 }
@@ -119,7 +119,7 @@ export async function GET(
     // Verify comment exists
     const comment = await Comment.findById(commentId)
       .select('likeCount postId')
-      .lean()
+      .lean() as { postId: any; likeCount?: number } | null
 
     if (!comment) {
       return NextResponse.json(
@@ -128,7 +128,7 @@ export async function GET(
       )
     }
 
-    if (comment.postId.toString() !== postId) {
+    if (comment.postId && comment.postId.toString() !== postId) {
       return NextResponse.json(
         { error: 'Comment does not belong to this post' },
         { status: 400 }

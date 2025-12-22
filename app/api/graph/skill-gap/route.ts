@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { KnowledgeGraph } from '@/lib/knowledgeGraph'
 
+export const dynamic = 'force-dynamic'
+
 /**
  * GET /api/graph/skill-gap
  * Analyze skill gaps for a user against a specific job

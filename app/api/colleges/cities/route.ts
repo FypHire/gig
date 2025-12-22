@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import dbConnect from '@/lib/mongodb'
 import College from '@/models/College'
 
+export const dynamic = 'force-dynamic'
+
 // GET - Fetch all unique cities (optionally filtered by state)
 export async function GET(request: NextRequest) {
   try {

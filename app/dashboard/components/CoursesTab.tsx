@@ -1,17 +1,19 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Search, BookOpen, Star, Clock, TrendingUp, Sparkles, Bookmark, ExternalLink, Filter, Youtube, Globe, Map, Plus } from 'lucide-react'
+import { Search, BookOpen, Star, Clock, TrendingUp, Sparkles, Bookmark, ExternalLink, Filter, Youtube, Globe, Map, Plus, AlertTriangle, RefreshCw, Trash2, X } from 'lucide-react'
 import { courseService, Course, CourseRecommendation } from '@/app/services/courseService'
 import { useUser } from '@/app/contexts/UserContext'
 import AIRoadmapChat from './AIRoadmapChat'
 import RoadmapViewer from './RoadmapViewer'
 
+const MAX_CALLS_PER_WEEK = 3
+
 export default function CoursesTab() {
   const { user } = useUser()
   const [searchQuery, setSearchQuery] = useState('')
   const [courses, setCourses] = useState<Course[]>([])
-  const [recommendations, setRecommendations] = useState<CourseRecommendation[]>([])
+  const [recommendations, setRecommendations] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [recommendationsLoading, setRecommendationsLoading] = useState(false)
   const [selectedPlatform, setSelectedPlatform] = useState('all')
@@ -20,11 +22,13 @@ export default function CoursesTab() {
   const [showRoadmapChat, setShowRoadmapChat] = useState(false)
   const [selectedRoadmapId, setSelectedRoadmapId] = useState<string | null>(null)
   const [userRoadmaps, setUserRoadmaps] = useState<any[]>([])
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [rateLimitError, setRateLimitError] = useState(false)
 
-  // Load AI recommendations on mount
+  // Load stored recommendations from DB on tab switch
   useEffect(() => {
     if (user && activeTab === 'recommended') {
-      loadRecommendations()
+      loadStoredRecommendations()
     }
   }, [user, activeTab])
 
@@ -37,7 +41,7 @@ export default function CoursesTab() {
 
   const loadUserRoadmaps = async () => {
     if (!user) return
-    
+
     try {
       const response = await fetch(`/api/roadmap/user/${user._id}`)
       const data = await response.json()
@@ -55,19 +59,49 @@ export default function CoursesTab() {
     loadUserRoadmaps()
   }
 
+  const loadStoredRecommendations = async () => {
+    if (!user) return
+    try {
+      const response = await courseService.getStoredRecommendations(user._id)
+      if (response.success && response.data.recommendations.length > 0) {
+        setRecommendations(response.data.recommendations)
+      }
+    } catch (error) {
+      console.error('Error loading stored recommendations:', error)
+    }
+  }
+
   const loadRecommendations = async () => {
     if (!user) return
-    
+
     setRecommendationsLoading(true)
+    setRateLimitError(false)
     try {
       const response = await courseService.getRecommendations(user._id, user.skills)
       if (response.success) {
         setRecommendations(response.data.recommendations)
+      } else if (response.rateLimited) {
+        setRateLimitError(true)
       }
     } catch (error) {
       console.error('Error loading recommendations:', error)
     } finally {
       setRecommendationsLoading(false)
+    }
+  }
+
+  const handleDeleteRecommendation = async (recId: string) => {
+    if (!user) return
+    setDeletingId(recId)
+    try {
+      const response = await courseService.deleteRecommendation(recId, user._id)
+      if (response.success) {
+        setRecommendations(prev => prev.filter((r: any) => r._id !== recId))
+      }
+    } catch (error) {
+      console.error('Error deleting recommendation:', error)
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -97,7 +131,7 @@ export default function CoursesTab() {
     setSearchQuery(topic)
     setActiveTab('search')
     setLoading(true)
-    
+
     try {
       const response = await courseService.searchCourses({
         query: topic,
@@ -164,33 +198,30 @@ export default function CoursesTab() {
         <div className="flex gap-2 bg-surface-light dark:bg-surface-dark p-1 rounded-lg w-fit">
           <button
             onClick={() => setActiveTab('recommended')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${
-              activeTab === 'recommended'
-                ? 'bg-primary text-black'
-                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${activeTab === 'recommended'
+              ? 'bg-primary text-black'
+              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+              }`}
           >
             <Sparkles size={18} />
             AI Recommended
           </button>
           <button
             onClick={() => setActiveTab('roadmaps')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${
-              activeTab === 'roadmaps'
-                ? 'bg-primary text-black'
-                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${activeTab === 'roadmaps'
+              ? 'bg-primary text-black'
+              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+              }`}
           >
             <Map size={18} />
             My Roadmaps
           </button>
           <button
             onClick={() => setActiveTab('search')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${
-              activeTab === 'search'
-                ? 'bg-primary text-black'
-                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${activeTab === 'search'
+              ? 'bg-primary text-black'
+              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
+              }`}
           >
             <Search size={18} />
             Search Courses
@@ -211,8 +242,8 @@ export default function CoursesTab() {
               >
                 ← Back to My Roadmaps
               </button>
-              <RoadmapViewer 
-                roadmapId={selectedRoadmapId} 
+              <RoadmapViewer
+                roadmapId={selectedRoadmapId}
                 onDelete={() => {
                   setSelectedRoadmapId(null)
                   loadUserRoadmaps()
@@ -300,7 +331,7 @@ export default function CoursesTab() {
                 Based on Your Skills
               </h3>
               <div className="flex flex-wrap gap-2">
-                {user.skills.slice(0, 10).map((skill, index) => (
+                {user.skills.slice(0, 10).map((skill: string, index: number) => (
                   <span
                     key={index}
                     className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-medium"
@@ -317,6 +348,58 @@ export default function CoursesTab() {
             </div>
           )}
 
+          {/* Generate Button */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-surface-light dark:bg-surface-dark rounded-xl p-4 border border-border-light dark:border-border-dark">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Sparkles size={20} className="text-primary" />
+              </div>
+              <div>
+                <h4 className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark">
+                  AI Course Recommendations
+                </h4>
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-0.5">
+                  Generate personalized recommendations based on your skills
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={loadRecommendations}
+              disabled={recommendationsLoading}
+              className="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 text-black rounded-lg font-semibold transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-primary/20"
+            >
+              {recommendationsLoading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                <>
+                  <RefreshCw size={16} />
+                  {recommendations.length > 0 ? 'Refresh' : 'Generate'} Recommendations
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Rate Limit Warning */}
+          {rateLimitError && (
+            <div className="flex items-center gap-3 p-4 bg-yellow-50 dark:bg-yellow-900/10 border border-yellow-200 dark:border-yellow-800/30 rounded-xl">
+              <AlertTriangle size={20} className="text-yellow-600 dark:text-yellow-400 flex-shrink-0" />
+              <div className="flex-1">
+                <p className="text-sm font-medium text-yellow-800 dark:text-yellow-300">
+                  Weekly limit reached ({MAX_CALLS_PER_WEEK} generations per week)
+                </p>
+                <p className="text-xs text-yellow-700 dark:text-yellow-400/80">
+                  You can still view and manage your existing recommendations below.
+                </p>
+              </div>
+              <button onClick={() => setRateLimitError(false)} className="text-yellow-600 dark:text-yellow-400 hover:opacity-70">
+                <X size={16} />
+              </button>
+            </div>
+          )}
+
           {/* Recommendations */}
           {recommendationsLoading ? (
             <div className="flex items-center justify-center py-12">
@@ -327,10 +410,10 @@ export default function CoursesTab() {
             </div>
           ) : recommendations.length > 0 ? (
             <div className="grid grid-cols-1 gap-4">
-              {recommendations.map((rec, index) => (
+              {recommendations.map((rec: any) => (
                 <div
-                  key={index}
-                  className="bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light dark:border-border-dark hover:border-primary/50 transition-all"
+                  key={rec._id || rec.topic}
+                  className={`bg-surface-light dark:bg-surface-dark rounded-xl p-6 border border-border-light dark:border-border-dark hover:border-primary/50 transition-all ${deletingId === rec._id ? 'opacity-50 pointer-events-none' : ''}`}
                 >
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
@@ -346,6 +429,15 @@ export default function CoursesTab() {
                         {rec.reason}
                       </p>
                     </div>
+                    {rec._id && (
+                      <button
+                        onClick={() => handleDeleteRecommendation(rec._id)}
+                        className="ml-3 p-2 text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors flex-shrink-0"
+                        title="Remove this recommendation"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap gap-4 mb-4 text-sm text-text_secondary-light dark:text-text_secondary-dark">
@@ -360,7 +452,7 @@ export default function CoursesTab() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 mb-4">
-                    {rec.skills.map((skill, idx) => (
+                    {rec.skills.map((skill: string, idx: number) => (
                       <span
                         key={idx}
                         className="px-2 py-1 bg-accent/10 text-accent rounded text-xs font-medium"
@@ -387,14 +479,8 @@ export default function CoursesTab() {
                 No recommendations yet
               </h3>
               <p className="text-text_secondary-light dark:text-text_secondary-dark mb-4">
-                Add skills to your profile to get personalized course recommendations
+                Click the button above to generate AI-powered course recommendations based on your skills
               </p>
-              <button
-                onClick={loadRecommendations}
-                className="px-6 py-2 bg-primary hover:bg-primary/90 text-black rounded-lg font-medium transition-all"
-              >
-                Generate Recommendations
-              </button>
             </div>
           )}
         </div>

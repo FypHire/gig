@@ -3,6 +3,7 @@ import { PropelAuthProvider } from './auth-provider'
 import { ToastProvider } from './components/Toaster'
 import { ModalProvider } from './contexts/ModalContext'
 import SocketProvider from './components/SocketProvider'
+import CookieConsent from './components/CookieConsent'
 
 export const metadata = {
   title: 'FYPHire',
@@ -31,6 +32,7 @@ export default function RootLayout({
             </ToastProvider>
           </SocketProvider>
         </PropelAuthProvider>
+        <CookieConsent />
       </body>
     </html>
   )

@@ -104,6 +104,36 @@ class CourseService {
       }
     }
   }
+
+  // Get stored recommendations from DB
+  async getStoredRecommendations(userId: string) {
+    try {
+      const response = await fetch(`${this.baseUrl}/recommendations?userId=${userId}`)
+      return await response.json()
+    } catch (error: any) {
+      return {
+        success: false,
+        data: { recommendations: [] },
+        error: error.message || 'Failed to get stored recommendations'
+      }
+    }
+  }
+
+  // Delete a specific recommendation
+  async deleteRecommendation(recommendationId: string, userId: string) {
+    try {
+      const response = await fetch(
+        `${this.baseUrl}/recommendations?id=${recommendationId}&userId=${userId}`,
+        { method: 'DELETE' }
+      )
+      return await response.json()
+    } catch (error: any) {
+      return {
+        success: false,
+        error: error.message || 'Failed to delete recommendation'
+      }
+    }
+  }
 }
 
 export const courseService = new CourseService()

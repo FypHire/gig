@@ -144,7 +144,7 @@ function DashboardContentInner() {
   const { user, isProfessional, updateUser, refreshUser, loading: userLoading } = useUser()
   const { showSuccess, showError } = useModal()
   const { addToast } = useToast()
-  
+
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminStatus, setAdminStatus] = useState<AdminStatus>({ isAdmin: false })
   const [activeTab, setActiveTab] = useState('feed')
@@ -158,7 +158,7 @@ function DashboardContentInner() {
   const [showOnboarding, setShowOnboarding] = useState(false)
   const hasInitialized = useRef(false)
   const hasCheckedOnboarding = useRef(false)
-  
+
   // Check if portfolio is complete (onboarding check)
   const isPortfolioComplete = (user: any) => {
     if (!user) return false
@@ -167,7 +167,7 @@ function DashboardContentInner() {
     const hasEducation = user.education && user.education.length > 0
     const hasExperience = user.experience && user.experience.length > 0
     const hasProjects = user.projects && user.projects.length > 0
-    
+
     // Portfolio is complete if user has at least one of: skills, education, experience, or projects
     return hasSkills || hasEducation || hasExperience || hasProjects
   }
@@ -181,31 +181,31 @@ function DashboardContentInner() {
   // Initialize onboarding status (separate effect to avoid circular dependency)
   useEffect(() => {
     if (userLoading || !user || hasCheckedOnboarding.current) return
-    
+
     hasCheckedOnboarding.current = true
-    
+
     // Get user-specific onboarding status from localStorage
     const onboardingKey = `onboardingCompleted_${user._id || user.email}`
     const onboardingCompleted = localStorage.getItem(onboardingKey)
-    
+
     // If onboarding was explicitly completed for this user, respect that
     if (onboardingCompleted === 'true') {
       setShowOnboarding(false)
       return
     }
-    
+
     // Check if user is newly created (within last 5 minutes)
-    const isNewUser = user.createdAt && 
+    const isNewUser = user.createdAt &&
       (new Date().getTime() - new Date(user.createdAt).getTime()) < 5 * 60 * 1000
-    
+
     // Check if user has minimal profile data (default bio suggests new user)
-    const hasMinimalData = user.bio === 'Welcome to the platform!' || 
-      (!user.skills?.length && !user.education?.length && 
-       !user.experience?.length && !user.projects?.length)
-    
+    const hasMinimalData = user.bio === 'Welcome to the platform!' ||
+      (!user.skills?.length && !user.education?.length &&
+        !user.experience?.length && !user.projects?.length)
+
     // Check if portfolio is complete
     const portfolioComplete = isPortfolioComplete(user)
-    
+
     // For new users or users with minimal data, force onboarding
     // Also show onboarding if user has no createdAt (likely a new user)
     if (isNewUser || !user.createdAt || (hasMinimalData && !portfolioComplete)) {
@@ -224,7 +224,7 @@ function DashboardContentInner() {
   useEffect(() => {
     // Wait for user loading to complete before setting tab
     if (userLoading || !user || showOnboarding || hasInitialized.current) return
-    
+
     const tabFromUrl = searchParams.get('tab')
     if (tabFromUrl) {
       setActiveTab(tabFromUrl)
@@ -274,7 +274,7 @@ function DashboardContentInner() {
   // Redirect non-professional users away from professional-only tabs
   useEffect(() => {
     if (userLoading || showOnboarding) return
-    
+
     if (!isProfessional && (activeTab === 'company' || activeTab === 'professional')) {
       setActiveTab('feed')
       localStorage.setItem('lastActiveTab', 'feed')
@@ -290,18 +290,18 @@ function DashboardContentInner() {
     setSelectedJob(null)
   }, [activeTab])
 
-  // Don't redirect to home page - let the user see the login state
-  // useEffect(() => {
-  //   if (authInfo.loading || userLoading) return
-  //   if (!('isLoggedIn' in authInfo) || !authInfo.isLoggedIn) {
-  //     router.push('/')
-  //   }
-  // }, [authInfo.loading, userLoading, 'isLoggedIn' in authInfo ? authInfo.isLoggedIn : false, router])
+  // Redirect logged-out users to login page
+  useEffect(() => {
+    if (authInfo.loading || userLoading) return
+    if (!('isLoggedIn' in authInfo) || !authInfo.isLoggedIn) {
+      router.push('/')
+    }
+  }, [authInfo.loading, userLoading, 'isLoggedIn' in authInfo ? authInfo.isLoggedIn : false, router])
 
   // Check admin status when user is logged in
   useEffect(() => {
     let isMounted = true
-    
+
     const checkAdmin = async () => {
       if (!authInfo.loading && !userLoading && ('isLoggedIn' in authInfo && authInfo.isLoggedIn) && 'user' in authInfo && authInfo.user?.email) {
         try {
@@ -311,9 +311,9 @@ function DashboardContentInner() {
             'j.karthikeya2004@gmail.com',
             'vishalengineer14@gmail.com'
           ]
-          
+
           const isAdminUser = adminEmails.includes(authInfo.user.email.toLowerCase())
-          
+
           if (isMounted) {
             setIsAdmin(isAdminUser)
             setAdminStatus({
@@ -332,7 +332,7 @@ function DashboardContentInner() {
     }
 
     checkAdmin()
-    
+
     return () => {
       isMounted = false
     }
@@ -356,17 +356,17 @@ function DashboardContentInner() {
       alert('Please log in to submit verification')
       return
     }
-    
+
     console.log('=== PROFESSIONAL VERIFICATION FRONTEND ===')
     console.log('User object:', user)
     console.log('User _id:', user._id)
     console.log('User authId:', user.authId)
     console.log('Details:', details)
-    
+
     try {
       // Submit verification to API
       await professionalApi.submitVerification(user._id, details)
-      
+
       // Update user context with professional details
       await updateUser({
         isProfessional: false, // Still false until approved
@@ -374,7 +374,7 @@ function DashboardContentInner() {
       })
       // Pull fresh user object from backend to ensure consistency
       await refreshUser()
-      
+
       showSuccess('Verification submitted successfully! You will be notified once approved.')
       addToast({
         type: 'success',
@@ -462,37 +462,37 @@ function DashboardContentInner() {
     }
 
     switch (activeTab) {
-      case 'feed': 
+      case 'feed':
         return (
           <Suspense fallback={<LoadingFallback />}>
             <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} onOpenProfilePopup={setProfilePopupUserId} onPostClick={setSelectedPostId} />
           </Suspense>
         )
-      case 'courses': 
+      case 'courses':
         return (
           <Suspense fallback={<LoadingFallback />}>
             <CoursesTab />
           </Suspense>
         )
-      case 'news-jobs': 
+      case 'news-jobs':
         return (
           <Suspense fallback={<LoadingFallback />}>
             <NewsJobs />
           </Suspense>
         )
-      case 'chats': 
+      case 'chats':
         return (
           <Suspense fallback={<LoadingFallback />}>
             <Chats />
           </Suspense>
         )
-      case 'profile': 
+      case 'profile':
         return (
           <Suspense fallback={<LoadingFallback />}>
             <UserProfile viewingUserId={viewingUserId} onBackToMyProfile={() => setViewingUserId(undefined)} onViewUser={setViewingUserId} onOpenProfilePopup={setProfilePopupUserId} />
           </Suspense>
         )
-      case 'company': 
+      case 'company':
         if (!isProfessional) {
           // Redirect non-professional users to feed
           handleTabChange('feed')
@@ -507,13 +507,13 @@ function DashboardContentInner() {
             <CompanyProfile onPostNewJob={() => handleTabChange('post-job')} />
           </Suspense>
         )
-      case 'post-job': 
+      case 'post-job':
         return (
           <Suspense fallback={<LoadingFallback />}>
             <JobPosting />
           </Suspense>
         )
-      case 'professional': 
+      case 'professional':
         if (!isProfessional) {
           // Redirect non-professional users to feed
           handleTabChange('feed')
@@ -543,7 +543,7 @@ function DashboardContentInner() {
             <AdminPanel />
           </Suspense>
         )
-      default: 
+      default:
         return (
           <Suspense fallback={<LoadingFallback />}>
             <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
@@ -567,91 +567,90 @@ function DashboardContentInner() {
     <ToastProvider>
       <div className="min-h-screen bg-background-light dark:bg-background-dark transition-colors duration-500 flex font-sans scrollbar-hide">
         {/* Desktop Navigation (Sidebar) */}
-      {!showVerificationPage && (
-        <Navigation
-          activeTab={activeTab}
-          setActiveTab={handleTabChange}
-          userEmail={authInfo.user?.email}
-          onLogout={handleLogout}
-          isDarkMode={isDarkMode}
-          setIsDarkMode={setIsDarkMode}
-          isSidebarCollapsed={isSidebarCollapsed}
-          setIsSidebarCollapsed={setIsSidebarCollapsed}
-          onOpenVerification={() => setShowVerificationPage(true)}
-          isAdmin={isAdmin}
-          onViewUser={setViewingUserId}
-        />
-      )}
+        {!showVerificationPage && (
+          <Navigation
+            activeTab={activeTab}
+            setActiveTab={handleTabChange}
+            userEmail={authInfo.user?.email}
+            onLogout={handleLogout}
+            isDarkMode={isDarkMode}
+            setIsDarkMode={setIsDarkMode}
+            isSidebarCollapsed={isSidebarCollapsed}
+            setIsSidebarCollapsed={setIsSidebarCollapsed}
+            onOpenVerification={() => setShowVerificationPage(true)}
+            isAdmin={isAdmin}
+            onViewUser={setViewingUserId}
+          />
+        )}
 
         {/* Main Content Wrapper */}
-        <div className={`flex-1 flex flex-col min-h-screen overflow-x-hidden scrollbar-hide transition-all duration-300 ${
-          showVerificationPage ? 'lg:pl-0' : (isSidebarCollapsed ? 'lg:pl-16' : 'lg:pl-48 xl:pl-56 2xl:pl-60')
-        }`}>
+        <div className={`flex-1 flex flex-col min-h-screen overflow-x-hidden scrollbar-hide transition-all duration-300 ${showVerificationPage ? 'lg:pl-0' : (isSidebarCollapsed ? 'lg:pl-16' : 'lg:pl-48 xl:pl-56 2xl:pl-60')
+          }`}>
 
 
-      {/* Mobile Navigation Header */}
+          {/* Mobile Navigation Header */}
           {!showVerificationPage && (
             <header className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-surface-light dark:bg-surface-dark border-b border-border-light dark:border-border-dark shadow-lg">
-            <div className="flex items-center justify-between p-3">
-              <div className="flex items-center gap-2">
-                <img 
-                  src="/assets/fyphirelightmode.png" 
-                  alt="Fyphire Logo" 
-                  className="h-8 w-auto dark:hidden"
-          />
-          <img
-                  src="/assets/fyphiredarkmode.png" 
-                  alt="Fyphire Logo" 
-                  className="h-8 w-auto hidden dark:block"
-                />
-              </div>
+              <div className="flex items-center justify-between p-3">
+                <div className="flex items-center gap-2">
+                  <img
+                    src="/assets/fyphirelightmode.png"
+                    alt="Fyphire Logo"
+                    className="h-8 w-auto dark:hidden"
+                  />
+                  <img
+                    src="/assets/fyphiredarkmode.png"
+                    alt="Fyphire Logo"
+                    className="h-8 w-auto hidden dark:block"
+                  />
+                </div>
 
-              <div className="flex items-center gap-2">
-                {('isLoggedIn' in authInfo && authInfo.isLoggedIn) ? (
-                  <button
-                    onClick={handleLogout}
-                    className="p-2 rounded-full text-danger hover:bg-danger/10 transition-colors"
-                  >
-                    <LogOut size={20} />
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => window.location.href = '/'}
-                    className="p-2 rounded-full bg-primary text-black hover:bg-primary/90 transition-colors"
-                  >
-                    <LoginIcon size={20} />
-                  </button>
-                )}
+                <div className="flex items-center gap-2">
+                  {('isLoggedIn' in authInfo && authInfo.isLoggedIn) ? (
+                    <button
+                      onClick={handleLogout}
+                      className="p-2 rounded-full text-danger hover:bg-danger/10 transition-colors"
+                    >
+                      <LogOut size={20} />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => window.location.href = '/'}
+                      className="p-2 rounded-full bg-primary text-black hover:bg-primary/90 transition-colors"
+                    >
+                      <LoginIcon size={20} />
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-            {/* Mobile Tab Bar */}
-            <nav className="flex justify-around border-t border-border-light/50 dark:border-border-dark/50 py-1 overflow-x-auto">
-              {[
-                { id: 'feed', icon: Star, label: 'Feed' },
-                { id: 'chats', icon: MessageSquare, label: 'Chats' },
-                { id: 'profile', icon: User, label: 'Profile' },
-                ...(isProfessional ? [{ id: 'company', icon: Building, label: 'Company' }] : []),
-                ...(isProfessional ? [{ id: 'post-job', icon: PlusSquare, label: 'Post' }] : []),
-                ...(isProfessional ? [{ id: 'professional', icon: Shield, label: 'Dashboard' }] : []),
-                ...(isAdmin ? [{ id: 'admin', icon: Settings, label: 'Admin' }] : []),
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex flex-col items-center justify-center p-1 sm:p-2 text-xs font-medium transition-colors duration-200 w-1/5
+              {/* Mobile Tab Bar */}
+              <nav className="flex justify-around border-t border-border-light/50 dark:border-border-dark/50 py-1 overflow-x-auto">
+                {[
+                  { id: 'feed', icon: Star, label: 'Feed' },
+                  { id: 'chats', icon: MessageSquare, label: 'Chats' },
+                  { id: 'profile', icon: User, label: 'Profile' },
+                  ...(isProfessional ? [{ id: 'company', icon: Building, label: 'Company' }] : []),
+                  ...(isProfessional ? [{ id: 'post-job', icon: PlusSquare, label: 'Post' }] : []),
+                  ...(isProfessional ? [{ id: 'professional', icon: Shield, label: 'Dashboard' }] : []),
+                  ...(isAdmin ? [{ id: 'admin', icon: Settings, label: 'Admin' }] : []),
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex flex-col items-center justify-center p-1 sm:p-2 text-xs font-medium transition-colors duration-200 w-1/5
                       ${activeTab === tab.id
                         ? 'text-primary'
                         : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-primary'
                       }`}
-                >
-                  <tab.icon size={20} className="mb-0.5" />
-                  <span className="hidden xs:inline">{tab.label}</span>
-                </button>
-              ))}
-            </nav>
-          </header>
+                  >
+                    <tab.icon size={20} className="mb-0.5" />
+                    <span className="hidden xs:inline">{tab.label}</span>
+                  </button>
+                ))}
+              </nav>
+            </header>
           )}
-          
+
           {/* Compact Welcome Section - Only visible in feed tab */}
           {!showVerificationPage && !selectedJob && activeTab === 'feed' && (
             <header className="hidden lg:block flex-shrink-0 pt-4">
@@ -679,27 +678,27 @@ function DashboardContentInner() {
           <main className={`flex-1 pb-4 overflow-y-auto scrollbar-hide ${showVerificationPage ? 'pt-0' : 'pt-[100px] lg:pt-0'}`}>
             <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
               <div className="lg:pt-6">
-              {renderContent()}
+                {renderContent()}
+              </div>
             </div>
-          </div>
-        </main>
-      </div>
+          </main>
+        </div>
 
-      {/* Profile Popup - Lazy loaded */}
-      {profilePopupUserId && (
-        <Suspense fallback={null}>
-          <ProfilePopup
-            isOpen={!!profilePopupUserId}
-            onClose={() => setProfilePopupUserId(null)}
-            userId={profilePopupUserId || ''}
-            onViewFullProfile={(userId) => {
-              setViewingUserId(userId)
-              setActiveTab('profile')
-            }}
-          />
-        </Suspense>
-      )}
-    </div>
+        {/* Profile Popup - Lazy loaded */}
+        {profilePopupUserId && (
+          <Suspense fallback={null}>
+            <ProfilePopup
+              isOpen={!!profilePopupUserId}
+              onClose={() => setProfilePopupUserId(null)}
+              userId={profilePopupUserId || ''}
+              onViewFullProfile={(userId) => {
+                setViewingUserId(userId)
+                setActiveTab('profile')
+              }}
+            />
+          </Suspense>
+        )}
+      </div>
     </ToastProvider>
   )
 }

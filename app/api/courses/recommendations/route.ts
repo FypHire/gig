@@ -1,8 +1,44 @@
 import { NextRequest, NextResponse } from 'next/server'
 import dbConnect from '@/lib/mongodb'
 import User from '@/models/User'
+import UserRecommendation from '@/models/UserRecommendation'
 
-// AI-powered course recommendations based on user skills
+// GET - Fetch stored recommendations for a user
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const userId = searchParams.get('userId')
+
+    if (!userId) {
+      return NextResponse.json(
+        { success: false, error: 'User ID is required' },
+        { status: 400 }
+      )
+    }
+
+    await dbConnect()
+
+    const recommendations = await UserRecommendation.find({ userId })
+      .sort({ generatedAt: -1 })
+      .lean()
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        recommendations,
+        fromCache: true
+      }
+    })
+  } catch (error: any) {
+    console.error('Error fetching recommendations:', error)
+    return NextResponse.json(
+      { success: false, error: error.message || 'Failed to fetch recommendations' },
+      { status: 500 }
+    )
+  }
+}
+
+// POST - Generate new AI recommendations and save to DB
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
@@ -26,6 +62,25 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Check rate limit: max 3 calls per week from DB
+    const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    const recentGenerations = await UserRecommendation.aggregate([
+      { $match: { userId: user._id, generatedAt: { $gte: oneWeekAgo } } },
+      { $group: { _id: '$generatedAt' } }
+    ])
+
+    // Count distinct generation timestamps (each "Generate" click has the same timestamp)
+    const distinctTimestamps = new Set(
+      recentGenerations.map((r: any) => new Date(r._id).toISOString())
+    )
+
+    if (distinctTimestamps.size >= 3) {
+      return NextResponse.json(
+        { success: false, error: 'Weekly limit reached. You can generate up to 3 times per week.', rateLimited: true },
+        { status: 429 }
+      )
+    }
+
     // Use OpenRouter AI for recommendations
     const apiKey = process.env.OPENROUTER_API_KEY
     if (!apiKey) {
@@ -37,8 +92,8 @@ export async function POST(request: NextRequest) {
 
     // Build context from user profile
     const userSkills = skills || user.skills || []
-    const userExperience = user.experience || []
-    const userEducation = user.education || []
+    const userExperience = (user as any).experience || []
+    const userEducation = (user as any).education || []
 
     const prompt = `You are a career development and learning advisor. Based on the following user profile, recommend the next courses they should take to advance their career.
 
@@ -105,7 +160,6 @@ Only return the JSON array, no additional text.`
     // Parse AI response
     let recommendations
     try {
-      // Extract JSON from response
       const jsonMatch = text.match(/\[[\s\S]*\]/)
       if (jsonMatch) {
         recommendations = JSON.parse(jsonMatch[0])
@@ -114,16 +168,34 @@ Only return the JSON array, no additional text.`
       }
     } catch (parseError) {
       console.error('Failed to parse AI response:', text)
-      // Fallback recommendations
       recommendations = generateFallbackRecommendations(userSkills)
     }
+
+    // Delete old recommendations for this user before saving new ones
+    await UserRecommendation.deleteMany({ userId: user._id })
+
+    // Save new recommendations to DB
+    const generatedAt = new Date()
+    const savedRecommendations = await UserRecommendation.insertMany(
+      recommendations.map((rec: any) => ({
+        userId: user._id,
+        topic: rec.topic,
+        reason: rec.reason,
+        level: rec.level || 'Intermediate',
+        duration: rec.duration || '',
+        skills: rec.skills || [],
+        priority: rec.priority || 'Medium',
+        generatedAt
+      }))
+    )
 
     return NextResponse.json({
       success: true,
       data: {
-        recommendations,
+        recommendations: savedRecommendations,
         userSkills,
-        analysisDate: new Date().toISOString()
+        analysisDate: generatedAt.toISOString(),
+        fromCache: false
       }
     })
 
@@ -136,20 +208,56 @@ Only return the JSON array, no additional text.`
   }
 }
 
+// DELETE - Remove a specific recommendation
+export async function DELETE(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const recommendationId = searchParams.get('id')
+    const userId = searchParams.get('userId')
+
+    if (!recommendationId || !userId) {
+      return NextResponse.json(
+        { success: false, error: 'Recommendation ID and User ID are required' },
+        { status: 400 }
+      )
+    }
+
+    await dbConnect()
+
+    const deleted = await UserRecommendation.findOneAndDelete({
+      _id: recommendationId,
+      userId: userId
+    })
+
+    if (!deleted) {
+      return NextResponse.json(
+        { success: false, error: 'Recommendation not found' },
+        { status: 404 }
+      )
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'Recommendation deleted'
+    })
+  } catch (error: any) {
+    console.error('Error deleting recommendation:', error)
+    return NextResponse.json(
+      { success: false, error: error.message || 'Failed to delete recommendation' },
+      { status: 500 }
+    )
+  }
+}
+
 // Fallback recommendations if AI fails
 function generateFallbackRecommendations(skills: string[]) {
-  const hasWebDev = skills.some(s => 
-    ['javascript', 'react', 'html', 'css', 'node'].some(tech => 
+  const hasWebDev = skills.some(s =>
+    ['javascript', 'react', 'html', 'css', 'node'].some(tech =>
       s.toLowerCase().includes(tech)
     )
   )
 
   const hasPython = skills.some(s => s.toLowerCase().includes('python'))
-  const hasDataScience = skills.some(s => 
-    ['data', 'machine learning', 'ai', 'ml'].some(tech => 
-      s.toLowerCase().includes(tech)
-    )
-  )
 
   const recommendations = []
 
@@ -175,7 +283,6 @@ function generateFallbackRecommendations(skills: string[]) {
     })
   }
 
-  // Always recommend these trending skills
   recommendations.push(
     {
       topic: 'Cloud Computing with AWS/Azure',

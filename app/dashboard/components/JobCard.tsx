@@ -47,13 +47,13 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
     const loadLikeStatus = async () => {
       try {
         const jobId = job.id || (job as any)._id
-        const url = user?._id 
+        const url = user?._id
           ? `/api/jobs/${jobId}/like?userId=${user._id}`
           : `/api/jobs/${jobId}/like`
-        
+
         const response = await fetch(url)
         const data = await response.json()
-        
+
         if (data.success) {
           setLikeCount(data.likeCount || 0)
           if (user) {
@@ -78,12 +78,12 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
       window.location.href = '/'
       return
     }
-    
+
     // Optimistic update
     const newLikedState = !isLiked
     setIsLiked(newLikedState)
     setLikeCount(prev => newLikedState ? prev + 1 : prev - 1)
-    
+
     try {
       const jobId = job.id || (job as any)._id
       const response = await fetch(`/api/jobs/${jobId}/like`, {
@@ -92,7 +92,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
         body: JSON.stringify({ userId: user._id })
       })
       const data = await response.json()
-      
+
       if (data.success) {
         setIsLiked(data.isLiked)
         setLikeCount(data.likeCount)
@@ -120,7 +120,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
       window.location.href = '/'
       return
     }
-    
+
     try {
       // const response = await fetch(`/api/users/${user._id}/saved`, {
       //   method: 'POST',
@@ -129,7 +129,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
       // })
       // const data = await response.json()
       // setIsSaved(data.saved)
-      
+
       setIsSaved(!isSaved)
     } catch (error) {
       console.error('Failed to save job:', error)
@@ -152,10 +152,10 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
       const jobId = job.id || (job as any)._id
       const response = await fetch(`/api/jobs/${jobId}/comments`)
       const data = await response.json()
-      
+
       if (data.success) {
         let commentsWithLikes = data.comments || []
-        
+
         // Load like status for each comment if user is logged in
         if (user?._id) {
           commentsWithLikes = await Promise.all(
@@ -164,7 +164,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
                 const commentId = comment.id || comment._id?.toString() || comment._id
                 const likeResponse = await fetch(`/api/jobs/${jobId}/comments/${commentId}/like?userId=${user._id}`)
                 const likeData = await likeResponse.json()
-                
+
                 if (likeData.success) {
                   return {
                     ...comment,
@@ -183,7 +183,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
             })
           )
         }
-        
+
         setComments(commentsWithLikes)
         setCommentCount(data.totalCount || 0)
       }
@@ -205,14 +205,14 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
       const response = await fetch(`/api/jobs/${jobId}/comments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          userId: user._id, 
-          content: newComment.trim() 
+        body: JSON.stringify({
+          userId: user._id,
+          content: newComment.trim()
         })
       })
-      
+
       const data = await response.json()
-      
+
       if (data.success && data.data) {
         // Add the new comment to the list
         setComments([data.data, ...comments])
@@ -235,7 +235,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
       window.location.href = '/'
       return
     }
-    
+
     // Optimistic update
     const newLikedState = !currentLiked
     const commentIdStr = commentId.toString()
@@ -253,9 +253,9 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: user._id })
       })
-      
+
       const data = await response.json()
-      
+
       if (data.success) {
         // Update with actual data from server
         const commentIdStr = commentId.toString()
@@ -292,7 +292,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
     const now = new Date()
     const posted = new Date(dateString)
     const diffInSeconds = Math.floor((now.getTime() - posted.getTime()) / 1000)
-    
+
     if (diffInSeconds < 60) return 'Just now'
     if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m`
     if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h`
@@ -313,117 +313,117 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
           <div className="flex gap-3">
             {/* Avatar */}
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0">
-          <span className="text-base font-bold text-white">
-            {job.company ? job.company[0].toUpperCase() : 'J'}
-          </span>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          {/* Header */}
-          <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-            <span className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline">
-              {job.company || 'Company Name'}
-            </span>
-            <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-              @{job.company ? job.company.toLowerCase().replace(/\s+/g, '') : 'company'}
-            </span>
-            <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
-            <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-              {timeAgo(job.createdAt)}
-            </span>
-          </div>
-
-          {/* Job Post */}
-          <div className="mb-2">
-            <h2 className="text-sm md:text-base font-semibold text-text_primary-light dark:text-text_primary-dark mb-1">
-              {job.title}
-            </h2>
-            <p className="text-sm text-text_primary-light dark:text-text_primary-dark line-clamp-2 mb-2">
-              {job.shortDescription}
-            </p>
-            
-            {/* Meta Info */}
-            <div className="flex items-center gap-2 text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">
-              <span>📍 {job.location}</span>
-              <span>·</span>
-              <span>💼 {job.type}</span>
-              <span>·</span>
-              <span className="text-green-700 dark:text-accent-dark font-semibold">💰 {job.salary}</span>
+              <span className="text-base font-bold text-white">
+                {job.company ? job.company[0].toUpperCase() : 'J'}
+              </span>
             </div>
 
-            {/* Skills as hashtags */}
-            <div className="flex flex-wrap gap-1 mb-2">
-              {job.skillsRequired.slice(0, 4).map((skill: string) => (
-                <span key={skill} className="text-xs text-blue-600 dark:text-primary hover:underline">
-                  #{skill}
+            {/* Content */}
+            <div className="flex-1 min-w-0">
+              {/* Header */}
+              <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                <span className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline">
+                  {job.company || 'Company Name'}
                 </span>
-              ))}
-              {job.skillsRequired.length > 4 && (
                 <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                  +{job.skillsRequired.length - 4}
+                  @{job.company ? job.company.toLowerCase().replace(/\s+/g, '') : 'company'}
                 </span>
-              )}
-            </div>
+                <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
+                <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                  {timeAgo(job.createdAt)}
+                </span>
+              </div>
 
-            {/* Match Badge */}
-            <div className="inline-flex items-center gap-1 bg-purple-100 dark:bg-primary/10 text-purple-700 dark:text-primary text-xs font-bold px-2 py-0.5 rounded-full">
-              ✨ {job.matchPercentage}% match
+              {/* Job Post */}
+              <div className="mb-2">
+                <h2 className="text-sm md:text-base font-semibold text-text_primary-light dark:text-text_primary-dark mb-1">
+                  {job.title}
+                </h2>
+                <p className="text-sm text-text_primary-light dark:text-text_primary-dark line-clamp-2 mb-2">
+                  {job.shortDescription}
+                </p>
+
+                {/* Meta Info */}
+                <div className="flex items-center gap-2 text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">
+                  <span>📍 {job.location}</span>
+                  <span>·</span>
+                  <span>💼 {job.type}</span>
+                  <span>·</span>
+                  <span className="text-green-700 dark:text-accent-dark font-semibold">💰 {job.salary}</span>
+                </div>
+
+                {/* Skills as hashtags */}
+                <div className="flex flex-wrap gap-1 mb-2">
+                  {job.skillsRequired.slice(0, 4).map((skill: string) => (
+                    <span key={skill} className="text-xs text-blue-600 dark:text-primary hover:underline">
+                      #{skill}
+                    </span>
+                  ))}
+                  {job.skillsRequired.length > 4 && (
+                    <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                      +{job.skillsRequired.length - 4}
+                    </span>
+                  )}
+                </div>
+
+                {/* Match Badge */}
+                <div className="inline-flex items-center gap-1 bg-purple-100 dark:bg-primary/10 text-purple-700 dark:text-primary text-xs font-bold px-2 py-0.5 rounded-full">
+                  ✨ {job.matchPercentage}% match
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={handleComment}
+                    className="flex items-center gap-1 transition-colors group p-1.5 rounded-full text-text_secondary-light dark:text-text_secondary-dark hover:text-primary hover:bg-primary/10"
+                    title="View job details and comments"
+                  >
+                    <MessageCircle size={16} className="group-hover:scale-110 transition-transform" />
+                    <span className="text-xs">{commentCount}</span>
+                  </button>
+
+                  <button
+                    onClick={handleLike}
+                    className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${isLiked ? 'text-red-500 hover:bg-red-500/10' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 hover:bg-red-500/10'
+                      }`}
+                  >
+                    <Heart
+                      size={16}
+                      className={`group-hover:scale-110 transition-transform ${isLiked ? 'fill-current' : ''}`}
+                    />
+                    <span className="text-xs">{likeCount}</span>
+                  </button>
+
+                  <button
+                    onClick={handleShare}
+                    className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors group p-1.5 hover:bg-blue-100 dark:hover:bg-accent-dark/10 rounded-full"
+                  >
+                    <Share2
+                      size={16}
+                      className="group-hover:scale-110 transition-transform"
+                    />
+                  </button>
+
+                  <button
+                    onClick={handleSave}
+                    className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${isSaved ? 'text-blue-600 dark:text-accent-dark hover:bg-blue-100 dark:hover:bg-accent-dark/10' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark hover:bg-blue-100 dark:hover:bg-accent-dark/10'
+                      }`}
+                  >
+                    <Bookmark
+                      size={16}
+                      className={`group-hover:scale-110 transition-transform ${isSaved ? 'fill-current' : ''}`}
+                    />
+                  </button>
+                </div>
+              </div>
+
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center justify-between max-w-md pt-1">
-            <button
-              onClick={handleComment}
-              className="flex items-center gap-1 transition-colors group p-1.5 rounded-full text-text_secondary-light dark:text-text_secondary-dark hover:text-primary hover:bg-primary/10"
-              title="View job details and comments"
-            >
-              <MessageCircle size={16} className="group-hover:scale-110 transition-transform" />
-              <span className="text-xs">{commentCount}</span>
-            </button>
-
-            <button
-              onClick={handleLike}
-              className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${
-                isLiked ? 'text-red-500 hover:bg-red-500/10' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 hover:bg-red-500/10'
-              }`}
-            >
-              <Heart 
-                size={16} 
-                className={`group-hover:scale-110 transition-transform ${isLiked ? 'fill-current' : ''}`}
-              />
-              <span className="text-xs">{likeCount}</span>
-            </button>
-
-            <button
-              onClick={handleShare}
-              className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors group p-1.5 hover:bg-blue-100 dark:hover:bg-accent-dark/10 rounded-full"
-            >
-              <Share2 
-                size={16} 
-                className="group-hover:scale-110 transition-transform"
-              />
-            </button>
-
-            <button
-              onClick={handleSave}
-              className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${
-                isSaved ? 'text-blue-600 dark:text-accent-dark hover:bg-blue-100 dark:hover:bg-accent-dark/10' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark hover:bg-blue-100 dark:hover:bg-accent-dark/10'
-              }`}
-            >
-              <Bookmark 
-                size={16} 
-                className={`group-hover:scale-110 transition-transform ${isSaved ? 'fill-current' : ''}`}
-              />
-            </button>
-          </div>
-
-        </div>
-        </div>
-
-        {/* Inline Comments Section */}
-        {showComments && (
+          {/* Inline Comments Section */}
+          {showComments && (
             <div className="mt-4 border-t border-border-light dark:border-border-dark pt-4">
               {/* Comment Input */}
               {!user ? (
@@ -491,7 +491,7 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
                     const commentId = comment.id || comment._id?.toString() || comment._id
                     const isLiked = comment.isLiked || false
                     const likeCount = comment.likeCount || 0
-                    
+
                     return (
                       <div key={commentId || `comment-${Math.random()}`} className="flex gap-3">
                         <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
@@ -515,14 +515,13 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
                             {/* Comment Like Button */}
                             <button
                               onClick={(e) => handleCommentLike(e, commentId, isLiked, likeCount)}
-                              className={`flex items-center gap-1 transition-colors group text-xs ${
-                                isLiked 
-                                  ? 'text-red-500 hover:bg-red-500/10' 
+                              className={`flex items-center gap-1 transition-colors group text-xs ${isLiked
+                                  ? 'text-red-500 hover:bg-red-500/10'
                                   : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 hover:bg-red-500/10'
-                              } px-2 py-1 rounded-full`}
+                                } px-2 py-1 rounded-full`}
                             >
-                              <Heart 
-                                size={12} 
+                              <Heart
+                                size={12}
                                 className={`group-hover:scale-110 transition-transform ${isLiked ? 'fill-current' : ''}`}
                               />
                               <span>{likeCount > 0 ? likeCount : ''}</span>

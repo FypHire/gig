@@ -71,7 +71,7 @@ export default function NewsJobs() {
 
     // Combine news and job openings
     const allItems = [...newsItems, ...jobOpenings]
-    
+
     // Debug logging
     useEffect(() => {
         console.log('📊 News items:', newsItems.length)
@@ -79,7 +79,7 @@ export default function NewsJobs() {
         console.log('📋 All items:', allItems.length)
         console.log('🔍 Selected category:', selectedCategory)
     }, [newsItems, jobOpenings, selectedCategory])
-    
+
     const filteredItems = selectedCategory === 'all'
         ? allItems
         : allItems.filter(item => item.category === selectedCategory)
@@ -102,25 +102,25 @@ export default function NewsJobs() {
                 // Add timeout for client-side requests
                 signal: AbortSignal.timeout(15000) // 15 second timeout
             })
-            
+
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}))
                 throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`)
             }
 
             const data: NewsResponse = await response.json()
-            
+
             if (isLoadMore) {
                 setNewsItems(prev => [...prev, ...data.news])
             } else {
                 setNewsItems(data.news)
             }
-            
+
             setPagination(data.pagination)
             setRetryCount(0) // Reset retry count on success
         } catch (err) {
             console.error('Error fetching news:', err)
-            
+
             // Retry logic for network errors
             if (retryAttempt < 2 && (err instanceof Error && (err.name === 'TimeoutError' || err.message.includes('fetch')))) {
                 const delay = Math.pow(2, retryAttempt) * 1000 // Exponential backoff: 1s, 2s, 4s
@@ -131,7 +131,7 @@ export default function NewsJobs() {
                 }, delay)
                 return
             }
-            
+
             if (err instanceof Error) {
                 if (err.name === 'TimeoutError') {
                     setError('Request timed out - please try again')
@@ -163,7 +163,7 @@ export default function NewsJobs() {
             const response = await fetch('/api/job-openings?status=active&status=closing-soon&limit=50')
             const data = await response.json()
             console.log('📦 Job openings response:', data)
-            
+
             if (data.success) {
                 console.log(`✅ Found ${data.data.length} job openings`)
                 // Convert to NewsItem format
@@ -224,12 +224,12 @@ export default function NewsJobs() {
     const formatDate = (date: Date | string) => {
         const now = new Date()
         const dateObj = date instanceof Date ? date : new Date(date)
-        
+
         // Check if the date is valid
         if (isNaN(dateObj.getTime())) {
             return 'Unknown date'
         }
-        
+
         const diffTime = Math.abs(now.getTime() - dateObj.getTime())
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
 
@@ -241,12 +241,12 @@ export default function NewsJobs() {
     const formatDeadline = (deadline: Date | string) => {
         const now = new Date()
         const deadlineObj = deadline instanceof Date ? deadline : new Date(deadline)
-        
+
         // Check if the date is valid
         if (isNaN(deadlineObj.getTime())) {
             return 'Unknown deadline'
         }
-        
+
         // Always show the formatted date for deadlines
         return deadlineObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     }
@@ -275,7 +275,7 @@ export default function NewsJobs() {
                                 className="w-full h-full object-cover"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-                            
+
                             {/* Category Badge on Image */}
                             <div className="absolute top-6 left-6">
                                 <span className={`px-4 py-2 rounded-full text-sm font-bold backdrop-blur-sm ${selectedItem.category === 'news'
@@ -303,34 +303,33 @@ export default function NewsJobs() {
                                     <Calendar size={18} />
                                     <span className="font-medium">{formatDate(selectedItem.date)}</span>
                                 </div>
-                                
+
                                 <div className="flex items-center gap-2 text-text_secondary-light dark:text-text_secondary-dark">
                                     <Newspaper size={18} />
                                     <span className="font-medium">{selectedItem.source}</span>
                                 </div>
-                                
+
                                 <div className="flex items-center gap-2 text-text_secondary-light dark:text-text_secondary-dark">
                                     <TrendingUp size={18} />
                                     <span className="font-medium">{selectedItem.readTime}</span>
                                 </div>
-                                
+
                                 {/* Status Badge for Job Openings */}
                                 {selectedItem.category === 'job-opening' && selectedItem.status && (
                                     <div className="flex items-center gap-2">
-                                        <span className={`px-4 py-2 rounded-lg text-sm font-bold ${
-                                            selectedItem.status === 'active' ? 'bg-green-500/20 text-green-600 dark:text-green-400' :
-                                            selectedItem.status === 'closing-soon' ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400' :
-                                            selectedItem.status === 'expired' ? 'bg-red-500/20 text-red-600 dark:text-red-400' :
-                                            'bg-gray-500/20 text-gray-600 dark:text-gray-400'
-                                        }`}>
+                                        <span className={`px-4 py-2 rounded-lg text-sm font-bold ${selectedItem.status === 'active' ? 'bg-green-500/20 text-green-600 dark:text-green-400' :
+                                                selectedItem.status === 'closing-soon' ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400' :
+                                                    selectedItem.status === 'expired' ? 'bg-red-500/20 text-red-600 dark:text-red-400' :
+                                                        'bg-gray-500/20 text-gray-600 dark:text-gray-400'
+                                            }`}>
                                             {selectedItem.status === 'active' ? '✓ Active' :
-                                             selectedItem.status === 'closing-soon' ? '⚠ Closing Soon' :
-                                             selectedItem.status === 'expired' ? '✕ Expired' :
-                                             'Draft'}
+                                                selectedItem.status === 'closing-soon' ? '⚠ Closing Soon' :
+                                                    selectedItem.status === 'expired' ? '✕ Expired' :
+                                                        'Draft'}
                                         </span>
                                     </div>
                                 )}
-                                
+
                                 {/* Deadline for Job Openings */}
                                 {selectedItem.category === 'job-opening' && selectedItem.deadline && (
                                     <div className="flex items-center gap-2 px-4 py-2 bg-accent/10 rounded-lg">
@@ -340,11 +339,10 @@ export default function NewsJobs() {
                                             <span className="font-bold text-accent">{formatDeadline(selectedItem.deadline)}</span>
                                         </div>
                                         {selectedItem.daysUntilDeadline !== undefined && selectedItem.daysUntilDeadline >= 0 && (
-                                            <span className={`ml-2 px-3 py-1 rounded-full text-xs font-bold ${
-                                                selectedItem.daysUntilDeadline <= 3 ? 'bg-red-500/20 text-red-600 dark:text-red-400' :
-                                                selectedItem.daysUntilDeadline <= 7 ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400' :
-                                                'bg-green-500/20 text-green-600 dark:text-green-400'
-                                            }`}>
+                                            <span className={`ml-2 px-3 py-1 rounded-full text-xs font-bold ${selectedItem.daysUntilDeadline <= 3 ? 'bg-red-500/20 text-red-600 dark:text-red-400' :
+                                                    selectedItem.daysUntilDeadline <= 7 ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400' :
+                                                        'bg-green-500/20 text-green-600 dark:text-green-400'
+                                                }`}>
                                                 {selectedItem.daysUntilDeadline} {selectedItem.daysUntilDeadline === 1 ? 'day' : 'days'} remaining
                                             </span>
                                         )}
@@ -356,8 +354,8 @@ export default function NewsJobs() {
                                     <div className="flex items-center gap-2 text-text_secondary-light dark:text-text_secondary-dark">
                                         <div className="flex items-center gap-2">
                                             {selectedItem.author.profileImage && (
-                                                <img 
-                                                    src={selectedItem.author.profileImage} 
+                                                <img
+                                                    src={selectedItem.author.profileImage}
                                                     alt={selectedItem.author.name}
                                                     className="w-6 h-6 rounded-full"
                                                 />
@@ -401,12 +399,12 @@ export default function NewsJobs() {
                                 {/* Show the full description as content */}
                                 <div className="bg-surface-light dark:bg-surface-dark rounded-lg p-6 border border-border-light/30 dark:border-border-dark/30">
                                     <p className="text-text_primary-light dark:text-text_primary-dark leading-relaxed whitespace-pre-wrap">
-                                        {selectedItem.content}
+                                        {selectedItem.content || selectedItem.summary || 'No content available.'}
                                     </p>
                                 </div>
-                                
+
                                 {/* If there's more structured content, show it */}
-                                {selectedItem.content.split('\n\n').length > 1 && selectedItem.content.split('\n\n').map((paragraph, index) => {
+                                {selectedItem.content && selectedItem.content.split('\n\n').length > 1 && selectedItem.content.split('\n\n').map((paragraph, index) => {
                                     // Handle bold headings
                                     if (paragraph.startsWith('**') && paragraph.endsWith('**')) {
                                         return (
@@ -457,13 +455,13 @@ export default function NewsJobs() {
                                         Published by {selectedItem.source}
                                     </span>
                                 </div>
-                                
+
                                 <div className="flex items-center gap-3">
                                     <button className="flex items-center gap-2 px-4 py-2 bg-surface-light dark:bg-surface-dark rounded-lg hover:bg-background-light dark:hover:bg-background-dark transition-colors text-text_secondary-light dark:text-text_secondary-dark">
                                         <TrendingUp size={16} />
                                         <span className="text-sm">Share</span>
                                     </button>
-                                    
+
                                     {selectedItem.url && (
                                         <a
                                             href={selectedItem.url}
@@ -588,7 +586,7 @@ export default function NewsJobs() {
                                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-                                        
+
                                         {/* Category Badge on Image */}
                                         <div className="absolute top-3 left-3 flex gap-2">
                                             <span className={`px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm ${item.category === 'news'
@@ -607,19 +605,18 @@ export default function NewsJobs() {
                                                     </span>
                                                 )}
                                             </span>
-                                            
+
                                             {/* Status Badge for Job Openings */}
                                             {item.category === 'job-opening' && item.status && (
-                                                <span className={`px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm ${
-                                                    item.status === 'active' ? 'bg-green-500/90 text-white' :
-                                                    item.status === 'closing-soon' ? 'bg-orange-500/90 text-white' :
-                                                    item.status === 'expired' ? 'bg-red-500/90 text-white' :
-                                                    'bg-gray-500/90 text-white'
-                                                }`}>
+                                                <span className={`px-3 py-1 rounded-full text-xs font-bold backdrop-blur-sm ${item.status === 'active' ? 'bg-green-500/90 text-white' :
+                                                        item.status === 'closing-soon' ? 'bg-orange-500/90 text-white' :
+                                                            item.status === 'expired' ? 'bg-red-500/90 text-white' :
+                                                                'bg-gray-500/90 text-white'
+                                                    }`}>
                                                     {item.status === 'active' ? '✓ Active' :
-                                                     item.status === 'closing-soon' ? '⚠ Closing Soon' :
-                                                     item.status === 'expired' ? '✕ Expired' :
-                                                     'Draft'}
+                                                        item.status === 'closing-soon' ? '⚠ Closing Soon' :
+                                                            item.status === 'expired' ? '✕ Expired' :
+                                                                'Draft'}
                                                 </span>
                                             )}
                                         </div>
@@ -650,7 +647,7 @@ export default function NewsJobs() {
                                                 <span className="font-medium">{item.source}</span>
                                             </div>
                                         </div>
-                                        
+
                                         {/* Deadline for Job Openings */}
                                         {item.category === 'job-opening' && item.deadline && (
                                             <div className="flex items-center gap-2 text-xs">
@@ -659,23 +656,22 @@ export default function NewsJobs() {
                                                     Deadline: {formatDeadline(item.deadline)}
                                                 </span>
                                                 {item.daysUntilDeadline !== undefined && item.daysUntilDeadline >= 0 && (
-                                                    <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                                                        item.daysUntilDeadline <= 3 ? 'bg-red-500/20 text-red-600 dark:text-red-400' :
-                                                        item.daysUntilDeadline <= 7 ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400' :
-                                                        'bg-green-500/20 text-green-600 dark:text-green-400'
-                                                    }`}>
+                                                    <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${item.daysUntilDeadline <= 3 ? 'bg-red-500/20 text-red-600 dark:text-red-400' :
+                                                            item.daysUntilDeadline <= 7 ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400' :
+                                                                'bg-green-500/20 text-green-600 dark:text-green-400'
+                                                        }`}>
                                                         {item.daysUntilDeadline} {item.daysUntilDeadline === 1 ? 'day' : 'days'} remaining
                                                     </span>
                                                 )}
                                             </div>
                                         )}
-                                        
+
                                         {/* Author Information */}
                                         {item.author && (
                                             <div className="flex items-center gap-2 text-xs text-text_secondary-light dark:text-text_secondary-dark">
                                                 {item.author.profileImage && (
-                                                    <img 
-                                                        src={item.author.profileImage} 
+                                                    <img
+                                                        src={item.author.profileImage}
                                                         alt={item.author.name}
                                                         className="w-4 h-4 rounded-full"
                                                     />
@@ -683,13 +679,13 @@ export default function NewsJobs() {
                                                 <span>by {item.author.name}</span>
                                             </div>
                                         )}
-                                        
+
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2 text-xs text-text_secondary-light dark:text-text_secondary-dark">
                                                 <TrendingUp size={14} />
                                                 <span>{item.readTime}</span>
                                             </div>
-                                            
+
                                             {/* Stats */}
                                             {item.stats && (
                                                 <div className="flex items-center gap-3 text-xs text-text_secondary-light dark:text-text_secondary-dark">
@@ -703,7 +699,7 @@ export default function NewsJobs() {
                                                     </div>
                                                 </div>
                                             )}
-                                            
+
                                             {item.url && (
                                                 <div className="flex items-center gap-1 text-xs text-primary">
                                                     <ExternalLink size={14} />

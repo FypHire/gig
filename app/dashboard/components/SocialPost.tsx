@@ -14,7 +14,7 @@ import DeletePostModal from './DeletePostModal'
 const linkifyText = (text: string) => {
   const urlRegex = /(https?:\/\/[^\s]+)/g
   const parts = text.split(urlRegex)
-  
+
   return parts.map((part, index) => {
     if (part.match(urlRegex)) {
       return (
@@ -151,7 +151,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     // Listen for comment like updates
     const handleCommentLike = (data: CommentLikeEvent) => {
       if (data.postId === post.id) {
-        setComments(prev => prev.map(comment => 
+        setComments(prev => prev.map(comment =>
           comment._id === data.commentId
             ? { ...comment, likeCount: data.likeCount }
             : comment
@@ -177,7 +177,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
       window.location.href = '/'
       return
     }
-    
+
     try {
       const response = await postsApi.toggleLike(post.id, user._id)
       setIsLiked(response.isLiked)
@@ -191,7 +191,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   useEffect(() => {
     const loadSavedStatus = async () => {
       if (!user) return
-      
+
       try {
         // Check if this post is in user's saved posts
         const response = await savedPostsApi.getSavedPosts(user._id, { limit: 1000 })
@@ -209,7 +209,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const handleSave = async (e: React.MouseEvent) => {
     e.stopPropagation()
     if (!user) return
-    
+
     try {
       const response = await savedPostsApi.toggleSavedPost(user._id, post.id)
       setIsSaved(response.isSaved)
@@ -239,12 +239,12 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
       const response = await postsApi.getPostComments(post.id, { limit: 20 })
       const loadedComments = response.comments || []
       setComments(loadedComments)
-      
+
       // Update comment count from API response
       if (response.totalCount !== undefined) {
         setCommentCount(response.totalCount)
       }
-      
+
       // Load like status for each comment if user is logged in
       if (user && loadedComments.length > 0) {
         const likeStatusPromises = loadedComments.map(async (comment: any) => {
@@ -255,7 +255,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
             return { commentId: comment._id, isLiked: false }
           }
         })
-        
+
         const likeStatuses = await Promise.all(likeStatusPromises)
         const likesMap: Record<string, boolean> = {}
         likeStatuses.forEach(({ commentId, isLiked }) => {
@@ -298,8 +298,8 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
 
     try {
       const response = await postsApi.updateComment(post.id, commentId, user._id, newContent)
-      setComments(comments.map(comment => 
-        comment._id === commentId 
+      setComments(comments.map(comment =>
+        comment._id === commentId
           ? { ...comment, content: newContent }
           : comment
       ))
@@ -335,7 +335,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
       //     authorId: user._id
       //   })
       // })
-      
+
       // Mock implementation
       const mockReply = {
         id: `reply-${Date.now()}`,
@@ -346,13 +346,13 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
         createdAt: new Date().toISOString(),
         likes: []
       }
-      
-      setComments(comments.map(comment => 
-        comment._id === commentId 
+
+      setComments(comments.map(comment =>
+        comment._id === commentId
           ? { ...comment, replies: [...(comment.replies || []), mockReply] }
           : comment
       ))
-      
+
       setReplyText('')
       setReplyingTo(null)
     } catch (error) {
@@ -369,7 +369,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     // Optimistic update
     const currentLiked = commentLikes[commentId] || false
     setCommentLikes(prev => ({ ...prev, [commentId]: !currentLiked }))
-    setComments(prev => prev.map(comment => 
+    setComments(prev => prev.map(comment =>
       comment._id === commentId
         ? { ...comment, likeCount: (comment.likeCount || 0) + (currentLiked ? -1 : 1) }
         : comment
@@ -379,7 +379,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
       const response = await postsApi.toggleCommentLike(post.id, commentId, user._id)
       // Update with actual response
       setCommentLikes(prev => ({ ...prev, [commentId]: response.isLiked }))
-      setComments(prev => prev.map(comment => 
+      setComments(prev => prev.map(comment =>
         comment._id === commentId
           ? { ...comment, likeCount: response.likeCount }
           : comment
@@ -389,7 +389,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
       console.error('Failed to like comment:', error)
       // Revert on error
       setCommentLikes(prev => ({ ...prev, [commentId]: currentLiked }))
-      setComments(prev => prev.map(comment => 
+      setComments(prev => prev.map(comment =>
         comment._id === commentId
           ? { ...comment, likeCount: (comment.likeCount || 0) + (currentLiked ? 1 : -1) }
           : comment
@@ -401,7 +401,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     const now = new Date()
     const posted = new Date(dateString)
     const diffInSeconds = Math.floor((now.getTime() - posted.getTime()) / 1000)
-    
+
     if (diffInSeconds < 60) return 'Just now'
     if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m`
     if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h`
@@ -428,11 +428,11 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
       }
 
       const data = await response.json()
-      
+
       // Update local state
       post.content = editContent
       setIsEditing(false)
-      
+
       // Show success message
       alert('Post updated successfully!')
     } catch (error) {
@@ -455,12 +455,12 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     setDeleting(true)
     try {
       await postsApi.deletePost(post.id, user._id)
-      
+
       // Call the onDelete callback if provided
       if (onDelete) {
         onDelete(post.id)
       }
-      
+
       // Close the modal
       setShowDeleteModal(false)
     } catch (error) {
@@ -477,12 +477,12 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const handlePostClick = (e: React.MouseEvent) => {
     // Don't navigate if clicking on interactive elements
     const target = e.target as HTMLElement
-    
+
     // Check if clicking directly on an image or video (not their container)
     if (target.tagName === 'IMG' || target.tagName === 'VIDEO') {
       return
     }
-    
+
     // Check if clicking on buttons, links, or inputs
     if (
       target.closest('button') ||
@@ -492,7 +492,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     ) {
       return
     }
-    
+
     // Allow navigation for everything else (text, empty areas, etc.)
     if (onPostClick) {
       onPostClick(post.id)
@@ -501,7 +501,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
 
   return (
     <>
-      <div 
+      <div
         onClick={handlePostClick}
         className="bg-surface-light dark:bg-surface-dark border-b border-border-light/50 dark:border-border-dark/50 p-3 md:p-4 hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-all duration-200 cursor-pointer"
       >
@@ -510,368 +510,367 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
           {/* Avatar */}
           <button
             onClick={() => {
+              const profileId = post.postedByOrganization?._id || post.postedByOrganization?.orgId || post.username || ''
               if (onOpenProfilePopup) {
-                onOpenProfilePopup(post.username || '')
+                onOpenProfilePopup(profileId)
               } else if (onViewUser) {
-                onViewUser(post.username || '')
+                onViewUser(profileId)
               } else if (onUserClick) {
-                onUserClick(post.username || '')
+                onUserClick(profileId)
               }
             }}
             className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-primary flex items-center justify-center flex-shrink-0 hover:scale-105 transition-transform duration-200 cursor-pointer overflow-hidden"
           >
-            {post.profilePicture ? (
-              <img 
-                src={post.profilePicture} 
-                alt={post.author} 
+            {(post.postedByOrganization?.profilePicture || post.profilePicture) ? (
+              <img
+                src={post.postedByOrganization?.profilePicture || post.profilePicture}
+                alt={post.postedByOrganization?.name || post.author}
                 className="w-full h-full object-cover"
               />
             ) : (
               <span className="text-base font-bold text-white">
-                {post.author ? post.author[0].toUpperCase() : '?'}
+                {(post.postedByOrganization?.name || post.author) ? (post.postedByOrganization?.name || post.author)[0].toUpperCase() : '?'}
               </span>
             )}
           </button>
 
           {/* Content */}
           <div className="flex-1 min-w-0">
-          {/* Header */}
-          <div className="flex items-center justify-between gap-1.5 mb-1 flex-wrap">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                onClick={() => {
-                  if (onViewUser) {
-                    onViewUser(post.username || '')
-                  } else if (onUserClick) {
-                    onUserClick(post.username || '')
-                  } else {
-                    // Default behavior: navigate to profile page
-                    window.location.href = `/profile/${post.username || ''}`
-                  }
-                }}
-                className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline hover:text-primary transition-colors cursor-pointer"
-              >
-                {post.author || 'Unknown User'}
-              </button>
-              <button
-                onClick={() => {
-                  if (onViewUser) {
-                    onViewUser(post.username || '')
-                  } else if (onUserClick) {
-                    onUserClick(post.username || '')
-                  } else {
-                    // Default behavior: navigate to profile page
-                    window.location.href = `/profile/${post.username || ''}`
-                  }
-                }}
-                className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors cursor-pointer"
-              >
-                @{post.username || 'unknown'}
-              </button>
-              <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
-              <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                {timeAgo(post.createdAt)}
-              </span>
-              {post.postType && post.postType !== 'post' && (
-                <>
-                  <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
-                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                    post.postType === 'job' 
-                      ? 'bg-blue-100 dark:bg-accent-dark/20 text-blue-700 dark:text-accent-dark' 
-                      : 'bg-purple-100 dark:bg-primary/20 text-purple-700 dark:text-primary'
-                  }`}>
-                    {post.postType === 'job' ? '💼 Job' : '⚡ Gig'}
-                  </span>
-                </>
+            {/* Header */}
+            <div className="flex items-center justify-between gap-1.5 mb-1 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  onClick={() => {
+                    const profileId = post.postedByOrganization?._id || post.postedByOrganization?.orgId || post.username || ''
+                    if (onViewUser) {
+                      onViewUser(profileId)
+                    } else if (onUserClick) {
+                      onUserClick(profileId)
+                    } else {
+                      // Default behavior: navigate to profile page
+                      window.location.href = `/profile/${profileId}`
+                    }
+                  }}
+                  className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline hover:text-primary transition-colors cursor-pointer"
+                >
+                  {post.postedByOrganization?.name || post.author || 'Unknown User'}
+                </button>
+                <button
+                  onClick={() => {
+                    const profileId = post.postedByOrganization?._id || post.postedByOrganization?.orgId || post.username || ''
+                    if (onViewUser) {
+                      onViewUser(profileId)
+                    } else if (onUserClick) {
+                      onUserClick(profileId)
+                    } else {
+                      // Default behavior: navigate to profile page
+                      window.location.href = `/profile/${profileId}`
+                    }
+                  }}
+                  className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors cursor-pointer"
+                >
+                  @{post.postedByOrganization?.orgId || post.postedByOrganization?.name?.toLowerCase().replace(/\s/g, '') || post.username || 'unknown'}
+                </button>
+                <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
+                <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                  {timeAgo(post.createdAt)}
+                </span>
+                {post.postType && post.postType !== 'post' && (
+                  <>
+                    <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
+                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${post.postType === 'job'
+                        ? 'bg-blue-100 dark:bg-accent-dark/20 text-blue-700 dark:text-accent-dark'
+                        : 'bg-purple-100 dark:bg-primary/20 text-purple-700 dark:text-primary'
+                      }`}>
+                      {post.postType === 'job' ? '💼 Job' : '⚡ Gig'}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {/* Edit and Delete buttons for post author */}
+              {isPostAuthor && (
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setIsEditing(true)}
+                    disabled={isEditing || deleting}
+                    className="text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-blue-500 transition-colors p-1.5 rounded-full hover:bg-blue-100 dark:hover:bg-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Edit post"
+                  >
+                    <Edit3 size={16} />
+                  </button>
+                  <button
+                    onClick={() => setShowDeleteModal(true)}
+                    disabled={deleting || isEditing}
+                    className="text-text_secondary-light dark:text-text_secondary-dark hover:text-red-600 dark:hover:text-red-500 transition-colors p-1.5 rounded-full hover:bg-red-100 dark:hover:bg-red-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Delete post"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
               )}
             </div>
-            
-            {/* Edit and Delete buttons for post author */}
-            {isPostAuthor && (
+
+            {/* Post Content */}
+            <div className="mb-2">
+              {isEditing ? (
+                <div className="space-y-2">
+                  <textarea
+                    value={editContent}
+                    onChange={(e) => setEditContent(e.target.value)}
+                    className="w-full p-3 border border-border-light dark:border-border-dark rounded-lg bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                    rows={4}
+                    placeholder="Edit your post..."
+                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleEditPost}
+                      disabled={saving || !editContent.trim()}
+                      className="px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
+                    >
+                      {saving ? 'Saving...' : 'Save'}
+                    </button>
+                    <button
+                      onClick={cancelEdit}
+                      disabled={saving}
+                      className="px-4 py-2 bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark rounded-lg hover:bg-background-light dark:hover:bg-background-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm md:text-base text-text_primary-light dark:text-text_primary-dark whitespace-pre-wrap">
+                  {linkifyText(post.content)}
+                </p>
+              )}
+            </div>
+
+            {/* Job Post Details */}
+            {post.postType === 'job' && (post.title || post.company) && (
+              <div className="mb-3 p-4 bg-gradient-to-r from-blue-50 to-blue-50/50 dark:from-accent-dark/10 dark:to-accent-dark/5 rounded-xl border border-blue-200 dark:border-accent-dark/20">
+                <div className="space-y-2">
+                  {post.title && (
+                    <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark">
+                      {post.title}
+                    </h3>
+                  )}
+                  {post.company && (
+                    <p className="text-sm font-semibold text-blue-700 dark:text-accent-dark">
+                      {post.company}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-4 text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                    {post.location && (
+                      <span className="flex items-center gap-1">
+                        📍 {post.location}
+                      </span>
+                    )}
+                    {post.type && (
+                      <span className="flex items-center gap-1">
+                        💼 {post.type}
+                      </span>
+                    )}
+                    {post.salary && (
+                      <span className="flex items-center gap-1">
+                        💰 {post.salary}
+                      </span>
+                    )}
+                  </div>
+                  {post.description && (
+                    <p className="text-sm text-text_primary-light dark:text-text_primary-dark mt-2 line-clamp-2">
+                      {post.description}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Media (Images/Videos) */}
+            {(post.image || (post.images && post.images.length > 0)) && (
+              <div className="mb-2 rounded-xl overflow-hidden border border-border-light/50 dark:border-border-dark/50 max-w-[500px]">
+                {(() => {
+                  const mediaItems = post.images || (post.image ? [post.image] : [])
+                  const mediaCount = mediaItems.length
+
+                  if (mediaCount === 1) {
+                    const media = mediaItems[0]
+                    const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
+
+                    return isVideo ? (
+                      <video
+                        controls
+                        className="w-full max-h-[320px] object-contain bg-black rounded-lg"
+                        preload="metadata"
+                      >
+                        <source src={media} />
+                        Your browser does not support the video tag.
+                      </video>
+                    ) : (
+                      <img
+                        src={media}
+                        alt="Post"
+                        className="w-full max-h-[400px] object-cover rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setSelectedImage(media)
+                        }}
+                      />
+                    )
+                  } else if (mediaCount === 2) {
+                    return (
+                      <div className="grid grid-cols-2 gap-0.5">
+                        {mediaItems.map((media: string, idx: number) => {
+                          const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
+                          return isVideo ? (
+                            <video
+                              key={idx}
+                              controls
+                              className="w-full h-[200px] object-cover bg-black"
+                              preload="metadata"
+                            >
+                              <source src={media} />
+                            </video>
+                          ) : (
+                            <img
+                              key={idx}
+                              src={media}
+                              alt={`Post ${idx + 1}`}
+                              className="w-full h-[200px] object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setSelectedImage(media)
+                              }}
+                            />
+                          )
+                        })}
+                      </div>
+                    )
+                  } else if (mediaCount === 3) {
+                    return (
+                      <div className="grid grid-cols-2 gap-0.5">
+                        {mediaItems.map((media: string, idx: number) => {
+                          const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
+                          return isVideo ? (
+                            <video
+                              key={idx}
+                              controls
+                              className={`w-full object-cover bg-black ${idx === 0 ? 'row-span-2 h-[400px]' : 'h-[198px]'}`}
+                              preload="metadata"
+                            >
+                              <source src={media} />
+                            </video>
+                          ) : (
+                            <img
+                              key={idx}
+                              src={media}
+                              alt={`Post ${idx + 1}`}
+                              className={`w-full object-cover cursor-pointer hover:opacity-90 transition-opacity ${idx === 0 ? 'row-span-2 h-[400px]' : 'h-[198px]'}`}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setSelectedImage(media)
+                              }}
+                            />
+                          )
+                        })}
+                      </div>
+                    )
+                  } else if (mediaCount >= 4) {
+                    return (
+                      <div className="grid grid-cols-2 gap-0.5">
+                        {mediaItems.slice(0, 4).map((media: string, idx: number) => {
+                          const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
+                          return isVideo ? (
+                            <video
+                              key={idx}
+                              controls
+                              className="w-full h-[180px] object-cover bg-black"
+                              preload="metadata"
+                            >
+                              <source src={media} />
+                            </video>
+                          ) : (
+                            <img
+                              key={idx}
+                              src={media}
+                              alt={`Post ${idx + 1}`}
+                              className="w-full h-[180px] object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setSelectedImage(media)
+                              }}
+                            />
+                          )
+                        })}
+                      </div>
+                    )
+                  }
+                })()}
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex items-center justify-between pt-1">
               <div className="flex items-center gap-1">
                 <button
-                  onClick={() => setIsEditing(true)}
-                  disabled={isEditing || deleting}
-                  className="text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-blue-500 transition-colors p-1.5 rounded-full hover:bg-blue-100 dark:hover:bg-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
-                  title="Edit post"
+                  onClick={handleComment}
+                  disabled={!commentsEnabled}
+                  className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${commentsEnabled
+                      ? 'text-text_secondary-light dark:text-text_secondary-dark hover:text-primary hover:bg-primary/10'
+                      : 'text-text_secondary-light/50 dark:text-text_secondary-dark/50 cursor-not-allowed'
+                    }`}
+                  title={commentsEnabled ? 'View comments' : 'Comments disabled'}
                 >
-                  <Edit3 size={16} />
-                </button>
-                <button
-                  onClick={() => setShowDeleteModal(true)}
-                  disabled={deleting || isEditing}
-                  className="text-text_secondary-light dark:text-text_secondary-dark hover:text-red-600 dark:hover:text-red-500 transition-colors p-1.5 rounded-full hover:bg-red-100 dark:hover:bg-red-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
-                  title="Delete post"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Post Content */}
-          <div className="mb-2">
-            {isEditing ? (
-              <div className="space-y-2">
-                <textarea
-                  value={editContent}
-                  onChange={(e) => setEditContent(e.target.value)}
-                  className="w-full p-3 border border-border-light dark:border-border-dark rounded-lg bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark focus:outline-none focus:ring-2 focus:ring-primary resize-none"
-                  rows={4}
-                  placeholder="Edit your post..."
-                />
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleEditPost}
-                    disabled={saving || !editContent.trim()}
-                    className="px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
-                  >
-                    {saving ? 'Saving...' : 'Save'}
-                  </button>
-                  <button
-                    onClick={cancelEdit}
-                    disabled={saving}
-                    className="px-4 py-2 bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark rounded-lg hover:bg-background-light dark:hover:bg-background-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm md:text-base text-text_primary-light dark:text-text_primary-dark whitespace-pre-wrap">
-                {linkifyText(post.content)}
-              </p>
-            )}
-          </div>
-
-          {/* Job Post Details */}
-          {post.postType === 'job' && (post.title || post.company) && (
-            <div className="mb-3 p-4 bg-gradient-to-r from-blue-50 to-blue-50/50 dark:from-accent-dark/10 dark:to-accent-dark/5 rounded-xl border border-blue-200 dark:border-accent-dark/20">
-              <div className="space-y-2">
-                {post.title && (
-                  <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark">
-                    {post.title}
-                  </h3>
-                )}
-                {post.company && (
-                  <p className="text-sm font-semibold text-blue-700 dark:text-accent-dark">
-                    {post.company}
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-4 text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                  {post.location && (
-                    <span className="flex items-center gap-1">
-                      📍 {post.location}
-                    </span>
-                  )}
-                  {post.type && (
-                    <span className="flex items-center gap-1">
-                      💼 {post.type}
-                    </span>
-                  )}
-                  {post.salary && (
-                    <span className="flex items-center gap-1">
-                      💰 {post.salary}
-                    </span>
-                  )}
-                </div>
-                {post.description && (
-                  <p className="text-sm text-text_primary-light dark:text-text_primary-dark mt-2 line-clamp-2">
-                    {post.description}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Media (Images/Videos) */}
-          {(post.image || (post.images && post.images.length > 0)) && (
-            <div className="mb-2 rounded-xl overflow-hidden border border-border-light/50 dark:border-border-dark/50 max-w-[500px]">
-              {(() => {
-                const mediaItems = post.images || (post.image ? [post.image] : [])
-                const mediaCount = mediaItems.length
-
-                if (mediaCount === 1) {
-                  const media = mediaItems[0]
-                  const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
-                  
-                  return isVideo ? (
-                    <video 
-                      controls 
-                      className="w-full max-h-[320px] object-contain bg-black rounded-lg"
-                      preload="metadata"
-                    >
-                      <source src={media} />
-                      Your browser does not support the video tag.
-                    </video>
+                  {commentsEnabled ? (
+                    <MessageCircle size={16} className="group-hover:scale-110 transition-transform" />
                   ) : (
-                    <img 
-                      src={media} 
-                      alt="Post" 
-                      className="w-full max-h-[400px] object-cover rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setSelectedImage(media)
-                      }}
-                    />
-                  )
-                } else if (mediaCount === 2) {
-                  return (
-                    <div className="grid grid-cols-2 gap-0.5">
-                      {mediaItems.map((media: string, idx: number) => {
-                        const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
-                        return isVideo ? (
-                          <video 
-                            key={idx}
-                            controls 
-                            className="w-full h-[200px] object-cover bg-black"
-                            preload="metadata"
-                          >
-                            <source src={media} />
-                          </video>
-                        ) : (
-                          <img 
-                            key={idx}
-                            src={media} 
-                            alt={`Post ${idx + 1}`} 
-                            className="w-full h-[200px] object-cover cursor-pointer hover:opacity-90 transition-opacity"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setSelectedImage(media)
-                            }}
-                          />
-                        )
-                      })}
-                    </div>
-                  )
-                } else if (mediaCount === 3) {
-                  return (
-                    <div className="grid grid-cols-2 gap-0.5">
-                      {mediaItems.map((media: string, idx: number) => {
-                        const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
-                        return isVideo ? (
-                          <video 
-                            key={idx}
-                            controls 
-                            className={`w-full object-cover bg-black ${idx === 0 ? 'row-span-2 h-[400px]' : 'h-[198px]'}`}
-                            preload="metadata"
-                          >
-                            <source src={media} />
-                          </video>
-                        ) : (
-                          <img 
-                            key={idx}
-                            src={media} 
-                            alt={`Post ${idx + 1}`} 
-                            className={`w-full object-cover cursor-pointer hover:opacity-90 transition-opacity ${idx === 0 ? 'row-span-2 h-[400px]' : 'h-[198px]'}`}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setSelectedImage(media)
-                            }}
-                          />
-                        )
-                      })}
-                    </div>
-                  )
-                } else if (mediaCount >= 4) {
-                  return (
-                    <div className="grid grid-cols-2 gap-0.5">
-                      {mediaItems.slice(0, 4).map((media: string, idx: number) => {
-                        const isVideo = media.startsWith('data:video') || media.match(/\.(mp4|webm|ogg)$/i)
-                        return isVideo ? (
-                          <video 
-                            key={idx}
-                            controls 
-                            className="w-full h-[180px] object-cover bg-black"
-                            preload="metadata"
-                          >
-                            <source src={media} />
-                          </video>
-                        ) : (
-                          <img 
-                            key={idx}
-                            src={media} 
-                            alt={`Post ${idx + 1}`} 
-                            className="w-full h-[180px] object-cover cursor-pointer hover:opacity-90 transition-opacity"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setSelectedImage(media)
-                            }}
-                          />
-                        )
-                      })}
-                    </div>
-                  )
-                }
-              })()}
+                    <MessageCircle size={16} />
+                  )}
+                  <span className="text-xs">{commentsEnabled ? commentCount : '—'}</span>
+                </button>
+
+                <button
+                  onClick={handleLike}
+                  className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${isLiked ? 'text-red-500 hover:bg-red-500/10' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 hover:bg-red-500/10'
+                    }`}
+                >
+                  <Heart
+                    size={16}
+                    className={`group-hover:scale-110 transition-transform ${isLiked ? 'fill-current' : ''}`}
+                  />
+                  <span className="text-xs">{likeCount}</span>
+                </button>
+
+                <button
+                  onClick={handleShare}
+                  className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors group p-1.5 hover:bg-blue-100 dark:hover:bg-accent-dark/10 rounded-full"
+                >
+                  <Share2
+                    size={16}
+                    className="group-hover:scale-110 transition-transform"
+                  />
+                </button>
+
+                <button
+                  onClick={handleSave}
+                  className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${isSaved ? 'text-blue-600 dark:text-accent-dark hover:bg-blue-100 dark:hover:bg-accent-dark/10' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark hover:bg-blue-100 dark:hover:bg-accent-dark/10'
+                    }`}
+                >
+                  <Bookmark
+                    size={16}
+                    className={`group-hover:scale-110 transition-transform ${isSaved ? 'fill-current' : ''}`}
+                  />
+                </button>
+              </div>
+
+              {/* Apply Button for Job Posts */}
+              {post.postType === 'job' && (
+                <button className="px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 dark:from-accent-dark dark:to-accent-dark/90 text-white dark:text-black rounded-lg hover:from-blue-700 hover:to-blue-800 dark:hover:from-accent-dark/90 dark:hover:to-accent-dark transition-all duration-200 font-semibold text-sm shadow-md hover:shadow-lg hover:scale-105">
+                  Apply Now
+                </button>
+              )}
             </div>
-          )}
-
-          {/* Action Buttons */}
-          <div className="flex items-center justify-between pt-1">
-            <div className="flex items-center gap-1">
-              <button
-                onClick={handleComment}
-                disabled={!commentsEnabled}
-                className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${
-                  commentsEnabled 
-                    ? 'text-text_secondary-light dark:text-text_secondary-dark hover:text-primary hover:bg-primary/10' 
-                    : 'text-text_secondary-light/50 dark:text-text_secondary-dark/50 cursor-not-allowed'
-                }`}
-                title={commentsEnabled ? 'View comments' : 'Comments disabled'}
-              >
-                {commentsEnabled ? (
-                  <MessageCircle size={16} className="group-hover:scale-110 transition-transform" />
-                ) : (
-                  <MessageCircle size={16} />
-                )}
-                <span className="text-xs">{commentsEnabled ? commentCount : '—'}</span>
-              </button>
-
-              <button
-                onClick={handleLike}
-                className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${
-                  isLiked ? 'text-red-500 hover:bg-red-500/10' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 hover:bg-red-500/10'
-                }`}
-              >
-                <Heart 
-                  size={16} 
-                  className={`group-hover:scale-110 transition-transform ${isLiked ? 'fill-current' : ''}`}
-                />
-                <span className="text-xs">{likeCount}</span>
-              </button>
-
-              <button
-                onClick={handleShare}
-                className="flex items-center gap-1 text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors group p-1.5 hover:bg-blue-100 dark:hover:bg-accent-dark/10 rounded-full"
-              >
-                <Share2 
-                  size={16} 
-                  className="group-hover:scale-110 transition-transform"
-                />
-              </button>
-
-              <button
-                onClick={handleSave}
-                className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${
-                  isSaved ? 'text-blue-600 dark:text-accent-dark hover:bg-blue-100 dark:hover:bg-accent-dark/10' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark hover:bg-blue-100 dark:hover:bg-accent-dark/10'
-                }`}
-              >
-                <Bookmark 
-                  size={16} 
-                  className={`group-hover:scale-110 transition-transform ${isSaved ? 'fill-current' : ''}`}
-                />
-              </button>
-            </div>
-
-            {/* Apply Button for Job Posts */}
-            {post.postType === 'job' && (
-              <button className="px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 dark:from-accent-dark dark:to-accent-dark/90 text-white dark:text-black rounded-lg hover:from-blue-700 hover:to-blue-800 dark:hover:from-accent-dark/90 dark:hover:to-accent-dark transition-all duration-200 font-semibold text-sm shadow-md hover:shadow-lg hover:scale-105">
-                Apply Now
-              </button>
-            )}
           </div>
-        </div>
         </div>
 
         {/* Inline Comments Section */}
@@ -918,9 +917,9 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                   <div className="flex gap-3">
                     <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                       {comment.postedBy?.profilePicture ? (
-                        <img 
-                          src={comment.postedBy.profilePicture} 
-                          alt={comment.author || 'User'} 
+                        <img
+                          src={comment.postedBy.profilePicture}
+                          alt={comment.author || 'User'}
                           className="w-full h-full object-cover"
                         />
                       ) : (
@@ -974,14 +973,13 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                       <div className="flex items-center gap-4 mt-1 px-2">
                         <button
                           onClick={() => handleLikeComment(comment._id)}
-                          className={`flex items-center gap-1 text-xs font-medium transition-colors ${
-                            commentLikes[comment._id]
+                          className={`flex items-center gap-1 text-xs font-medium transition-colors ${commentLikes[comment._id]
                               ? 'text-red-500'
                               : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'
-                          }`}
+                            }`}
                         >
-                          <Heart 
-                            size={12} 
+                          <Heart
+                            size={12}
                             className={commentLikes[comment._id] ? 'fill-current' : ''}
                           />
                           {(comment.likeCount || 0) > 0 && comment.likeCount}
@@ -999,9 +997,9 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                         <div className="mt-2 flex gap-2">
                           <div className="w-6 h-6 bg-blue-100 dark:bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                             {user?.profilePicture ? (
-                              <img 
-                                src={user.profilePicture} 
-                                alt={user.name || 'User'} 
+                              <img
+                                src={user.profilePicture}
+                                alt={user.name || 'User'}
                                 className="w-full h-full object-cover"
                               />
                             ) : (
@@ -1044,9 +1042,9 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                             <div key={reply.id} className="flex gap-2">
                               <div className="w-6 h-6 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                                 {reply.postedBy?.profilePicture ? (
-                                  <img 
-                                    src={reply.postedBy.profilePicture} 
-                                    alt={reply.author || 'User'} 
+                                  <img
+                                    src={reply.postedBy.profilePicture}
+                                    alt={reply.author || 'User'}
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
@@ -1072,14 +1070,13 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                                 <div className="flex items-center gap-2 mt-1 px-1">
                                   <button
                                     onClick={() => handleLikeComment(reply.id)}
-                                    className={`flex items-center gap-1 text-[10px] font-medium transition-colors ${
-                                      reply.likes.includes(user?._id || '')
+                                    className={`flex items-center gap-1 text-[10px] font-medium transition-colors ${reply.likes.includes(user?._id || '')
                                         ? 'text-red-500'
                                         : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'
-                                    }`}
+                                      }`}
                                   >
-                                    <Heart 
-                                      size={10} 
+                                    <Heart
+                                      size={10}
                                       className={reply.likes.includes(user?._id || '') ? 'fill-current' : ''}
                                     />
                                     {reply.likes.length > 0 && reply.likes.length}
@@ -1126,7 +1123,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
 
       {/* Image Modal */}
       {selectedImage && (
-        <div 
+        <div
           className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
           onClick={() => setSelectedImage(null)}
         >

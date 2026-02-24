@@ -33,14 +33,14 @@ export default function SavedPosts({ onBack, onOpenProfilePopup }: SavedPostsPro
 
   const loadSavedPosts = async () => {
     if (!user) return
-    
+
     try {
       setLoading(true)
-      
+
       // Load saved posts using real API
       const response = await savedPostsApi.getSavedPosts(user._id)
       setSavedPosts(response.posts)
-      
+
       // For now, we only have social posts saved
       // In the future, you could add job posts to saved posts as well
       setSavedJobs([])
@@ -53,7 +53,7 @@ export default function SavedPosts({ onBack, onOpenProfilePopup }: SavedPostsPro
 
   const handleUnsave = async (postId: string, type: 'job' | 'post') => {
     if (!user) return
-    
+
     try {
       if (type === 'post') {
         // Use the toggle API to unsave
@@ -103,31 +103,28 @@ export default function SavedPosts({ onBack, onOpenProfilePopup }: SavedPostsPro
           <div className="flex gap-2">
             <button
               onClick={() => setActiveFilter('all')}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                activeFilter === 'all'
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${activeFilter === 'all'
                   ? 'bg-primary text-black'
                   : 'text-text_secondary-light dark:text-text_secondary-dark hover:bg-background-light dark:hover:bg-background-dark'
-              }`}
+                }`}
             >
               All ({totalCount})
             </button>
             <button
               onClick={() => setActiveFilter('jobs')}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                activeFilter === 'jobs'
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${activeFilter === 'jobs'
                   ? 'bg-primary text-black'
                   : 'text-text_secondary-light dark:text-text_secondary-dark hover:bg-background-light dark:hover:bg-background-dark'
-              }`}
+                }`}
             >
               Jobs ({savedJobs.length})
             </button>
             <button
               onClick={() => setActiveFilter('posts')}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                activeFilter === 'posts'
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${activeFilter === 'posts'
                   ? 'bg-primary text-black'
                   : 'text-text_secondary-light dark:text-text_secondary-dark hover:bg-background-light dark:hover:bg-background-dark'
-              }`}
+                }`}
             >
               Posts ({savedPosts.length})
             </button>
@@ -159,14 +156,15 @@ export default function SavedPosts({ onBack, onOpenProfilePopup }: SavedPostsPro
                 key={job.id}
                 job={job}
                 onClick={() => setSelectedJob(job)}
+                onViewUser={onOpenProfilePopup}
               />
             ))}
 
             {/* Saved Posts */}
             {filteredPosts.map((post) => (
-              <SocialPost 
-                key={post.id} 
-                post={post} 
+              <SocialPost
+                key={post.id}
+                post={post}
                 onOpenProfilePopup={onOpenProfilePopup}
                 onDelete={(postId) => setSavedPosts(prev => prev.filter(p => p.id !== postId))}
               />

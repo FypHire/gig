@@ -374,7 +374,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
       }
     } catch (error: any) {
       console.error('Error updating profile:', error)
-      
+
       // Extract error message from response if available
       let errorMessage = 'Failed to update profile. Please try again.'
       if (error?.message) {
@@ -384,7 +384,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
       } else if (typeof error === 'string') {
         errorMessage = error
       }
-      
+
       alert(errorMessage)
     }
   }
@@ -492,32 +492,30 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                         const isShortlisted = status === 'shortlisted'
                         const isRejected = status === 'rejected'
                         const isPending = status === 'pending'
-                        
+
                         return (
                           <div key={round.roundNumber} className="flex items-center gap-3">
-                            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                              isCompleted ? 'bg-green-500 text-white' :
-                              isShortlisted ? 'bg-blue-500 text-white' :
-                              isRejected ? 'bg-red-500 text-white' :
-                              'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
-                            }`}>
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${isCompleted ? 'bg-green-500 text-white' :
+                                isShortlisted ? 'bg-blue-500 text-white' :
+                                  isRejected ? 'bg-red-500 text-white' :
+                                    'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                              }`}>
                               {isCompleted ? '✓' : isRejected ? '✕' : round.roundNumber}
                             </div>
                             <div className="flex-1">
-                              <span className={`text-sm font-medium ${
-                                isCompleted || isShortlisted || isRejected
+                              <span className={`text-sm font-medium ${isCompleted || isShortlisted || isRejected
                                   ? 'text-text_primary-light dark:text-text_primary-dark'
                                   : 'text-text_secondary-light dark:text-text_secondary-dark'
-                              }`}>
+                                }`}>
                                 {round.roundName || `Round ${round.roundNumber}`}
                               </span>
                               <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
                                 {isCompleted ? `Completed on ${roundStatus?.completedDate ? new Date(roundStatus.completedDate).toLocaleDateString() : 'N/A'}` :
-                                  isShortlisted ? roundStatus?.scheduledDate 
+                                  isShortlisted ? roundStatus?.scheduledDate
                                     ? `Scheduled for ${new Date(roundStatus.scheduledDate).toLocaleDateString()} at ${new Date(roundStatus.scheduledDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
                                     : 'Shortlisted - Date to be scheduled' :
-                                  isRejected ? 'Not selected for this round' :
-                                  'Pending review'}
+                                    isRejected ? 'Not selected for this round' :
+                                      'Pending review'}
                               </p>
                             </div>
                           </div>
@@ -526,20 +524,18 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                     ) : (
                       /* Fallback: Under Review if no rounds defined */
                       <div className="flex items-center gap-3">
-                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                          application.application.status === 'pending' || application.application.status === 'reviewed' ||
-                          application.application.status === 'accepted' || application.application.status === 'rejected'
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'pending' || application.application.status === 'reviewed' ||
+                            application.application.status === 'accepted' || application.application.status === 'rejected'
                             ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
-                        }`}>
+                          }`}>
                           {application.application.status === 'pending' || application.application.status === 'reviewed' ||
                             application.application.status === 'accepted' || application.application.status === 'rejected' ? '✓' : '2'}
                         </div>
                         <div className="flex-1">
-                          <span className={`text-sm font-medium ${
-                            application.application.status === 'pending' || application.application.status === 'reviewed' ||
-                            application.application.status === 'accepted' || application.application.status === 'rejected'
+                          <span className={`text-sm font-medium ${application.application.status === 'pending' || application.application.status === 'reviewed' ||
+                              application.application.status === 'accepted' || application.application.status === 'rejected'
                               ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
-                          }`}>
+                            }`}>
                             Under Review
                           </span>
                           <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
@@ -552,11 +548,10 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                     {/* Final Decision */}
                     {(application.application.status === 'accepted' || application.application.status === 'rejected') && (
                       <div className="flex items-center gap-3">
-                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                          application.application.status === 'accepted'
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'accepted'
                             ? 'bg-green-500 text-white'
                             : 'bg-red-500 text-white'
-                        }`}>
+                          }`}>
                           {application.application.status === 'accepted' ? '✓' : '✕'}
                         </div>
                         <div className="flex-1">
@@ -564,8 +559,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                             {application.application.status === 'accepted' ? 'Congratulations!' : 'Not Selected'}
                           </span>
                           <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                            {application.application.status === 'accepted' 
-                              ? 'You have been selected for this position!' 
+                            {application.application.status === 'accepted'
+                              ? 'You have been selected for this position!'
                               : 'Thank you for your interest. Keep applying!'}
                           </p>
                         </div>
@@ -579,29 +574,29 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                   const nextRoundDate = new Date(application.application.nextRoundDate)
                   const now = new Date()
                   const isFuture = nextRoundDate > now
-                  
+
                   // Check if the round associated with this date is completed
-                  const roundWithDate = application.application.roundStatuses?.find((r: any) => 
+                  const roundWithDate = application.application.roundStatuses?.find((r: any) =>
                     r.scheduledDate && new Date(r.scheduledDate).getTime() === nextRoundDate.getTime()
                   )
                   const isRoundCompleted = roundWithDate?.status === 'completed'
-                  
+
                   // Only show if date is in future and round is not completed
                   return isFuture && !isRoundCompleted
                 })() && (
-                  <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-blue-600 dark:text-blue-400">📅</span>
-                      <span className="text-sm font-medium text-blue-800 dark:text-blue-300">
-                        Upcoming Interview
-                      </span>
+                    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-blue-600 dark:text-blue-400">📅</span>
+                        <span className="text-sm font-medium text-blue-800 dark:text-blue-300">
+                          Upcoming Interview
+                        </span>
+                      </div>
+                      <p className="text-sm text-blue-700 dark:text-blue-400 mt-1">
+                        Your next interview is scheduled for {new Date(application.application.nextRoundDate).toLocaleDateString()} at {new Date(application.application.nextRoundDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </p>
                     </div>
-                    <p className="text-sm text-blue-700 dark:text-blue-400 mt-1">
-                      Your next interview is scheduled for {new Date(application.application.nextRoundDate).toLocaleDateString()} at {new Date(application.application.nextRoundDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                  </div>
-                )}
-                
+                  )}
+
                 {/* Shortlisted but not scheduled */}
                 {application.application.roundStatuses?.some((r: any) => r.status === 'shortlisted' && !r.scheduledDate) && (
                   <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3">
@@ -1402,14 +1397,41 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <a
-                    href={latestResume.url}
-                    download={latestResume.fileName || `${profile.name}_Resume.pdf`}
+                  <button
+                    onClick={async () => {
+                      try {
+                        const fileName = latestResume.fileName || `${profile.name}_Resume.pdf`
+                        if (latestResume.url.startsWith('data:')) {
+                          // For data URLs, create a link and click it
+                          const link = document.createElement('a')
+                          link.href = latestResume.url
+                          link.download = fileName
+                          document.body.appendChild(link)
+                          link.click()
+                          document.body.removeChild(link)
+                        } else {
+                          // For Cloudinary/external URLs, fetch as blob to force proper filename
+                          const response = await fetch(latestResume.url)
+                          const blob = await response.blob()
+                          const blobUrl = URL.createObjectURL(blob)
+                          const link = document.createElement('a')
+                          link.href = blobUrl
+                          link.download = fileName
+                          document.body.appendChild(link)
+                          link.click()
+                          document.body.removeChild(link)
+                          URL.revokeObjectURL(blobUrl)
+                        }
+                      } catch (err) {
+                        // Fallback: open in new tab
+                        window.open(latestResume.url, '_blank')
+                      }
+                    }}
                     className="px-4 py-2 bg-primary/10 text-primary rounded-xl hover:bg-primary/20 transition-all duration-200 font-medium flex items-center gap-2"
                   >
                     <ExternalLink size={16} />
                     Download
-                  </a>
+                  </button>
                   <button
                     onClick={() => setShowResumeModal(false)}
                     className="p-3 rounded-xl hover:bg-background-light dark:hover:bg-background-dark transition-all duration-200 hover:scale-105 group"
@@ -1421,10 +1443,18 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
 
               {/* Resume Content */}
               <div className="flex-1 overflow-y-auto p-6 bg-background-light/50 dark:bg-background-dark/50">
-                {latestResume.url.startsWith('data:application/pdf') || latestResume.url.startsWith('data:') ? (
+                {latestResume.url.startsWith('data:') ? (
+                  /* Data URL — embed directly in iframe */
                   <iframe
                     src={latestResume.url}
                     className="w-full h-full min-h-[600px] rounded-xl border border-border-light/50 dark:border-border-dark/50"
+                    title="Resume Preview"
+                  />
+                ) : latestResume.url.includes('cloudinary') || latestResume.url.match(/^https?:\/\//) ? (
+                  /* Cloudinary / external URL — use Google Docs Viewer for PDF preview */
+                  <iframe
+                    src={`https://docs.google.com/gview?url=${encodeURIComponent(latestResume.url)}&embedded=true`}
+                    className="w-full h-full min-h-[600px] rounded-xl border border-border-light/50 dark:border-border-dark/50 bg-white"
                     title="Resume Preview"
                   />
                 ) : (
@@ -1435,18 +1465,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                         Resume Preview
                       </p>
                       <p className="text-text_secondary-light dark:text-text_secondary-dark mb-4">
-                        Click the download button to view the resume
+                        Click the download button above to view the resume
                       </p>
-                      <a
-                        href={latestResume.url}
-                        download={latestResume.fileName || `${profile.name}_Resume.pdf`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105"
-                      >
-                        <ExternalLink size={18} />
-                        Download Resume
-                      </a>
                     </div>
                   </div>
                 )}

@@ -23,12 +23,13 @@ interface Job {
 }
 
 interface JobCardProps {
-  job: Job
+  job: Job & { postedBy?: string }
   onClick: () => void
+  onViewUser?: (userId: string) => void
   isFirst?: boolean
 }
 
-export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
+export default function JobCard({ job, onClick, onViewUser, isFirst }: JobCardProps) {
   const { user } = useUser()
   const [isLiked, setIsLiked] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
@@ -312,22 +313,46 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
         <div onClick={onClick} className="cursor-pointer">
           <div className="flex gap-3">
             {/* Avatar */}
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0">
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                if (onViewUser && (job as any).postedBy) {
+                  onViewUser((job as any).postedBy)
+                }
+              }}
+              className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0 hover:scale-105 transition-transform duration-200 cursor-pointer"
+            >
               <span className="text-base font-bold text-white">
                 {job.company ? job.company[0].toUpperCase() : 'J'}
               </span>
-            </div>
+            </button>
 
             {/* Content */}
             <div className="flex-1 min-w-0">
               {/* Header */}
               <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                <span className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (onViewUser && (job as any).postedBy) {
+                      onViewUser((job as any).postedBy)
+                    }
+                  }}
+                  className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline hover:text-primary transition-colors cursor-pointer"
+                >
                   {job.company || 'Company Name'}
-                </span>
-                <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (onViewUser && (job as any).postedBy) {
+                      onViewUser((job as any).postedBy)
+                    }
+                  }}
+                  className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors cursor-pointer"
+                >
                   @{job.company ? job.company.toLowerCase().replace(/\s+/g, '') : 'company'}
-                </span>
+                </button>
                 <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
                 <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
                   {timeAgo(job.createdAt)}
@@ -516,8 +541,8 @@ export default function JobCard({ job, onClick, isFirst }: JobCardProps) {
                             <button
                               onClick={(e) => handleCommentLike(e, commentId, isLiked, likeCount)}
                               className={`flex items-center gap-1 transition-colors group text-xs ${isLiked
-                                  ? 'text-red-500 hover:bg-red-500/10'
-                                  : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 hover:bg-red-500/10'
+                                ? 'text-red-500 hover:bg-red-500/10'
+                                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 hover:bg-red-500/10'
                                 } px-2 py-1 rounded-full`}
                             >
                               <Heart

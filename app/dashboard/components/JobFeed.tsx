@@ -40,7 +40,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
   // Reduced initial load for faster first render - OPTIMIZED
   const [jobsLimit, setJobsLimit] = useState(15) // Reduced from 20 to 15
   const [postsLimit, setPostsLimit] = useState(8) // Reduced from 10 to 8
-  
+
   // Advanced filters
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
   const [postTypeFilters, setPostTypeFilters] = useState({
@@ -95,7 +95,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
         // Only update state if component is still mounted
         if (!isCancelled) {
           setJobs(jobsResponse.jobs)
-          
+
           // Transform posts to match SocialPost interface
           const transformedPosts = postsResponse.posts.map(transformPost)
           setSocialPosts(transformedPosts)
@@ -351,13 +351,13 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
   // Helper function to check time filter
   const matchesTimeFilter = (createdAt: Date | string) => {
     if (timeFilter === 'all') return true
-    
+
     const postDate = new Date(createdAt)
     const now = new Date()
     const diffMs = now.getTime() - postDate.getTime()
     const diffHours = diffMs / (1000 * 60 * 60)
     const diffDays = diffHours / 24
-    
+
     switch (timeFilter) {
       case '1h':
         return diffHours <= 1
@@ -408,7 +408,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
       return true
     })
   }
-  
+
   // Apply post type filters
   filteredJobs = filteredJobs.filter(job => {
     const jobType = job.jobType?.toLowerCase()
@@ -417,14 +417,14 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
     }
     return postTypeFilters.jobs
   })
-  
+
   filteredSocialPosts = filteredSocialPosts.filter(post => {
     const postType = post.postType?.toLowerCase()
     if (postType === 'gig') return postTypeFilters.gigs
     if (postType === 'job') return postTypeFilters.jobs
     return postTypeFilters.posts
   })
-  
+
   // Apply time filters
   filteredJobs = filteredJobs.filter(job => matchesTimeFilter(job.createdAt))
   filteredSocialPosts = filteredSocialPosts.filter(post => matchesTimeFilter(post.createdAt))
@@ -432,24 +432,24 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
   const clearSearch = async () => {
     setSearchQuery('')
     setUsers([])
-    
+
     // If AI search was active, reload original data
     if (isSemanticSearch) {
       setIsSemanticSearch(false)
       setSemanticSearchParams(null)
-      
+
       try {
         // Reload original jobs and posts
         const [jobsResponse, postsResponse] = await Promise.all([
           jobApi.getJobs({ isActive: true, limit: jobsLimit }),
           postsApi.getPosts({ type: 'social', limit: postsLimit })
         ])
-        
+
         setJobs(jobsResponse.jobs)
-        
+
         const transformedPosts = postsResponse.posts.map(transformPost)
         setSocialPosts(transformedPosts)
-        
+
         toast?.('Showing all posts', 'info')
       } catch (error) {
         console.error('Error reloading data:', error)
@@ -719,7 +719,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
                 </button>
               </div>
             </div>
-            
+
             {/* Advanced Filters Panel */}
             {showAdvancedFilters && (
               <div className="bg-background-light dark:bg-background-dark rounded-lg p-4 border border-border-light/50 dark:border-border-dark/50 animate-in slide-in-from-top-2 duration-200">
@@ -756,7 +756,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
                       ))}
                     </div>
                   </div>
-                  
+
                   {/* Time Filters */}
                   <div>
                     <h4 className="text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-3 flex items-center gap-2">
@@ -790,7 +790,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
                     </div>
                   </div>
                 </div>
-                
+
                 {/* Filter Summary */}
                 <div className="mt-4 pt-4 border-t border-border-light/50 dark:border-border-dark/50 flex items-center justify-between">
                   <div className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
@@ -975,6 +975,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
                       key={job._id || job.id}
                       job={job}
                       onClick={() => onJobClick(job)}
+                      onViewUser={onOpenProfilePopup}
                       isFirst={index === 0}
                     />
                   ))}
@@ -1066,6 +1067,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
                     <JobCard
                       job={job}
                       onClick={() => onJobClick(job)}
+                      onViewUser={onOpenProfilePopup}
                       isFirst={job._id === filteredJobs[0]._id || job.id === filteredJobs[0].id}
                     />
                     {/* Insert social post every 3 job posts */}

@@ -5,6 +5,7 @@ export interface IUser extends Document {
   authId: string
   name: string
   email: string
+  username?: string // Unique user-editable handle (e.g. @johndoe)
   bio?: string
   isProfessional: boolean
   professionalDetails?: {
@@ -29,6 +30,7 @@ export interface IUser extends Document {
   website?: string
   syncedUsers?: string[] // Mutual connections (both users must accept)
   savedPosts?: string[]
+  savedJobs?: string[]
   skills?: string[]
   projects?: any[]
   experience?: any[]
@@ -38,6 +40,7 @@ export interface IUser extends Document {
     url: string
     uploadedAt: Date
     fileName?: string
+    isPublic?: boolean
   }>
   // AI-generated fields from resume analysis
   aiSummary?: string
@@ -72,6 +75,14 @@ const UserSchema = new Schema<IUser>({
   bio: {
     type: String,
     maxlength: 500
+  },
+  username: {
+    type: String,
+    unique: true,
+    sparse: true, // allows multiple docs with no username
+    lowercase: true,
+    trim: true,
+    match: [/^[a-z0-9_]{3,30}$/, 'Username must be 3-30 characters and contain only letters, numbers, and underscores']
   },
   isProfessional: {
     type: Boolean,
@@ -108,6 +119,10 @@ const UserSchema = new Schema<IUser>({
     type: Schema.Types.ObjectId,
     ref: 'SocialPost'
   }],
+  savedJobs: [{
+    type: Schema.Types.ObjectId,
+    ref: 'JobPost'
+  }],
   skills: [{
     type: String
   }],
@@ -135,6 +150,10 @@ const UserSchema = new Schema<IUser>({
     fileName: {
       type: String,
       default: ''
+    },
+    isPublic: {
+      type: Boolean,
+      default: true
     }
   }],
   // AI-generated fields from resume analysis
@@ -182,17 +201,17 @@ UserSchema.index({ createdAt: -1 })
 UserSchema.index({ name: 'text', bio: 'text', skills: 'text' })
 
 // Middleware to auto-generate embeddings when profile changes
-UserSchema.pre('save', async function(next) {
+UserSchema.pre('save', async function (next) {
   // Only generate if profile fields changed
-  if (this.isModified('name') || this.isModified('bio') || 
-      this.isModified('skills') || this.isModified('aiSkills') ||
-      this.isModified('experience') || this.isModified('education') ||
-      this.isModified('aiSummary')) {
-    
+  if (this.isModified('name') || this.isModified('bio') ||
+    this.isModified('skills') || this.isModified('aiSkills') ||
+    this.isModified('experience') || this.isModified('education') ||
+    this.isModified('aiSummary')) {
+
     try {
       // Dynamic import to avoid circular dependencies
       const { generateEmbedding, prepareTextForEmbedding } = await import('../lib/vectorEmbeddings')
-      
+
       const profileText = prepareTextForEmbedding({
         name: this.name,
         bio: this.bio,
@@ -202,7 +221,7 @@ UserSchema.pre('save', async function(next) {
         education: this.education,
         aiEducation: this.aiEducation
       })
-      
+
       if (profileText && profileText.length > 10) {
         console.log(`🔄 Generating embedding for user: ${this.name}`)
         this.profileEmbedding = await generateEmbedding(profileText)

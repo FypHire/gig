@@ -3,27 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { X, Send, Heart, User, Loader2 } from 'lucide-react'
 import { useUser } from '../../contexts/UserContext'
-
-interface Comment {
-  id: string
-  author: string
-  authorEmail: string
-  authorId: string
-  content: string
-  createdAt: string
-  likes: string[] // Array of user IDs who liked
-  replies: Reply[]
-}
-
-interface Reply {
-  id: string
-  author: string
-  authorEmail: string
-  authorId: string
-  content: string
-  createdAt: string
-  likes: string[]
-}
+import { postsApi } from '../../utils/api'
 
 interface CommentsModalProps {
   isOpen: boolean
@@ -33,37 +13,21 @@ interface CommentsModalProps {
   commentsEnabled?: boolean
 }
 
-// 🔄 BACKEND: This component handles comments and replies
-// API Endpoints needed:
-// 1. GET /api/posts/[postId]/comments or GET /api/jobs/[jobId]/comments
-//    Response: { comments: Comment[] }
-// 
-// 2. POST /api/posts/[postId]/comments or POST /api/jobs/[jobId]/comments
-//    Request: { content: string, authorId: string }
-//    Response: { comment: Comment }
-// 
-// 3. POST /api/posts/[postId]/comments/[commentId]/replies
-//    Request: { content: string, authorId: string }
-//    Response: { reply: Reply }
-// 
-// 4. POST /api/posts/[postId]/comments/[commentId]/like
-//    Request: { userId: string }
-//    Response: { likes: string[] }
-
-export default function CommentsModal({ 
-  isOpen, 
-  onClose, 
-  postId, 
+export default function CommentsModal({
+  isOpen,
+  onClose,
+  postId,
   postType,
-  commentsEnabled = true 
+  commentsEnabled = true
 }: CommentsModalProps) {
   const { user } = useUser()
-  const [comments, setComments] = useState<Comment[]>([])
+  const [comments, setComments] = useState<any[]>([])
   const [newComment, setNewComment] = useState('')
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [commentLikes, setCommentLikes] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     if (isOpen && commentsEnabled) {
@@ -74,16 +38,46 @@ export default function CommentsModal({
   const loadComments = async () => {
     try {
       setLoading(true)
-      
-      // 🔄 BACKEND: Fetch comments from API
-      // const response = await fetch(`/api/${postType}s/${postId}/comments`)
-      // const data = await response.json()
-      // setComments(data.comments)
-      
-      // Mock data for now
-      setComments([])
+
+      const response = await postsApi.getPostComments(postId, { limit: 50 })
+      const loadedComments = response.comments || []
+      setComments(loadedComments)
+
+      // Load replies for comments that have them
+      const commentsWithReplies = loadedComments.filter((c: any) => c.replyCount > 0)
+      if (commentsWithReplies.length > 0) {
+        const replyPromises = commentsWithReplies.map((c: any) =>
+          postsApi.getCommentReplies(postId, c._id.toString(), { limit: 50 })
+            .then(res => ({ commentId: c._id.toString(), replies: res.replies || [] }))
+            .catch(() => ({ commentId: c._id.toString(), replies: [] }))
+        )
+        const allReplies = await Promise.all(replyPromises)
+        setComments(prev => prev.map(comment => {
+          const replyData = allReplies.find(r => r.commentId === comment._id.toString())
+          return replyData ? { ...comment, replies: replyData.replies } : comment
+        }))
+      }
+
+      // Load like status for each comment
+      if (user && loadedComments.length > 0) {
+        const likeStatusPromises = loadedComments.map(async (comment: any) => {
+          try {
+            const likeResponse = await postsApi.getCommentLikeStatus(postId, comment._id, user._id)
+            return { commentId: comment._id, isLiked: likeResponse.isLiked }
+          } catch {
+            return { commentId: comment._id, isLiked: false }
+          }
+        })
+        const likeStatuses = await Promise.all(likeStatusPromises)
+        const likesMap: Record<string, boolean> = {}
+        likeStatuses.forEach(({ commentId, isLiked }) => {
+          likesMap[commentId] = isLiked
+        })
+        setCommentLikes(likesMap)
+      }
     } catch (error) {
       console.error('Failed to load comments:', error)
+      setComments([])
     } finally {
       setLoading(false)
     }
@@ -95,32 +89,12 @@ export default function CommentsModal({
 
     setSubmitting(true)
     try {
-      // 🔄 BACKEND: Post comment to API
-      // const response = await fetch(`/api/${postType}s/${postId}/comments`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({
-      //     content: newComment.trim(),
-      //     authorId: user._id
-      //   })
-      // })
-      // const data = await response.json()
-      // setComments([data.comment, ...comments])
-      
-      // Mock implementation
-      const mockComment: Comment = {
-        id: `comment-${Date.now()}`,
-        author: user.name,
-        authorEmail: user.email,
-        authorId: user._id || 'mock-id',
-        content: newComment.trim(),
-        createdAt: new Date().toISOString(),
-        likes: [],
-        replies: []
+      const response = await postsApi.addComment(postId, user._id, newComment.trim())
+
+      if (response.data) {
+        setComments([response.data, ...comments])
+        setNewComment('')
       }
-      
-      setComments([mockComment, ...comments])
-      setNewComment('')
     } catch (error) {
       console.error('Failed to post comment:', error)
     } finally {
@@ -133,34 +107,17 @@ export default function CommentsModal({
 
     setSubmitting(true)
     try {
-      // 🔄 BACKEND: Post reply to API
-      // const response = await fetch(`/api/${postType}s/${postId}/comments/${commentId}/replies`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({
-      //     content: replyText.trim(),
-      //     authorId: user._id
-      //   })
-      // })
-      // const data = await response.json()
-      
-      // Mock implementation
-      const mockReply: Reply = {
-        id: `reply-${Date.now()}`,
-        author: user.name,
-        authorEmail: user.email,
-        authorId: user._id || 'mock-id',
-        content: replyText.trim(),
-        createdAt: new Date().toISOString(),
-        likes: []
+      const response = await postsApi.addReply(postId, commentId, user._id, replyText.trim())
+
+      if (response.data) {
+        // Use functional updater to avoid stale closure
+        setComments(prev => prev.map(comment =>
+          comment._id.toString() === commentId
+            ? { ...comment, replies: [...(comment.replies || []), response.data] }
+            : comment
+        ))
       }
-      
-      setComments(comments.map(comment => 
-        comment.id === commentId 
-          ? { ...comment, replies: [...comment.replies, mockReply] }
-          : comment
-      ))
-      
+
       setReplyText('')
       setReplyingTo(null)
     } catch (error) {
@@ -174,23 +131,23 @@ export default function CommentsModal({
     if (!user) return
 
     try {
-      // 🔄 BACKEND: Like/unlike comment
-      // const response = await fetch(`/api/${postType}s/${postId}/comments/${commentId}/like`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ userId: user._id })
-      // })
-      // const data = await response.json()
-      
-      // Mock implementation
-      setComments(comments.map(comment => {
-        if (comment.id === commentId) {
-          const hasLiked = comment.likes.includes(user._id || '')
+      const response = await postsApi.toggleCommentLike(postId, commentId, user._id)
+
+      setCommentLikes(prev => ({ ...prev, [commentId]: response.isLiked }))
+      // Update like count in comments
+      setComments(prev => prev.map(comment => {
+        if (comment._id === commentId) {
+          return { ...comment, likeCount: response.likeCount }
+        }
+        // Check replies too
+        if (comment.replies) {
           return {
             ...comment,
-            likes: hasLiked 
-              ? comment.likes.filter(id => id !== user._id)
-              : [...comment.likes, user._id || '']
+            replies: comment.replies.map((reply: any) =>
+              (reply._id === commentId)
+                ? { ...reply, likeCount: response.likeCount }
+                : reply
+            )
           }
         }
         return comment
@@ -200,48 +157,11 @@ export default function CommentsModal({
     }
   }
 
-  const handleLikeReply = async (commentId: string, replyId: string) => {
-    if (!user) return
-
-    try {
-      // 🔄 BACKEND: Like/unlike reply
-      // const response = await fetch(`/api/${postType}s/${postId}/comments/${commentId}/replies/${replyId}/like`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ userId: user._id })
-      // })
-      
-      // Mock implementation
-      setComments(comments.map(comment => {
-        if (comment.id === commentId) {
-          return {
-            ...comment,
-            replies: comment.replies.map(reply => {
-              if (reply.id === replyId) {
-                const hasLiked = reply.likes.includes(user._id || '')
-                return {
-                  ...reply,
-                  likes: hasLiked
-                    ? reply.likes.filter(id => id !== user._id)
-                    : [...reply.likes, user._id || '']
-                }
-              }
-              return reply
-            })
-          }
-        }
-        return comment
-      }))
-    } catch (error) {
-      console.error('Failed to like reply:', error)
-    }
-  }
-
   const getTimeAgo = (dateString: string) => {
     const now = new Date()
     const posted = new Date(dateString)
     const diffInSeconds = Math.floor((now.getTime() - posted.getTime()) / 1000)
-    
+
     if (diffInSeconds < 60) return 'Just now'
     if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`
     if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`
@@ -279,8 +199,12 @@ export default function CommentsModal({
             {/* Comment Input */}
             <form onSubmit={handleSubmitComment} className="p-4 border-b border-border-light dark:border-border-dark">
               <div className="flex gap-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 dark:from-primary/20 dark:to-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
-                  <User className="text-white dark:text-primary" size={20} />
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 dark:from-primary/20 dark:to-primary/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                  {user?.profilePicture ? (
+                    <img src={user.profilePicture} alt={user.name || 'User'} className="w-full h-full object-cover" />
+                  ) : (
+                    <User className="text-white dark:text-primary" size={20} />
+                  )}
                 </div>
                 <div className="flex-1">
                   <textarea
@@ -322,19 +246,27 @@ export default function CommentsModal({
                 </div>
               ) : (
                 comments.map((comment) => (
-                  <div key={comment.id} className="space-y-3">
+                  <div key={comment._id} className="space-y-3">
                     {/* Main Comment */}
                     <div className="flex gap-3">
-                      <div className="w-10 h-10 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
-                        <span className="text-blue-700 dark:text-accent-dark font-medium text-sm">
-                          {comment.author.charAt(0).toUpperCase()}
-                        </span>
+                      <div className="w-10 h-10 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        {comment.postedBy?.profilePicture ? (
+                          <img
+                            src={comment.postedBy.profilePicture}
+                            alt={comment.postedBy?.name || 'User'}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-blue-700 dark:text-accent-dark font-medium text-sm">
+                            {(comment.postedBy?.name || '?').charAt(0).toUpperCase()}
+                          </span>
+                        )}
                       </div>
                       <div className="flex-1">
                         <div className="bg-background-light dark:bg-background-dark rounded-2xl px-4 py-3">
                           <div className="flex items-center gap-2 mb-1">
                             <span className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark">
-                              {comment.author}
+                              {comment.postedBy?.name || 'Unknown'}
                             </span>
                             <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
                               {getTimeAgo(comment.createdAt)}
@@ -346,21 +278,20 @@ export default function CommentsModal({
                         </div>
                         <div className="flex items-center gap-4 mt-2 px-2">
                           <button
-                            onClick={() => handleLikeComment(comment.id)}
-                            className={`flex items-center gap-1 text-xs font-medium transition-colors ${
-                              comment.likes.includes(user?._id || '')
-                                ? 'text-red-500'
-                                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'
-                            }`}
+                            onClick={() => handleLikeComment(comment._id)}
+                            className={`flex items-center gap-1 text-xs font-medium transition-colors ${commentLikes[comment._id]
+                              ? 'text-red-500'
+                              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'
+                              }`}
                           >
-                            <Heart 
-                              size={14} 
-                              className={comment.likes.includes(user?._id || '') ? 'fill-current' : ''}
+                            <Heart
+                              size={14}
+                              className={commentLikes[comment._id] ? 'fill-current' : ''}
                             />
-                            {comment.likes.length > 0 && comment.likes.length}
+                            {(comment.likeCount || 0) > 0 && comment.likeCount}
                           </button>
                           <button
-                            onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}
+                            onClick={() => setReplyingTo(replyingTo === comment._id ? null : comment._id)}
                             className="text-xs font-medium text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors"
                           >
                             Reply
@@ -368,16 +299,20 @@ export default function CommentsModal({
                         </div>
 
                         {/* Reply Input */}
-                        {replyingTo === comment.id && (
+                        {replyingTo === comment._id && (
                           <div className="mt-3 flex gap-2">
-                            <div className="w-8 h-8 bg-blue-100 dark:bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
-                              <User className="text-blue-700 dark:text-primary" size={14} />
+                            <div className="w-8 h-8 bg-blue-100 dark:bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                              {user?.profilePicture ? (
+                                <img src={user.profilePicture} alt={user.name || 'User'} className="w-full h-full object-cover" />
+                              ) : (
+                                <User className="text-blue-700 dark:text-primary" size={14} />
+                              )}
                             </div>
                             <div className="flex-1">
                               <textarea
                                 value={replyText}
                                 onChange={(e) => setReplyText(e.target.value)}
-                                placeholder={`Reply to ${comment.author}...`}
+                                placeholder={`Reply to ${comment.postedBy?.name || 'user'}...`}
                                 className="w-full px-3 py-2 rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-sm"
                                 rows={2}
                               />
@@ -389,7 +324,7 @@ export default function CommentsModal({
                                   Cancel
                                 </button>
                                 <button
-                                  onClick={() => handleSubmitReply(comment.id)}
+                                  onClick={() => handleSubmitReply(comment._id)}
                                   disabled={!replyText.trim() || submitting}
                                   className="px-3 py-1 bg-primary text-black text-sm rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
                                 >
@@ -401,20 +336,28 @@ export default function CommentsModal({
                         )}
 
                         {/* Replies */}
-                        {comment.replies.length > 0 && (
+                        {comment.replies && comment.replies.length > 0 && (
                           <div className="mt-3 space-y-3 ml-4 pl-4 border-l-2 border-border-light dark:border-border-dark">
-                            {comment.replies.map((reply) => (
-                              <div key={reply.id} className="flex gap-2">
-                                <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
-                                  <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
-                                    {reply.author.charAt(0).toUpperCase()}
-                                  </span>
+                            {comment.replies.map((reply: any) => (
+                              <div key={reply._id || reply.id} className="flex gap-2">
+                                <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                  {reply.postedBy?.profilePicture ? (
+                                    <img
+                                      src={reply.postedBy.profilePicture}
+                                      alt={reply.postedBy?.name || 'User'}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
+                                      {(reply.postedBy?.name || '?').charAt(0).toUpperCase()}
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="flex-1">
                                   <div className="bg-background-light dark:bg-background-dark rounded-xl px-3 py-2">
                                     <div className="flex items-center gap-2 mb-1">
                                       <span className="font-semibold text-xs text-text_primary-light dark:text-text_primary-dark">
-                                        {reply.author}
+                                        {reply.postedBy?.name || 'Unknown'}
                                       </span>
                                       <span className="text-[10px] text-text_secondary-light dark:text-text_secondary-dark">
                                         {getTimeAgo(reply.createdAt)}
@@ -426,19 +369,19 @@ export default function CommentsModal({
                                   </div>
                                   <div className="flex items-center gap-3 mt-1 px-2">
                                     <button
-                                      onClick={() => handleLikeReply(comment.id, reply.id)}
-                                      className={`flex items-center gap-1 text-[10px] font-medium transition-colors ${
-                                        reply.likes.includes(user?._id || '')
-                                          ? 'text-red-500'
-                                          : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'
-                                      }`}
+                                      onClick={() => handleLikeComment(reply._id || reply.id)}
+                                      className={`flex items-center gap-1 text-[10px] font-medium transition-colors ${commentLikes[reply._id || reply.id]
+                                        ? 'text-red-500'
+                                        : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'
+                                        }`}
                                     >
-                                      <Heart 
-                                        size={12} 
-                                        className={reply.likes.includes(user?._id || '') ? 'fill-current' : ''}
+                                      <Heart
+                                        size={12}
+                                        className={commentLikes[reply._id || reply.id] ? 'fill-current' : ''}
                                       />
-                                      {reply.likes.length > 0 && reply.likes.length}
+                                      {(reply.likeCount || 0) > 0 && reply.likeCount}
                                     </button>
+                                    {/* No Reply button on replies — enforces single-level nesting */}
                                   </div>
                                 </div>
                               </div>

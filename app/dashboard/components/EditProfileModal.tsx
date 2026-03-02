@@ -18,7 +18,7 @@ if (typeof window !== 'undefined' && !window.pdfjsLib) {
   script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
   script.async = true
   document.head.appendChild(script)
-  
+
   script.onload = () => {
     if (window.pdfjsLib) {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
@@ -39,6 +39,10 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
   const [newProjectSkill, setNewProjectSkill] = useState('')
   const [newExperienceSkill, setNewExperienceSkill] = useState('')
   const [isUploadingResume, setIsUploadingResume] = useState(false)
+  const [autoAnalyzeWithAI, setAutoAnalyzeWithAI] = useState(false)
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle')
+  const [usernameError, setUsernameError] = useState('')
+  const usernameCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const resumeFileInputRef = useRef<HTMLInputElement>(null)
   const [newExperience, setNewExperience] = useState({
     title: '',
@@ -87,7 +91,7 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
     associatedWith: '',
     url: ''
   })
-  
+
   if (!isOpen) return null
 
   const handleSave = () => {
@@ -118,32 +122,32 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
         ...formData,
         experience: [...formData.experience, newExperience]
       })
-      setNewExperience({ 
-        title: '', 
-        employmentType: '', 
-        company: '', 
+      setNewExperience({
+        title: '',
+        employmentType: '',
+        company: '',
         isCurrentlyWorking: false,
-        startMonth: '', 
-        startYear: '', 
-        endMonth: '', 
-        endYear: '', 
-        location: '', 
-        locationType: '', 
-        description: '', 
-        profileHeadline: '', 
-        jobSource: '', 
-        skills: [], 
-        media: [] 
+        startMonth: '',
+        startYear: '',
+        endMonth: '',
+        endYear: '',
+        location: '',
+        locationType: '',
+        description: '',
+        profileHeadline: '',
+        jobSource: '',
+        skills: [],
+        media: []
       })
     }
   }
-  
+
   const addExperienceSkill = (skill: string) => {
     if (skill.trim() && !newExperience.skills.includes(skill.trim())) {
       setNewExperience({ ...newExperience, skills: [...newExperience.skills, skill.trim()] })
     }
   }
-  
+
   const removeExperienceSkill = (skill: string) => {
     setNewExperience({ ...newExperience, skills: newExperience.skills.filter(s => s !== skill) })
   }
@@ -161,15 +165,15 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
         ...formData,
         education: [...formData.education, newEducation]
       })
-      setNewEducation({ 
-        school: '', 
-        degree: '', 
-        fieldOfStudy: '', 
-        startMonth: '', 
-        startYear: '', 
-        endMonth: '', 
-        endYear: '', 
-        grade: '' 
+      setNewEducation({
+        school: '',
+        degree: '',
+        fieldOfStudy: '',
+        startMonth: '',
+        startYear: '',
+        endMonth: '',
+        endYear: '',
+        grade: ''
       })
     }
   }
@@ -204,29 +208,29 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
         ...formData,
         projects: [...(formData.projects || []), newProject]
       })
-      setNewProject({ 
-        name: '', 
-        description: '', 
-        skills: [], 
-        media: [], 
+      setNewProject({
+        name: '',
+        description: '',
+        skills: [],
+        media: [],
         isCurrentlyWorking: false,
-        startMonth: '', 
-        startYear: '', 
-        endMonth: '', 
-        endYear: '', 
-        contributors: [], 
-        associatedWith: '', 
-        url: '' 
+        startMonth: '',
+        startYear: '',
+        endMonth: '',
+        endYear: '',
+        contributors: [],
+        associatedWith: '',
+        url: ''
       })
     }
   }
-  
+
   const addProjectSkill = (skill: string) => {
     if (skill.trim() && !newProject.skills.includes(skill.trim())) {
       setNewProject({ ...newProject, skills: [...newProject.skills, skill.trim()] })
     }
   }
-  
+
   const removeProjectSkill = (skill: string) => {
     setNewProject({ ...newProject, skills: newProject.skills.filter(s => s !== skill) })
   }
@@ -246,7 +250,7 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
     const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
     const allowedExtensions = ['.pdf', '.doc', '.docx']
     const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'))
-    
+
     if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension)) {
       alert('Please select a PDF, DOC, or DOCX file')
       return
@@ -268,7 +272,7 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
         uploadedAt: new Date().toISOString(),
         fileName: file.name
       }
-      
+
       // Update form data with new resume
       const updatedFormData = { ...formData, resumes: [...(formData.resumes || []), newResume] }
       setFormData(updatedFormData)
@@ -284,12 +288,12 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
       }
 
       // Show success message
-      alert(`✅ Resume uploaded successfully!\n\n🤖 AI is analyzing your resume and generating your portfolio...\n\nThis may take a few seconds.`)
+      alert(`✅ Resume uploaded successfully!${autoAnalyzeWithAI ? '\n\n🤖 AI is analyzing your resume and generating your portfolio...\n\nThis may take a few seconds.' : ''}`)
 
-      // Trigger AI analysis and portfolio generation in the background
-      if (profile._id) {
+      // Only trigger AI analysis and portfolio generation if opted in
+      if (autoAnalyzeWithAI && profile._id) {
         console.log('✅ Profile ID found:', profile._id)
-        
+
         // Run both analysis and portfolio generation
         Promise.all([
           analyzeResumeInBackground(profile._id, resumeUrl, file),
@@ -307,7 +311,7 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
             console.error('Error details:', err.message)
             alert('⚠️ Resume uploaded but AI processing failed. You can still use your resume.')
           })
-      } else {
+      } else if (autoAnalyzeWithAI && !profile._id) {
         console.error('❌ No profile ID found! Profile:', profile)
         alert('⚠️ Cannot analyze resume: Profile ID not found. Please refresh the page and try again.')
       }
@@ -323,7 +327,7 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
   const extractTextFromPDF = async (file: File): Promise<string> => {
     try {
       console.log('📄 Extracting text from PDF on client-side...')
-      
+
       // Wait for PDF.js to load from CDN
       let attempts = 0
       while (!window.pdfjsLib && attempts < 50) {
@@ -331,16 +335,16 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
         await new Promise(resolve => setTimeout(resolve, 100))
         attempts++
       }
-      
+
       if (!window.pdfjsLib) {
         throw new Error('PDF.js failed to load from CDN')
       }
-      
+
       const arrayBuffer = await file.arrayBuffer()
       const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise
-      
+
       console.log('📊 PDF loaded, pages:', pdf.numPages)
-      
+
       let fullText = ''
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i)
@@ -348,10 +352,10 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
         const pageText = textContent.items.map((item: any) => item.str).join(' ')
         fullText += pageText + '\n'
       }
-      
+
       console.log('✅ Text extracted, length:', fullText.length)
       console.log('📝 Preview:', fullText.substring(0, 200))
-      
+
       return fullText
     } catch (error) {
       console.error('❌ PDF extraction failed:', error)
@@ -363,17 +367,17 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
   const analyzeResumeInBackground = async (userId: string, resumeUrl: string, file: File) => {
     try {
       console.log('🤖 Starting AI analysis for resume:', file.name)
-      
+
       // Extract text from PDF on client-side
       let resumeText = ''
       if (file.type === 'application/pdf') {
         resumeText = await extractTextFromPDF(file)
       }
-      
+
       console.log('📤 Sending request to /api/resume/analyze')
       console.log('📋 User ID:', userId)
       console.log('📝 Text length:', resumeText.length)
-      
+
       // Send extracted text to AI for analysis
       const response = await fetch('/api/resume/analyze', {
         method: 'POST',
@@ -395,7 +399,7 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
 
       const data = await response.json()
       console.log('✅ AI Analysis Result:', data)
-      
+
       return data.analysis
     } catch (error) {
       console.error('❌ Background analysis error:', error)
@@ -407,17 +411,17 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
   const generatePortfolioInBackground = async (userId: string, resumeUrl: string, file: File) => {
     try {
       console.log('🎨 Starting portfolio generation for resume:', file.name)
-      
+
       // Extract text from PDF on client-side
       let resumeText = ''
       if (file.type === 'application/pdf') {
         resumeText = await extractTextFromPDF(file)
       }
-      
+
       console.log('📤 Sending request to /api/resume/generate-portfolio')
       console.log('📋 User ID:', userId)
       console.log('📝 Text length:', resumeText.length)
-      
+
       // Send extracted text to AI for portfolio generation
       const response = await fetch('/api/resume/generate-portfolio', {
         method: 'POST',
@@ -439,7 +443,7 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
 
       const data = await response.json()
       console.log('✅ Portfolio Generation Result:', data)
-      
+
       return data.portfolio
     } catch (error) {
       console.error('❌ Portfolio generation error:', error)
@@ -514,7 +518,7 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 <p className="text-text_secondary-light dark:text-text_secondary-dark text-sm">Upload your profile picture and banner to personalize your profile</p>
               </div>
             </div>
-            
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 min-h-[500px]">
               {/* Profile Picture Upload */}
               <div className="space-y-4">
@@ -583,13 +587,57 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark">
                   Username
                 </label>
-                <input
-                  type="text"
-                  value={formData.username}
-                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
-                  placeholder="Choose a username"
-                />
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text_secondary-light dark:text-text_secondary-dark text-sm font-medium">@</span>
+                  <input
+                    type="text"
+                    value={formData.username || ''}
+                    onChange={(e) => {
+                      const val = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '')
+                      setFormData({ ...formData, username: val })
+                      setUsernameStatus('idle')
+                      setUsernameError('')
+
+                      if (usernameCheckTimeoutRef.current) clearTimeout(usernameCheckTimeoutRef.current)
+                      if (!val || val === profile.username) { setUsernameStatus('idle'); return }
+
+                      usernameCheckTimeoutRef.current = setTimeout(async () => {
+                        setUsernameStatus('checking')
+                        try {
+                          const res = await fetch(`/api/users/check-username?username=${val}&userId=${profile._id}`)
+                          const data = await res.json()
+                          if (data.error && !data.available) {
+                            setUsernameStatus('invalid')
+                            setUsernameError(data.error)
+                          } else {
+                            setUsernameStatus(data.available ? 'available' : 'taken')
+                            setUsernameError(data.available ? '' : 'This username is already taken')
+                          }
+                        } catch {
+                          setUsernameStatus('idle')
+                        }
+                      }, 500)
+                    }}
+                    className={`w-full pl-8 pr-10 py-3 bg-background-light dark:bg-background-dark border rounded-xl focus:outline-none focus:ring-2 transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark ${usernameStatus === 'available' ? 'border-green-500 focus:ring-green-500/30'
+                      : usernameStatus === 'taken' || usernameStatus === 'invalid' ? 'border-red-500 focus:ring-red-500/30'
+                        : 'border-border-light/50 dark:border-border-dark/50 focus:ring-primary/50 focus:border-primary'
+                      }`}
+                    placeholder="your_handle"
+                    maxLength={30}
+                  />
+                  {/* Status icon */}
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2">
+                    {usernameStatus === 'checking' && <span className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin inline-block" />}
+                    {usernameStatus === 'available' && <span className="text-green-500 text-sm">✓</span>}
+                    {(usernameStatus === 'taken' || usernameStatus === 'invalid') && <span className="text-red-500 text-sm">✗</span>}
+                  </span>
+                </div>
+                {usernameError && (
+                  <p className="text-xs text-red-500 mt-1">{usernameError}</p>
+                )}
+                {usernameStatus === 'available' && (
+                  <p className="text-xs text-green-500 mt-1">Username is available!</p>
+                )}
               </div>
               <div className="space-y-2">
                 <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark">
@@ -638,6 +686,25 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
               </div>
               <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark">Resume</h3>
             </div>
+
+            {/* AI Auto-Analyze Toggle */}
+            <div className="mb-4 flex items-center justify-between p-3 bg-primary/5 dark:bg-primary/10 rounded-xl border border-primary/20">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark">Auto-analyze with AI</p>
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">When enabled, AI will automatically extract your skills, experience, and education from your resume</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAutoAnalyzeWithAI(!autoAnalyzeWithAI)}
+                className={`relative ml-3 inline-flex h-6 w-11 items-center rounded-full transition-colors ${autoAnalyzeWithAI ? 'bg-primary' : 'bg-gray-300 dark:bg-gray-600'
+                  }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autoAnalyzeWithAI ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                />
+              </button>
+            </div>
             <div className="space-y-4">
               <input
                 ref={resumeFileInputRef}
@@ -664,8 +731,12 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                             </h4>
                             <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
                               Uploaded {new Date(resume.uploadedAt).toLocaleDateString()}
+                              {' · '}
+                              <span className={resume.isPublic !== false ? 'text-green-500' : 'text-yellow-500'}>
+                                {resume.isPublic !== false ? 'Public' : 'Private'}
+                              </span>
                             </p>
-                            {resume.url.startsWith('data:') && (
+                            {resume.url && (
                               <a
                                 href={resume.url}
                                 target="_blank"
@@ -677,16 +748,33 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                             )}
                           </div>
                         </div>
-                        <button
-                          onClick={() => handleRemoveResume(index)}
-                          className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                        >
-                          <Trash2 size={18} />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updatedResumes = [...(formData.resumes || [])]
+                              updatedResumes[index] = { ...updatedResumes[index], isPublic: !(resume.isPublic !== false) }
+                              setFormData({ ...formData, resumes: updatedResumes })
+                            }}
+                            className={`px-2 py-1 text-xs rounded-lg border transition-colors ${resume.isPublic !== false
+                              ? 'border-green-500/50 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20'
+                              : 'border-yellow-500/50 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-900/20'
+                              }`}
+                            title={resume.isPublic !== false ? 'Make private' : 'Make public'}
+                          >
+                            {resume.isPublic !== false ? '🌐' : '🔒'}
+                          </button>
+                          <button
+                            onClick={() => handleRemoveResume(index)}
+                            className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
-                  
+
                   {/* Generate Portfolio Button */}
                   <button
                     onClick={async () => {
@@ -694,14 +782,14 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                         alert('Please upload a resume first')
                         return
                       }
-                      
+
                       const confirmed = confirm('🤖 Generate your portfolio automatically from your resume?\n\nThis will populate your Projects, Experience, and Education sections.')
                       if (!confirmed) return
-                      
+
                       try {
                         setIsUploadingResume(true)
                         const latestResume = formData.resumes[formData.resumes.length - 1]
-                        
+
                         // Extract text from PDF
                         let resumeText = ''
                         if (latestResume.url.startsWith('data:application/pdf')) {
@@ -711,7 +799,7 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                           const file = new File([blob], latestResume.fileName || 'resume.pdf', { type: 'application/pdf' })
                           resumeText = await extractTextFromPDF(file)
                         }
-                        
+
                         // Generate portfolio
                         const portfolioResponse = await fetch('/api/resume/generate-portfolio', {
                           method: 'POST',
@@ -722,17 +810,20 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                             resumeUrl: latestResume.url
                           })
                         })
-                        
+
                         if (!portfolioResponse.ok) {
-                          throw new Error('Portfolio generation failed')
+                          const err = await portfolioResponse
+                            .json()
+                            .catch(() => ({ error: 'Portfolio generation failed' }))
+                          throw new Error(err.details || err.error || 'Portfolio generation failed')
                         }
-                        
+
                         const data = await portfolioResponse.json()
                         alert('🎉 Portfolio generated successfully! Refreshing page...')
                         window.location.reload()
                       } catch (error) {
                         console.error('Portfolio generation error:', error)
-                        alert('❌ Failed to generate portfolio. Please try again.')
+                        alert(`❌ Failed to generate portfolio.\n\n${error instanceof Error ? error.message : 'Please try again.'}`)
                       } finally {
                         setIsUploadingResume(false)
                       }
@@ -749,35 +840,35 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
               {/* Upload new resume */}
               <div
                 onClick={() => resumeFileInputRef.current?.click()}
-                  className="relative border-2 border-dashed border-border-light/50 dark:border-border-dark/50 rounded-2xl p-12 text-center cursor-pointer hover:border-primary/50 dark:hover:border-primary/50 transition-all duration-300 group bg-background-light/50 dark:bg-background-dark/50 hover:bg-background-light dark:hover:bg-background-dark"
-                >
-                  <div className="flex flex-col items-center gap-4">
-                    {isUploadingResume ? (
-                      <>
-                        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
-                          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-                        </div>
-                        <p className="text-text_primary-light dark:text-text_primary-dark font-medium">
-                          Uploading resume...
+                className="relative border-2 border-dashed border-border-light/50 dark:border-border-dark/50 rounded-2xl p-12 text-center cursor-pointer hover:border-primary/50 dark:hover:border-primary/50 transition-all duration-300 group bg-background-light/50 dark:bg-background-dark/50 hover:bg-background-light dark:hover:bg-background-dark"
+              >
+                <div className="flex flex-col items-center gap-4">
+                  {isUploadingResume ? (
+                    <>
+                      <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
+                        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                      </div>
+                      <p className="text-text_primary-light dark:text-text_primary-dark font-medium">
+                        Uploading resume...
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                        <Upload className="text-primary" size={32} />
+                      </div>
+                      <div>
+                        <p className="text-text_primary-light dark:text-text_primary-dark font-semibold mb-1">
+                          Click to upload your resume
                         </p>
-                      </>
-                    ) : (
-                      <>
-                        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                          <Upload className="text-primary" size={32} />
-                        </div>
-                        <div>
-                          <p className="text-text_primary-light dark:text-text_primary-dark font-semibold mb-1">
-                            Click to upload your resume
-                          </p>
-                          <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                            PDF, DOC, or DOCX (Max 10MB)
-                          </p>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                        <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                          PDF, DOC, or DOCX (Max 10MB)
+                        </p>
+                      </div>
+                    </>
+                  )}
                 </div>
+              </div>
 
               <div className="bg-primary/5 dark:bg-primary/10 rounded-xl p-4 border border-primary/20">
                 <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
@@ -867,10 +958,10 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
                   Title <span className="text-red-500">*</span>
                 </label>
-              <input
-                type="text"
-                value={newExperience.title}
-                onChange={(e) => setNewExperience({ ...newExperience, title: e.target.value })}
+                <input
+                  type="text"
+                  value={newExperience.title}
+                  onChange={(e) => setNewExperience({ ...newExperience, title: e.target.value })}
                   placeholder="Ex: Retail Sales Manager"
                   className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
                 />
@@ -896,10 +987,10 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
                   Company or organization <span className="text-red-500">*</span>
                 </label>
-              <input
-                type="text"
-                value={newExperience.company}
-                onChange={(e) => setNewExperience({ ...newExperience, company: e.target.value })}
+                <input
+                  type="text"
+                  value={newExperience.company}
+                  onChange={(e) => setNewExperience({ ...newExperience, company: e.target.value })}
                   placeholder="Ex: Microsoft"
                   className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
                 />
@@ -978,8 +1069,8 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
                   Location
                 </label>
-              <input
-                type="text"
+                <input
+                  type="text"
                   value={newExperience.location}
                   onChange={(e) => setNewExperience({ ...newExperience, location: e.target.value })}
                   placeholder="Ex: London, United Kingdom"
@@ -1001,14 +1092,14 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                   <option value="On-site">On-site</option>
                 </select>
                 <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mt-1">Pick a location type (ex: remote)</p>
-            </div>
+              </div>
               <div>
                 <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
                   Description
                 </label>
-            <textarea
-              value={newExperience.description}
-              onChange={(e) => setNewExperience({ ...newExperience, description: e.target.value })}
+                <textarea
+                  value={newExperience.description}
+                  onChange={(e) => setNewExperience({ ...newExperience, description: e.target.value })}
                   placeholder="List your major duties and successes, highlighting specific projects"
                   rows={6}
                   maxLength={2000}
@@ -1148,20 +1239,20 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
                   Degree
                 </label>
-              <input
-                type="text"
-                value={newEducation.degree}
-                onChange={(e) => setNewEducation({ ...newEducation, degree: e.target.value })}
+                <input
+                  type="text"
+                  value={newEducation.degree}
+                  onChange={(e) => setNewEducation({ ...newEducation, degree: e.target.value })}
                   placeholder="Ex: Bachelor's"
                   className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
-              />
+                />
               </div>
               <div>
                 <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
                   Field of study
                 </label>
-              <input
-                type="text"
+                <input
+                  type="text"
                   value={newEducation.fieldOfStudy}
                   onChange={(e) => setNewEducation({ ...newEducation, fieldOfStudy: e.target.value })}
                   placeholder="Ex: Business"
@@ -1228,8 +1319,8 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
                   Grade
                 </label>
-              <input
-                type="text"
+                <input
+                  type="text"
                   value={newEducation.grade}
                   onChange={(e) => setNewEducation({ ...newEducation, grade: e.target.value })}
                   placeholder="Grade"
@@ -1327,9 +1418,9 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                         </div>
                       )}
                       {project.url && (
-                        <a 
-                          href={project.url} 
-                          target="_blank" 
+                        <a
+                          href={project.url}
+                          target="_blank"
                           rel="noopener noreferrer"
                           className="text-primary hover:text-primary/80 transition-colors text-sm font-medium"
                         >
@@ -1352,11 +1443,11 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 <label className="block text-sm font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
                   Project name <span className="text-red-500">*</span>
                 </label>
-              <input
-                type="text"
-                value={newProject.name}
-                onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
-                placeholder="Project name"
+                <input
+                  type="text"
+                  value={newProject.name}
+                  onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
+                  placeholder="Project name"
                   className="w-full px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
                 />
               </div>
@@ -1382,23 +1473,23 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                 </label>
                 <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-2">We recommend adding your top 5 used in this project. They'll also appear in your Skills section.</p>
                 <div className="flex gap-2 mb-3">
-              <input
-                type="text"
+                  <input
+                    type="text"
                     value={newProjectSkill}
                     onChange={(e) => setNewProjectSkill(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addProjectSkill(newProjectSkill), setNewProjectSkill(''))}
                     placeholder="Add a skill"
                     className="flex-1 px-4 py-3 bg-background-light dark:bg-background-dark border border-border-light/50 dark:border-border-dark/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-text_primary-light dark:text-text_primary-dark placeholder:text-text_secondary-light dark:placeholder:text-text_secondary-dark"
-              />
-              <button
+                  />
+                  <button
                     type="button"
                     onClick={() => { addProjectSkill(newProjectSkill); setNewProjectSkill('') }}
                     className="px-4 py-3 border border-primary text-primary rounded-xl hover:bg-primary/10 transition-all duration-200 font-medium flex items-center gap-2"
-              >
-                <Plus size={16} />
+                  >
+                    <Plus size={16} />
                     Add skill
-              </button>
-            </div>
+                  </button>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {newProject.skills.map((skill, idx) => (
                     <span key={idx} className="px-3 py-1 bg-primary/20 text-primary rounded-full text-sm font-medium flex items-center gap-2">

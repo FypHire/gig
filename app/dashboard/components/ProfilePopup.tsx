@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { X, MapPin, Calendar, Link2, ExternalLink, Users, UserCheck, Building, MessageSquare, ArrowLeft } from 'lucide-react'
+import { X, MapPin, Calendar, Link2, ExternalLink, Users, UserCheck, Building, MessageSquare } from 'lucide-react'
 import SocialPost from './SocialPost'
 import SyncButton from './SyncButton'
 import SyncedUsersModal from './SyncedUsersModal'
@@ -113,216 +113,213 @@ export default function ProfilePopup({ isOpen, onClose, userId, onViewFullProfil
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose}></div>
-      <div className="relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-xl" onClick={onClose}></div>
+      <div className="relative bg-surface-light dark:bg-surface-dark rounded-2xl shadow-2xl border border-border-light/50 dark:border-border-dark/50 w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="sticky top-0 z-10 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4">
-          <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-border-light/50 dark:border-border-dark/50 bg-surface-light/95 dark:bg-surface-dark/95 backdrop-blur-sm">
+          <button
+            onClick={onClose}
+            className="flex items-center gap-2 text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark transition-colors text-sm"
+          >
+            <X size={18} />
+            Close
+          </button>
+          {onViewFullProfile && (
             <button
-              onClick={onClose}
-              className="flex items-center gap-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+              onClick={() => {
+                onViewFullProfile(userId)
+                onClose()
+              }}
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-all duration-200 font-semibold text-sm shadow-lg shadow-primary/20 hover:shadow-primary/30"
             >
-              <X size={20} />
-              Close
+              <ExternalLink size={14} />
+              View Full Profile
             </button>
-            {onViewFullProfile && (
-              <button
-                onClick={() => {
-                  onViewFullProfile(userId)
-                  onClose()
-                }}
-                className="flex items-center gap-2 px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium text-sm"
-              >
-                <ArrowLeft size={16} />
-                View Full Profile
-              </button>
-            )}
-          </div>
+          )}
         </div>
 
         {/* Content */}
-        <div className="p-6">
+        <div className="flex-1 overflow-y-auto">
           {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+            <div className="flex items-center justify-center py-16">
+              <div className="w-10 h-10 border-3 border-primary border-t-transparent rounded-full animate-spin"></div>
             </div>
           ) : error || !user ? (
-            <div className="text-center py-12">
+            <div className="text-center py-16 px-6">
               <div className="w-16 h-16 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Users size={32} className="text-red-500" />
+                <Users size={28} className="text-red-500" />
               </div>
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+              <h3 className="text-lg font-semibold text-text_primary-light dark:text-text_primary-dark mb-2">
                 Profile Not Found
               </h3>
-              <p className="text-gray-500 dark:text-gray-400">
+              <p className="text-text_secondary-light dark:text-text_secondary-dark text-sm">
                 {error || 'This user profile could not be found or is not public.'}
               </p>
             </div>
           ) : (
-            <div className="space-y-6">
-              {/* Profile Header */}
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-xl p-6">
+            <div>
+              {/* Banner & Profile Picture Section */}
+              <div className="relative">
                 {/* Banner */}
-                <div className="h-24 bg-gradient-to-r from-primary/20 to-accent/20 dark:from-primary/10 dark:to-accent/10 rounded-lg relative mb-4">
+                <div className="h-28 bg-gradient-to-br from-primary/30 via-accent/20 to-primary/40 overflow-hidden">
                   {user.bannerImage ? (
                     <img
                       src={user.bannerImage}
                       alt="Banner"
-                      className="w-full h-full object-cover rounded-lg"
+                      className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-r from-primary/20 to-accent/20 dark:from-primary/10 dark:to-accent/10 rounded-lg"></div>
+                    <div className="w-full h-full bg-gradient-to-br from-primary/30 via-accent/20 to-primary/40"></div>
                   )}
                 </div>
 
-                {/* Profile Info */}
-                <div className="flex flex-col md:flex-row md:items-end md:justify-between -mt-12 relative z-10">
-                  <div className="flex flex-col md:flex-row md:items-end gap-4">
-                    {/* Profile Picture */}
-                    <div className="w-20 h-20 bg-white dark:bg-gray-800 rounded-full border-4 border-white dark:border-gray-800 shadow-lg flex items-center justify-center">
-                      {user.profilePicture ? (
-                        <img
-                          src={user.profilePicture}
-                          alt={user.name}
-                          className="w-full h-full rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center">
-                          <span className="text-xl font-bold text-primary">
-                            {user.name.charAt(0).toUpperCase()}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* User Info */}
-                    <div className="flex-1">
-                      <div className="flex flex-col md:flex-row md:items-center gap-2 mb-2">
-                        <h1 className="text-lg font-bold text-gray-900 dark:text-white">
-                          {user.name}
-                        </h1>
-                        {user.isProfessional && (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-full text-xs font-medium">
-                            <Building size={10} />
-                            Professional
-                          </span>
-                        )}
+                {/* Profile Picture - Overlapping Banner */}
+                <div className="absolute -bottom-10 left-5">
+                  <div className="w-20 h-20 bg-surface-light dark:bg-surface-dark rounded-full border-4 border-surface-light dark:border-surface-dark shadow-xl">
+                    {user.profilePicture ? (
+                      <img
+                        src={user.profilePicture}
+                        alt={user.name}
+                        className="w-full h-full rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-primary to-accent rounded-full flex items-center justify-center">
+                        <span className="text-2xl font-bold text-black">
+                          {user.name.charAt(0).toUpperCase()}
+                        </span>
                       </div>
-                      
-                      <p className="text-gray-600 dark:text-gray-400 text-sm mb-2">
-                        @{user.email.split('@')[0]}
-                      </p>
-                      
-                      {user.bio && (
-                        <p className="text-gray-700 dark:text-gray-300 text-sm mb-3 max-w-md">
-                          {user.bio}
-                        </p>
-                      )}
+                    )}
+                  </div>
+                </div>
 
-                      {/* Professional Details */}
-                      {user.isProfessional && user.professionalDetails && (
-                        <div className="mb-3 p-3 bg-primary/5 dark:bg-primary/10 rounded-lg border border-primary/20">
-                          <p className="text-sm font-medium text-primary">
-                            {user.professionalDetails.designation} at {user.professionalDetails.companyName}
-                          </p>
-                          {user.professionalDetails.companyWebsite && (
-                            <a
-                              href={user.professionalDetails.companyWebsite}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs text-primary hover:underline"
-                            >
-                              {user.professionalDetails.companyWebsite}
-                            </a>
-                          )}
-                        </div>
-                      )}
+                {/* Sync Button - Top Right of Banner */}
+                <div className="absolute bottom-3 right-4">
+                  <SyncButton
+                    targetUserId={user._id}
+                    targetUserName={user.name}
+                    showCounts={false}
+                    onSyncChange={handleSyncChange}
+                  />
+                </div>
+              </div>
 
-                      {/* Location and Website */}
-                      <div className="flex flex-wrap gap-4 text-xs text-gray-500 dark:text-gray-400">
-                        {user.location && (
-                          <div className="flex items-center gap-1">
-                            <MapPin size={10} />
-                            {user.location}
-                          </div>
-                        )}
-                        {user.website && (
-                          <a
-                            href={user.website}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 hover:text-primary transition-colors"
-                          >
-                            <Link2 size={10} />
-                            Website
-                          </a>
-                        )}
-                        <div className="flex items-center gap-1">
-                          <Calendar size={10} />
-                          Joined {formatDate(user.joinedDate)}
-                        </div>
-                      </div>
+              {/* User Info */}
+              <div className="px-5 pt-14 pb-5">
+                {/* Name & Badges */}
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <h2 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark">
+                    {user.name}
+                  </h2>
+                  {user.isProfessional && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/15 text-primary rounded-full text-xs font-semibold">
+                      <Building size={10} />
+                      Professional
+                    </span>
+                  )}
+                </div>
+
+                {/* Username */}
+                <p className="text-text_secondary-light dark:text-text_secondary-dark text-sm mb-3">
+                  @{(user as any).username || user.email.split('@')[0]}
+                </p>
+
+                {/* Bio */}
+                {user.bio && (
+                  <p className="text-text_primary-light dark:text-text_primary-dark text-sm leading-relaxed mb-4">
+                    {user.bio}
+                  </p>
+                )}
+
+                {/* Professional Details */}
+                {user.isProfessional && user.professionalDetails && (
+                  <div className="mb-4 p-3 bg-primary/5 dark:bg-primary/10 rounded-xl border border-primary/20">
+                    <div className="flex items-center gap-2 text-sm">
+                      <Building size={14} className="text-primary" />
+                      <span className="font-medium text-text_primary-light dark:text-text_primary-dark">
+                        {user.professionalDetails.designation}
+                      </span>
+                      <span className="text-text_secondary-light dark:text-text_secondary-dark">at</span>
+                      <span className="font-medium text-primary">
+                        {user.professionalDetails.companyName}
+                      </span>
                     </div>
                   </div>
+                )}
 
-                  {/* Sync Button */}
-                  <div className="mt-4 md:mt-0">
-                    <SyncButton
-                      targetUserId={user._id}
-                      targetUserName={user.name}
-                      showCounts={false}
-                      onSyncChange={handleSyncChange}
-                    />
+                {/* Meta Info Grid */}
+                <div className="grid grid-cols-2 gap-3 mb-5">
+                  {user.location && (
+                    <div className="flex items-center gap-2 text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                      <div className="w-7 h-7 rounded-lg bg-background-light dark:bg-background-dark flex items-center justify-center">
+                        <MapPin size={14} className="text-primary" />
+                      </div>
+                      <span className="truncate">{user.location}</span>
+                    </div>
+                  )}
+                  {user.website && (
+                    <a
+                      href={user.website.startsWith('http') ? user.website : `https://${user.website}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 text-sm text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-background-light dark:bg-background-dark flex items-center justify-center">
+                        <Link2 size={14} className="text-primary" />
+                      </div>
+                      <span className="truncate">Website</span>
+                    </a>
+                  )}
+                  <div className="flex items-center gap-2 text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                    <div className="w-7 h-7 rounded-lg bg-background-light dark:bg-background-dark flex items-center justify-center">
+                      <Calendar size={14} className="text-primary" />
+                    </div>
+                    <span className="truncate">Joined {formatDate(user.joinedDate)}</span>
                   </div>
                 </div>
 
                 {/* Stats */}
-                <div className="flex items-center justify-between mt-6">
-                  <div className="flex gap-6 text-sm">
-                    <div 
-                      onClick={() => setShowSyncedModal(true)}
-                      className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
-                    >
-                      <span className="text-lg font-bold text-gray-900 dark:text-white group-hover:text-primary transition-colors duration-200">
-                        {user.stats.synced}
-                      </span>
-                      <span className="text-gray-600 dark:text-gray-400 font-medium">Sync</span>
-                    </div>
-                  </div>
+                <div
+                  onClick={() => setShowSyncedModal(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-background-light dark:bg-background-dark rounded-xl cursor-pointer hover:bg-border-light/50 dark:hover:bg-border-dark/50 transition-colors group"
+                >
+                  <UserCheck size={16} className="text-primary" />
+                  <span className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors">
+                    {user.stats.synced}
+                  </span>
+                  <span className="text-sm text-text_secondary-light dark:text-text_secondary-dark">Sync</span>
                 </div>
               </div>
 
               {/* Recent Posts Section */}
-              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
-                <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Recent Posts ({user.stats.posts})
+              <div className="border-t border-border-light/50 dark:border-border-dark/50">
+                <div className="px-5 py-4 bg-background-light/50 dark:bg-background-dark/50">
+                  <h3 className="text-sm font-semibold text-text_primary-light dark:text-text_primary-dark flex items-center gap-2">
+                    <MessageSquare size={16} className="text-primary" />
+                    Recent Posts
+                    <span className="text-xs font-normal text-text_secondary-light dark:text-text_secondary-dark">
+                      ({user.stats.posts})
+                    </span>
                   </h3>
                 </div>
-                <div className="p-4">
+                <div className="px-5 py-4">
                   {posts.length === 0 ? (
                     <div className="text-center py-8">
-                      <div className="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <MessageSquare size={24} className="text-gray-400" />
+                      <div className="w-14 h-14 bg-background-light dark:bg-background-dark rounded-full flex items-center justify-center mx-auto mb-3">
+                        <MessageSquare size={24} className="text-text_secondary-light dark:text-text_secondary-dark" />
                       </div>
-                      <h4 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
                         No posts yet
-                      </h4>
-                      <p className="text-gray-500 dark:text-gray-400">
-                        {user.name} hasn't shared any posts yet.
                       </p>
                     </div>
                   ) : (
                     <div className="space-y-4">
                       {posts.map((post) => (
-                        <SocialPost 
-                          key={post.id} 
-                          post={post} 
+                        <SocialPost
+                          key={post.id}
+                          post={post}
                           onViewUser={(userId) => {
-                            // Close current popup and open new one
                             onClose()
-                            // You could implement a way to open another popup here
                             console.log('View user:', userId)
                           }}
                         />

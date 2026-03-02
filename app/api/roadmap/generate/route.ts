@@ -89,7 +89,7 @@ IMPORTANT: Use real, working URLs from reputable sources (MDN, official docs, de
         'X-Title': 'FYPHire Roadmap Generation'
       },
       body: JSON.stringify({
-        model: 'nvidia/nemotron-nano-12b-v2-vl:free',
+        model: 'nvidia/nemotron-3-nano-30b-a3b:free',
         messages: [{ role: 'user', content: prompt }]
       })
     })

@@ -67,6 +67,9 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
   const [showResumeModal, setShowResumeModal] = useState(false)
   const [showImageViewer, setShowImageViewer] = useState(false)
   const [viewerImage, setViewerImage] = useState<{ url: string; type: 'profile' | 'banner' } | null>(null)
+  const [isInlineEditing, setIsInlineEditing] = useState(false)
+  const [inlineEditData, setInlineEditData] = useState({ name: '', bio: '', location: '', website: '' })
+  const [savingInline, setSavingInline] = useState(false)
 
   // Load user data on component mount
   useEffect(() => {
@@ -347,6 +350,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
         bio: updatedProfile.bio,
         location: updatedProfile.location,
         website: updatedProfile.website,
+        username: updatedProfile.username,
         skills: updatedProfile.skills || [],
         projects: updatedProfile.projects || [],
         experience: updatedProfile.experience || [],
@@ -386,6 +390,26 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
       }
 
       alert(errorMessage)
+    }
+  }
+
+  const handleSaveInlineProfile = async () => {
+    if (!user) return
+    setSavingInline(true)
+    try {
+      await profileApi.updateProfile(user._id, {
+        name: inlineEditData.name,
+        bio: inlineEditData.bio,
+        location: inlineEditData.location,
+        website: inlineEditData.website,
+      })
+      await refreshUser()
+      setRefreshTrigger(prev => prev + 1)
+      setIsInlineEditing(false)
+    } catch (e: any) {
+      alert('Failed to save profile. Please try again.')
+    } finally {
+      setSavingInline(false)
     }
   }
 
@@ -496,16 +520,16 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                         return (
                           <div key={round.roundNumber} className="flex items-center gap-3">
                             <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${isCompleted ? 'bg-green-500 text-white' :
-                                isShortlisted ? 'bg-blue-500 text-white' :
-                                  isRejected ? 'bg-red-500 text-white' :
-                                    'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                              isShortlisted ? 'bg-blue-500 text-white' :
+                                isRejected ? 'bg-red-500 text-white' :
+                                  'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
                               }`}>
                               {isCompleted ? '✓' : isRejected ? '✕' : round.roundNumber}
                             </div>
                             <div className="flex-1">
                               <span className={`text-sm font-medium ${isCompleted || isShortlisted || isRejected
-                                  ? 'text-text_primary-light dark:text-text_primary-dark'
-                                  : 'text-text_secondary-light dark:text-text_secondary-dark'
+                                ? 'text-text_primary-light dark:text-text_primary-dark'
+                                : 'text-text_secondary-light dark:text-text_secondary-dark'
                                 }`}>
                                 {round.roundName || `Round ${round.roundNumber}`}
                               </span>
@@ -525,16 +549,16 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                       /* Fallback: Under Review if no rounds defined */
                       <div className="flex items-center gap-3">
                         <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'pending' || application.application.status === 'reviewed' ||
-                            application.application.status === 'accepted' || application.application.status === 'rejected'
-                            ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
+                          application.application.status === 'accepted' || application.application.status === 'rejected'
+                          ? 'bg-green-500 text-white' : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400'
                           }`}>
                           {application.application.status === 'pending' || application.application.status === 'reviewed' ||
                             application.application.status === 'accepted' || application.application.status === 'rejected' ? '✓' : '2'}
                         </div>
                         <div className="flex-1">
                           <span className={`text-sm font-medium ${application.application.status === 'pending' || application.application.status === 'reviewed' ||
-                              application.application.status === 'accepted' || application.application.status === 'rejected'
-                              ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
+                            application.application.status === 'accepted' || application.application.status === 'rejected'
+                            ? 'text-text_primary-light dark:text-text_primary-dark' : 'text-text_secondary-light dark:text-text_secondary-dark'
                             }`}>
                             Under Review
                           </span>
@@ -549,8 +573,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                     {(application.application.status === 'accepted' || application.application.status === 'rejected') && (
                       <div className="flex items-center gap-3">
                         <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${application.application.status === 'accepted'
-                            ? 'bg-green-500 text-white'
-                            : 'bg-red-500 text-white'
+                          ? 'bg-green-500 text-white'
+                          : 'bg-red-500 text-white'
                           }`}>
                           {application.application.status === 'accepted' ? '✓' : '✕'}
                         </div>
@@ -724,41 +748,65 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
               </div>
             )}
 
-            {/* Resume Preview - Show Latest Resume */}
+            {/* Resume Section - Show All Resumes */}
             {profile.resumes && profile.resumes.length > 0 && (() => {
-              // Sort resumes by uploadedAt date (newest first) and get the latest
               const sortedResumes = [...profile.resumes].sort((a: any, b: any) => {
-                const dateA = new Date(a.uploadedAt || 0).getTime()
-                const dateB = new Date(b.uploadedAt || 0).getTime()
-                return dateB - dateA
+                return new Date(b.uploadedAt || 0).getTime() - new Date(a.uploadedAt || 0).getTime()
               })
-              const latestResume = sortedResumes[0]
+              // When viewing another user, only show public resumes
+              const visibleResumes = isViewingOtherUser
+                ? sortedResumes.filter((r: any) => r.isPublic !== false)
+                : sortedResumes
+
+              if (visibleResumes.length === 0) return null
 
               return (
-                <div className="bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-2xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-lg transition-all duration-300 group">
-                  <div className="p-6">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-4">
-                        <div className="w-16 h-16 bg-gradient-to-br from-primary/20 to-accent/20 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
-                          <FileText className="text-primary" size={32} />
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark">
+                      Resume{visibleResumes.length > 1 ? 's' : ''}
+                    </h3>
+                    {!isViewingOtherUser && (
+                      <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                        {profile.resumes.length} uploaded · {sortedResumes.filter((r: any) => r.isPublic !== false).length} public
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-3">
+                    {visibleResumes.map((resume: any, index: number) => (
+                      <div
+                        key={index}
+                        className="flex items-center gap-4 p-4 bg-gradient-to-br from-background-light/50 to-surface-light/30 dark:from-background-dark/50 dark:to-surface-dark/30 rounded-xl border border-border-light/20 dark:border-border-dark/20 hover:shadow-md transition-all duration-200 group"
+                      >
+                        <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-accent/20 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
+                          <FileText className="text-primary" size={24} />
                         </div>
-                        <div>
-                          <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-1">
-                            Resume
-                          </h3>
-                          <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                            {latestResume.fileName || 'Latest Resume'} • {profile.resumes.length} {profile.resumes.length === 1 ? 'resume' : 'resumes'} uploaded
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-text_primary-light dark:text-text_primary-dark truncate">
+                            {resume.fileName || `Resume ${index + 1}`}
+                          </p>
+                          <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                            Uploaded {new Date(resume.uploadedAt).toLocaleDateString()}
+                            {!isViewingOtherUser && (
+                              <span className={`ml-2 ${resume.isPublic !== false ? 'text-green-500' : 'text-yellow-500'}`}>
+                                · {resume.isPublic !== false ? 'Public' : 'Private'}
+                              </span>
+                            )}
                           </p>
                         </div>
+                        {resume.url && (
+                          <a
+                            href={resume.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex-shrink-0 px-4 py-2 bg-primary/10 text-primary hover:bg-primary hover:text-black rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-1.5"
+                          >
+                            <ExternalLink size={14} />
+                            View
+                          </a>
+                        )}
                       </div>
-                      <button
-                        onClick={() => setShowResumeModal(true)}
-                        className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
-                      >
-                        <FileText size={18} />
-                        View Resume
-                      </button>
-                    </div>
+                    ))}
                   </div>
                 </div>
               )
@@ -1156,7 +1204,10 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             </button>
           ) : (
             <button
-              onClick={() => setIsEditModalOpen(true)}
+              onClick={() => {
+                setInlineEditData({ name: profile.name, bio: profile.bio, location: profile.location, website: profile.website })
+                setIsInlineEditing(true)
+              }}
               className="px-4 py-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-full text-sm font-medium hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 flex items-center gap-2 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
             >
               <Edit3 size={16} />
@@ -1172,10 +1223,20 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
         <div className="pt-20 pb-6 px-4 md:px-6 border-b border-border-light/50 dark:border-border-dark/50">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
             <div className="flex-1">
+              {/* Inline editable bio, name, location, website */}
               <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-2xl md:text-3xl font-bold text-text_primary-light dark:text-text_primary-dark bg-gradient-to-r from-text_primary-light to-primary dark:from-text_primary-dark dark:to-primary bg-clip-text text-transparent">
-                  {profile.name}
-                </h1>
+                {isInlineEditing ? (
+                  <input
+                    value={inlineEditData.name}
+                    onChange={(e) => setInlineEditData({ ...inlineEditData, name: e.target.value })}
+                    className="text-2xl md:text-3xl font-bold bg-transparent border-b-2 border-primary focus:outline-none text-text_primary-light dark:text-text_primary-dark w-full max-w-xs"
+                    placeholder="Your name"
+                  />
+                ) : (
+                  <h1 className="text-2xl md:text-3xl font-bold text-text_primary-light dark:text-text_primary-dark bg-gradient-to-r from-text_primary-light to-primary dark:from-text_primary-dark dark:to-primary bg-clip-text text-transparent">
+                    {profile.name}
+                  </h1>
+                )}
                 <div className="px-2 py-1 bg-accent/20 text-accent text-xs font-semibold rounded-full border border-accent/30">
                   {profile.isOrganization ? 'Organization' : 'Verified'}
                 </div>
@@ -1184,25 +1245,60 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                 @{profile.username}
               </p>
 
-              <p className="text-text_primary-light dark:text-text_primary-dark mt-3 leading-relaxed text-base mb-4">
-                {profile.bio}
-              </p>
+              {isInlineEditing ? (
+                <textarea
+                  value={inlineEditData.bio}
+                  onChange={(e) => setInlineEditData({ ...inlineEditData, bio: e.target.value })}
+                  className="w-full px-3 py-2 bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 text-text_primary-light dark:text-text_primary-dark resize-none text-sm leading-relaxed mb-4"
+                  rows={3}
+                  placeholder="Tell people about yourself..."
+                />
+              ) : (
+                <p className="text-text_primary-light dark:text-text_primary-dark mt-3 leading-relaxed text-base mb-4">
+                  {profile.bio}
+                </p>
+              )}
 
               <div className="flex flex-wrap items-center gap-6 mt-4 text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                <div className="flex items-center gap-2 hover:text-primary transition-colors duration-200 cursor-pointer group">
-                  <div className="p-1.5 bg-surface-light dark:bg-surface-dark rounded-lg group-hover:bg-primary/10 transition-colors duration-200">
-                    <MapPin size={16} className="group-hover:text-primary transition-colors duration-200" />
-                  </div>
-                  <span className="font-medium">{profile.location}</span>
-                </div>
-                <div className="flex items-center gap-2 hover:text-primary transition-colors duration-200 cursor-pointer group">
-                  <div className="p-1.5 bg-surface-light dark:bg-surface-dark rounded-lg group-hover:bg-primary/10 transition-colors duration-200">
-                    <Link2 size={16} className="group-hover:text-primary transition-colors duration-200" />
-                  </div>
-                  <a href={profile.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">
-                    {profile.website?.replace('https://', '')}
-                  </a>
-                </div>
+                {isInlineEditing ? (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <MapPin size={16} />
+                      <input
+                        value={inlineEditData.location}
+                        onChange={(e) => setInlineEditData({ ...inlineEditData, location: e.target.value })}
+                        className="bg-transparent border-b border-border-light dark:border-border-dark focus:outline-none focus:border-primary text-text_primary-light dark:text-text_primary-dark text-sm w-36"
+                        placeholder="City, Country"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Link2 size={16} />
+                      <input
+                        value={inlineEditData.website}
+                        onChange={(e) => setInlineEditData({ ...inlineEditData, website: e.target.value })}
+                        className="bg-transparent border-b border-border-light dark:border-border-dark focus:outline-none focus:border-primary text-text_primary-light dark:text-text_primary-dark text-sm w-48"
+                        placeholder="https://yourwebsite.com"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2 hover:text-primary transition-colors duration-200 cursor-pointer group">
+                      <div className="p-1.5 bg-surface-light dark:bg-surface-dark rounded-lg group-hover:bg-primary/10 transition-colors duration-200">
+                        <MapPin size={16} className="group-hover:text-primary transition-colors duration-200" />
+                      </div>
+                      <span className="font-medium">{profile.location}</span>
+                    </div>
+                    <div className="flex items-center gap-2 hover:text-primary transition-colors duration-200 cursor-pointer group">
+                      <div className="p-1.5 bg-surface-light dark:bg-surface-dark rounded-lg group-hover:bg-primary/10 transition-colors duration-200">
+                        <Link2 size={16} className="group-hover:text-primary transition-colors duration-200" />
+                      </div>
+                      <a href={profile.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">
+                        {profile.website?.replace('https://', '')}
+                      </a>
+                    </div>
+                  </>
+                )}
                 <div className="flex items-center gap-2 hover:text-primary transition-colors duration-200 cursor-pointer group">
                   <div className="p-1.5 bg-surface-light dark:bg-surface-dark rounded-lg group-hover:bg-primary/10 transition-colors duration-200">
                     <Calendar size={16} className="group-hover:text-primary transition-colors duration-200" />
@@ -1234,6 +1330,31 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                         setSyncCount(syncCount)
                       }}
                     />
+                  ) : isInlineEditing ? (
+                    // Inline edit save/cancel/edit-details buttons
+                    <>
+                      <button
+                        onClick={() => setIsEditModalOpen(true)}
+                        className="px-4 py-2 border border-border-light dark:border-border-dark text-text_secondary-light dark:text-text_secondary-dark rounded-xl hover:bg-surface-light dark:hover:bg-surface-dark transition-all duration-200 font-medium text-sm flex items-center gap-2"
+                      >
+                        <Edit3 size={15} />
+                        Edit Details
+                      </button>
+                      <button
+                        onClick={() => setIsInlineEditing(false)}
+                        className="px-4 py-2 border border-border-light dark:border-border-dark text-text_secondary-light dark:text-text_secondary-dark rounded-xl hover:bg-surface-light dark:hover:bg-surface-dark transition-all duration-200 font-medium text-sm"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={handleSaveInlineProfile}
+                        disabled={savingInline}
+                        className="px-6 py-2 bg-primary text-black rounded-xl hover:bg-primary/90 transition-all duration-200 font-semibold shadow-md disabled:opacity-50 flex items-center gap-2 text-sm"
+                      >
+                        {savingInline ? <span className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" /> : null}
+                        Save
+                      </button>
+                    </>
                   ) : (
                     // Show saved posts and create post buttons for current user
                     <>

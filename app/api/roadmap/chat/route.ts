@@ -85,7 +85,7 @@ DO NOT create the actual roadmap yourself - just say READY_TO_CREATE_ROADMAP whe
         'X-Title': 'FYPHire Learning Roadmap'
       },
       body: JSON.stringify({
-        model: 'nvidia/nemotron-nano-12b-v2-vl:free',
+        model: 'nvidia/nemotron-3-nano-30b-a3b:free',
         messages
       })
     })

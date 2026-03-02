@@ -61,17 +61,9 @@ export async function POST(request: NextRequest) {
 
     // Generate AI summary and tags
     console.log('🤖 Analyzing with AI...')
-    console.log('� TFull text length being analyzed:', textToAnalyze.length, 'characters')
+    console.log(' TFull text length being analyzed:', textToAnalyze.length, 'characters')
     console.log('📝 Preview (first 300 chars):', textToAnalyze.substring(0, 300))
     console.log('📝 Preview (last 200 chars):', textToAnalyze.substring(Math.max(0, textToAnalyze.length - 200)))
-
-    try {
-      const analysis = await analyzeResumeWithAI(textToAnalyze)
-      console.log('✅ AI analysis complete:', analysis)
-    } catch (aiError) {
-      console.error('❌ AI analysis failed:', aiError)
-      throw new Error(`AI analysis failed: ${aiError instanceof Error ? aiError.message : 'Unknown error'}`)
-    }
 
     // Get the analysis result
     const analysis = await analyzeResumeWithAI(textToAnalyze)
@@ -137,8 +129,12 @@ async function extractTextFromPDF(pdfUrl: string): Promise<string> {
   try {
     console.log('📄 Attempting to parse PDF...')
 
-    // Use require for CommonJS module in Next.js API route
-    const pdfParse = require('pdf-parse')
+    // IMPORTANT: do NOT import `pdf-parse` package root.
+    // `pdf-parse/index.js` contains top-level debug code that reads `./test/data/05-versions-space.pdf`
+    // when `module.parent` is falsy (can happen under Next.js bundling), causing ENOENT 500s.
+    // Import the library entrypoint directly.
+    const pdfParseModule: any = await import('pdf-parse/lib/pdf-parse.js')
+    const pdfParse = pdfParseModule?.default || pdfParseModule
 
     // If it's a data URL, extract the base64 content
     if (pdfUrl.startsWith('data:application/pdf')) {
@@ -150,6 +146,9 @@ async function extractTextFromPDF(pdfUrl: string): Promise<string> {
       }
 
       const buffer = Buffer.from(base64Data, 'base64')
+      if (!buffer || buffer.length === 0) {
+        throw new Error('Uploaded PDF is empty')
+      }
       console.log('📦 Buffer created, size:', buffer.length, 'bytes')
 
       // Call pdf-parse directly with the buffer
@@ -172,8 +171,14 @@ async function extractTextFromPDF(pdfUrl: string): Promise<string> {
     // If it's a URL, fetch and parse
     console.log('📄 Fetching PDF from URL...')
     const response = await fetch(pdfUrl)
+    if (!response.ok) {
+      throw new Error(`Failed to fetch PDF: ${response.status} ${response.statusText}`)
+    }
     const arrayBuffer = await response.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
+    if (!buffer || buffer.length === 0) {
+      throw new Error('Fetched PDF is empty')
+    }
     console.log('📦 Buffer size:', buffer.length, 'bytes')
 
     const data = await pdfParse(buffer)
@@ -221,33 +226,37 @@ async function analyzeResumeWithAI(resumeText: string) {
           // - meta-llama/llama-3.2-3b-instruct:free
           // - mistralai/mistral-7b-instruct:free
           // - qwen/qwen-2-7b-instruct:free
-          model: 'nvidia/nemotron-nano-12b-v2-vl:free', // Fast and free!
+          model: 'meta-llama/llama-3.3-70b-instruct:free', // Fast and free!
           messages: [
             {
               role: 'system',
-              content: `You are an expert resume analyzer. Analyze the resume and provide:
-1. A concise professional summary (2-3 sentences)
-2. Key skills (array of strings, max 15)
-3. Experience level (entry/mid/senior/expert)
-4. Education highlights (array of strings)
-5. Relevant tags for job matching (array of strings, max 10)
+              content: `You are an expert resume analyzer. Analyze the resume comprehensively.
+
+EXTRACT:
+1. Professional summary: Write a compelling 2-3 sentence bio highlighting key strengths and experience
+2. Skills: List ALL technical and professional skills mentioned (max 20, prioritize most relevant)
+3. Experience level: Assess as "entry" (0-2 years), "mid" (2-5 years), "senior" (5-10 years), or "expert" (10+ years)
+4. Education: Extract ALL degrees/certifications as readable strings (e.g., "Bachelor of Science in Computer Science, MIT (2020)", "Master of Business Administration, Stanford (2022)")
+5. Tags: Generate relevant keywords for job matching (technologies, roles, industries)
 
 Return ONLY valid JSON in this exact format:
 {
-  "summary": "string",
-  "skills": ["skill1", "skill2"],
-  "experience": "level",
-  "education": ["degree1", "degree2"],
-  "tags": ["tag1", "tag2"]
-}`
+  "summary": "Professional [title] with [X] years of experience in [domains]. Skilled in [key skills]. [Notable achievement or focus area].",
+  "skills": ["skill1", "skill2", ...],
+  "experience": "entry|mid|senior|expert",
+  "education": ["Degree, School (Year)", "Certification, Platform (Year)", ...],
+  "tags": ["tag1", "tag2", ...]
+}
+
+Be thorough - extract EVERY educational qualification and skill mentioned.`
             },
             {
               role: 'user',
               content: `Analyze this resume:\n\n${resumeText}`
             }
           ],
-          temperature: 0.3,
-          max_tokens: 1500
+          temperature: 0.1,
+          max_tokens: 2000
         })
       })
 
@@ -279,6 +288,15 @@ Return ONLY valid JSON in this exact format:
       try {
         const analysis = JSON.parse(jsonContent)
         console.log('✅ Parsed analysis:', analysis)
+        console.log('📊 Analysis contents:')
+        console.log('  - Summary:', analysis.summary ? '✓' : '✗')
+        console.log('  - Skills:', analysis.skills?.length || 0)
+        console.log('  - Experience level:', analysis.experience || 'N/A')
+        console.log('  - Education entries:', analysis.education?.length || 0)
+        if (analysis.education && analysis.education.length > 0) {
+          console.log('  - Education details:', JSON.stringify(analysis.education, null, 2))
+        }
+        console.log('  - Tags:', analysis.tags?.length || 0)
         return analysis
       } catch (parseError) {
         console.error('❌ JSON parse error:', parseError)
@@ -317,25 +335,59 @@ function extractKeywordsBasic(text: string) {
 
   // Extract experience level
   let experience = 'mid'
-  if (lowerText.includes('senior') || lowerText.includes('lead')) {
+  if (lowerText.includes('senior') || lowerText.includes('lead') || lowerText.includes('principal')) {
     experience = 'senior'
-  } else if (lowerText.includes('junior') || lowerText.includes('entry')) {
+  } else if (lowerText.includes('junior') || lowerText.includes('entry') || lowerText.includes('intern')) {
     experience = 'entry'
-  } else if (lowerText.includes('expert') || lowerText.includes('principal')) {
+  } else if (lowerText.includes('expert') || lowerText.includes('director') || lowerText.includes('vp') || lowerText.includes('chief')) {
     experience = 'expert'
   }
 
-  // Extract education
-  const educationKeywords = ['bachelor', 'master', 'phd', 'degree', 'university', 'college']
-  const education = educationKeywords.filter(keyword =>
-    lowerText.includes(keyword)
-  )
+  // Extract education with better formatting
+  const lines = text.split('\n')
+  const education: string[] = []
+  const eduKeywords = ['bachelor', 'master', 'phd', 'b.tech', 'm.tech', 'mba', 'b.sc', 'm.sc', 'doctorate', 'diploma']
+  const schoolKeywords = ['university', 'college', 'institute', 'school']
+  
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].toLowerCase()
+    
+    // Check if line contains education degree keywords
+    if (eduKeywords.some(kw => line.includes(kw))) {
+      const degreeMatch = eduKeywords.find(kw => line.includes(kw))
+      let degreeName = degreeMatch ? degreeMatch.toUpperCase() : 'Degree'
+      
+      // Format common degrees
+      if (degreeMatch === 'bachelor') degreeName = "Bachelor's"
+      if (degreeMatch === 'master') degreeName = "Master's"
+      if (degreeMatch === 'phd') degreeName = 'PhD'
+      if (degreeMatch === 'b.tech') degreeName = 'B.Tech'
+      if (degreeMatch === 'm.tech') degreeName = 'M.Tech'
+      if (degreeMatch === 'mba') degreeName = 'MBA'
+      
+      // Try to find school name in surrounding lines
+      let school = 'University'
+      for (let j = Math.max(0, i - 2); j <= Math.min(lines.length - 1, i + 2); j++) {
+        if (schoolKeywords.some(kw => lines[j].toLowerCase().includes(kw))) {
+          school = lines[j].trim().substring(0, 50)
+          break
+        }
+      }
+      
+      // Extract year
+      const yearMatch = (lines[i] + ' ' + (i + 1 < lines.length ? lines[i + 1] : '')).match(/\b(19|20)\d{2}\b/)
+      const year = yearMatch ? yearMatch[0] : ''
+      
+      const eduEntry = year ? `${degreeName}, ${school} (${year})` : `${degreeName}, ${school}`
+      education.push(eduEntry)
+    }
+  }
 
   return {
     summary: 'Professional with experience in software development and technology.',
-    skills: foundSkills.slice(0, 10),
+    skills: foundSkills.slice(0, 15),
     experience,
-    education: education.length > 0 ? education : ['Degree information not found'],
-    tags: [...foundSkills.slice(0, 5), experience]
+    education: education.length > 0 ? education : ['Education information not found'],
+    tags: [...foundSkills.slice(0, 8), experience]
   }
 }

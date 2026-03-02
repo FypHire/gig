@@ -29,6 +29,14 @@ export async function PUT(
       )
     }
 
+    // Validate nodes array exists
+    if (!roadmap.nodes || !Array.isArray(roadmap.nodes)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid roadmap structure' },
+        { status: 400 }
+      )
+    }
+
     // Update node completion status
     const nodeIndex = roadmap.nodes.findIndex((n: any) => n.id === nodeId)
     

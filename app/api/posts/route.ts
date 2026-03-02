@@ -11,47 +11,47 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   try {
     await connectDB()
-    
+
     const search = request.nextUrl.searchParams.get('search')
     const type = request.nextUrl.searchParams.get('type')
     const postType = request.nextUrl.searchParams.get('postType')
     const postedBy = request.nextUrl.searchParams.get('postedBy')
     const limit = parseInt(request.nextUrl.searchParams.get('limit') || '10')
     const page = parseInt(request.nextUrl.searchParams.get('page') || '1')
-    
+
     let query: any = {}
-    
+
     if (search) {
       query.$or = [
         { content: { $regex: search, $options: 'i' } },
         { hashtags: { $in: [new RegExp(search, 'i')] } }
       ]
     }
-    
+
     if (type) {
       query.type = type
     }
-    
+
     if (postType) {
       query.postType = postType
     }
-    
+
     if (postedBy) {
       query.postedBy = postedBy
     }
-    
+
     const skip = (page - 1) * limit
-    
+
     // Optimized query with selective field projection (using counters instead of arrays)
     const posts = await SocialPost.find(query)
-      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails.organizationId professionalDetails.organizationName')
+      .populate('postedBy', 'name email isProfessional profilePicture username professionalDetails.organizationId professionalDetails.organizationName')
       .populate('postedByOrganization', 'name profilePicture')
       .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .limit(limit)
       .skip(skip)
       .sort({ createdAt: -1 })
       .lean()
-    
+
     // For professional users without postedByOrganization, fetch their organization
     const organizationIds = new Set<string>()
     posts.forEach((post: any) => {
@@ -60,19 +60,19 @@ export async function GET(request: NextRequest) {
         organizationIds.add(post.postedBy.professionalDetails.organizationId)
       }
     })
-    
+
     // Fetch all organizations in one query
     let organizationsMap = new Map()
     if (organizationIds.size > 0) {
       const organizations = await Organization.find({
         organizationId: { $in: Array.from(organizationIds) }
       }).select('organizationId name profilePicture').lean()
-      
+
       organizations.forEach((org: any) => {
         organizationsMap.set(org.organizationId, org)
       })
     }
-    
+
     // Add organization data to posts from professional users and ensure likeCount/commentCount exist
     const enrichedPosts = posts.map((post: any) => {
       // If post doesn't have postedByOrganization but user is professional
@@ -92,13 +92,13 @@ export async function GET(request: NextRequest) {
       post.commentCount = typeof post.commentCount === 'number' ? post.commentCount : 0
       return post
     })
-    
+
     // Use estimatedDocumentCount for better performance on large collections
     // Only use countDocuments if we need exact count (e.g., when filtering)
-    const total = Object.keys(query).length > 0 
+    const total = Object.keys(query).length > 0
       ? await SocialPost.countDocuments(query)
       : await SocialPost.estimatedDocumentCount()
-    
+
     const response = NextResponse.json({
       posts: enrichedPosts,
       pagination: {
@@ -108,10 +108,10 @@ export async function GET(request: NextRequest) {
         pages: Math.ceil(total / limit)
       }
     })
-    
+
     // Add caching headers for GET requests (5 minutes)
     response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600')
-    
+
     return response
   } catch (error) {
     console.error('Error fetching posts:', error)
@@ -126,7 +126,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     await connectDB()
-    
+
     const body = await request.json()
     const {
       postedBy,
@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
       postType,
       commentsEnabled
     } = body
-    
+
     const post = new SocialPost({
       postedBy,
       postedByOrganization: postedByOrganizationId || undefined,
@@ -152,29 +152,29 @@ export async function POST(request: NextRequest) {
       commentCount: 0,
       reposts: []
     })
-    
+
     await post.save()
-    
+
     const populatedPost = await SocialPost.findById(post._id)
-      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails.organizationId professionalDetails.organizationName')
+      .populate('postedBy', 'name email isProfessional profilePicture username professionalDetails.organizationId professionalDetails.organizationName')
       .populate('postedByOrganization', 'name profilePicture')
       .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .lean() as any
-    
+
     if (!populatedPost) {
       return NextResponse.json(
         { error: 'Failed to fetch created post' },
         { status: 500 }
       )
     }
-    
+
     // If user is professional and post doesn't have postedByOrganization, fetch organization
     if (!populatedPost.postedByOrganization && populatedPost.postedBy?.isProfessional && populatedPost.postedBy?.professionalDetails?.organizationId) {
       const orgId = populatedPost.postedBy.professionalDetails.organizationId
       const org = await Organization.findOne({ organizationId: orgId })
         .select('_id organizationId name profilePicture')
         .lean()
-      
+
       if (org) {
         populatedPost.postedByOrganization = {
           _id: org._id,
@@ -183,7 +183,7 @@ export async function POST(request: NextRequest) {
         }
       }
     }
-    
+
     // Notify synced users when someone posts
     try {
       const postAuthor = await User.findById(postedBy)
@@ -202,13 +202,13 @@ export async function POST(request: NextRequest) {
           },
           read: false
         }))
-        
+
         // Create notifications in bulk
         if (notifications.length > 0) {
           await Notification.insertMany(notifications)
         }
       }
-      
+
       // Extract and notify mentioned users
       const mentionRegex = /@(\w+)/g
       const mentions = content.match(mentionRegex)
@@ -220,9 +220,9 @@ export async function POST(request: NextRequest) {
             { email: { $in: mentionedUsernames.map((u: string) => `${u}@`) } } // Partial match for email
           ]
         })
-        .select('_id name')
-        .lean()
-        
+          .select('_id name')
+          .lean()
+
         const authorName = postAuthor?.name || 'Someone'
         const mentionNotifications = mentionedUsers
           .filter(u => u._id.toString() !== postedBy) // Don't notify self
@@ -239,7 +239,7 @@ export async function POST(request: NextRequest) {
             },
             read: false
           }))
-        
+
         if (mentionNotifications.length > 0) {
           await Notification.insertMany(mentionNotifications)
         }
@@ -248,7 +248,7 @@ export async function POST(request: NextRequest) {
       // Log error but don't fail post creation
       console.error('Error creating post notifications:', notificationError)
     }
-    
+
     return NextResponse.json({
       message: 'Post created successfully',
       post: populatedPost
@@ -266,7 +266,7 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     await connectDB()
-    
+
     const postId = request.nextUrl.searchParams.get('postId')
     const body = await request.json()
     const {
@@ -276,31 +276,31 @@ export async function PUT(request: NextRequest) {
       hashtags,
       commentsEnabled
     } = body
-    
+
     if (!postId) {
       return NextResponse.json(
         { error: 'Post ID is required' },
         { status: 400 }
       )
     }
-    
+
     if (!userId) {
       return NextResponse.json(
         { error: 'User ID is required' },
         { status: 400 }
       )
     }
-    
+
     // Find the post
     const post = await SocialPost.findById(postId)
-    
+
     if (!post) {
       return NextResponse.json(
         { error: 'Post not found' },
         { status: 404 }
       )
     }
-    
+
     // Check if user is the author
     if (post.postedBy.toString() !== userId) {
       return NextResponse.json(
@@ -308,22 +308,22 @@ export async function PUT(request: NextRequest) {
         { status: 403 }
       )
     }
-    
+
     // Update fields
     if (content !== undefined) post.content = content
     if (images !== undefined) post.images = images
     if (hashtags !== undefined) post.hashtags = hashtags
     if (commentsEnabled !== undefined) post.commentsEnabled = commentsEnabled
-    
+
     await post.save()
-    
+
     // Populate and return updated post
     const updatedPost = await SocialPost.findById(postId)
-      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails.organizationId professionalDetails.organizationName')
+      .populate('postedBy', 'name email isProfessional profilePicture username professionalDetails.organizationId professionalDetails.organizationName')
       .populate('postedByOrganization', 'name profilePicture')
       .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .lean()
-    
+
     return NextResponse.json({
       message: 'Post updated successfully',
       post: updatedPost
@@ -341,34 +341,34 @@ export async function PUT(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     await connectDB()
-    
+
     const postId = request.nextUrl.searchParams.get('postId')
     const userId = request.nextUrl.searchParams.get('userId')
-    
+
     if (!postId) {
       return NextResponse.json(
         { error: 'Post ID is required' },
         { status: 400 }
       )
     }
-    
+
     if (!userId) {
       return NextResponse.json(
         { error: 'User ID is required' },
         { status: 400 }
       )
     }
-    
+
     // Find the post
     const post = await SocialPost.findById(postId)
-    
+
     if (!post) {
       return NextResponse.json(
         { error: 'Post not found' },
         { status: 404 }
       )
     }
-    
+
     // Check if user is the author
     if (post.postedBy.toString() !== userId) {
       return NextResponse.json(
@@ -376,29 +376,29 @@ export async function DELETE(request: NextRequest) {
         { status: 403 }
       )
     }
-    
+
     // Delete the post
     await SocialPost.findByIdAndDelete(postId)
-    
+
     // Delete related data: likes, comments, and their likes
     try {
       // Import models
       const Like = (await import('../../../models/Like')).default
       const Comment = (await import('../../../models/Comment')).default
-      
+
       // Delete all likes on this post
       await Like.deleteMany({
         targetId: postId,
         targetType: 'post'
       })
-      
+
       // Get all comment IDs for this post
       const comments = await Comment.find({ postId }).select('_id').lean()
       const commentIds = comments.map(c => c._id)
-      
+
       // Delete all comments
       await Comment.deleteMany({ postId })
-      
+
       // Delete all likes on those comments
       if (commentIds.length > 0) {
         await Like.deleteMany({
@@ -409,7 +409,7 @@ export async function DELETE(request: NextRequest) {
     } catch (cleanupError) {
       console.error('Error cleaning up post-related data:', cleanupError)
     }
-    
+
     // Delete related notifications
     try {
       await Notification.deleteMany({
@@ -418,7 +418,7 @@ export async function DELETE(request: NextRequest) {
     } catch (notificationError) {
       console.error('Error deleting post notifications:', notificationError)
     }
-    
+
     return NextResponse.json({
       message: 'Post deleted successfully'
     })

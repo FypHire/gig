@@ -51,7 +51,7 @@ interface SearchedUser {
   }
 }
 
-export default function Chats() {
+export default function Chats({ onOpenProfilePopup }: { onOpenProfilePopup?: (userId: string) => void }) {
   const { user } = useUser()
   const { socket, isConnected } = useSocket()
   const [chats, setChats] = useState<ChatRoom[]>([])
@@ -137,7 +137,7 @@ export default function Chats() {
           search: userSearchQuery,
           limit: 10
         })
-        
+
         // Filter out current user and users already in chats
         const existingUserIds = new Set(chats.map(chat => chat.otherUser?._id).filter(Boolean))
         const filtered = response.users.filter(
@@ -167,33 +167,33 @@ export default function Chats() {
       try {
         setMessagesLoading(true)
         isInitialLoadRef.current = true
-        
+
         // Load initial 30 messages (cursor-based pagination)
         const response = await fetch(`/api/chat/messages/${selectedChat.roomId}?limit=30`)
-        
+
         if (response.ok) {
           const data = await response.json()
-          
+
           // Handle new cursor-based response format
           const messagesList = data.messages || data || []
-          
+
           // Sort messages by createdAt to ensure proper order
           const sortedMessages = messagesList.sort((a: Message, b: Message) => {
             const timeA = new Date(a.createdAt).getTime()
             const timeB = new Date(b.createdAt).getTime()
             return timeA - timeB
           })
-          
+
           setMessages(sortedMessages)
           setNextCursor(data.nextCursor || null)
           setHasMoreMessages(data.hasMore !== false)
-          
+
           // Scroll to bottom after initial load - FIXED: Wait for DOM update
           setTimeout(() => {
             scrollToBottom()
             isInitialLoadRef.current = false
           }, 300) // Wait for DOM to update
-          
+
           // Mark messages as read
           await fetch(`/api/chat/messages/${selectedChat.roomId}/read`, {
             method: 'POST',
@@ -223,17 +223,17 @@ export default function Chats() {
 
     try {
       setLoadingOlderMessages(true)
-      
+
       // Save current scroll position
       const container = messagesContainerRef.current
       const scrollHeight = container?.scrollHeight || 0
-      
+
       const response = await fetch(`/api/chat/messages/${selectedChat.roomId}?limit=30&cursor=${nextCursor}`)
-      
+
       if (response.ok) {
         const data = await response.json()
         const olderMessages = data.messages || []
-        
+
         if (olderMessages.length > 0) {
           // Prepend older messages to existing messages
           setMessages(prev => {
@@ -245,10 +245,10 @@ export default function Chats() {
               return timeA - timeB
             })
           })
-          
+
           setNextCursor(data.nextCursor || null)
           setHasMoreMessages(data.hasMore !== false)
-          
+
           // Restore scroll position after loading
           setTimeout(() => {
             if (container) {
@@ -393,7 +393,7 @@ export default function Chats() {
 
           // Remove optimistic message if it exists (replace with real one)
           const withoutOptimistic = prev.filter(m => !m._id.startsWith('temp-'))
-          
+
           // Add new message and sort by createdAt
           // Ensure message has content field (support both formats) - INCLUDES FILE METADATA
           const normalizedMessage = {
@@ -413,7 +413,7 @@ export default function Chats() {
           console.log('✅ Messages updated, new count:', updated.length)
           return updated
         })
-        
+
         // Mark as read if it's the current room and not from current user
         if (message.senderId !== currentUserId) {
           fetch(`/api/chat/messages/${message.roomId}/read`, {
@@ -429,26 +429,26 @@ export default function Chats() {
       // ALWAYS update chat list with new last message (even if viewing different chat)
       setChats((prev) => {
         const existingChat = prev.find(c => c.roomId === message.roomId)
-        
+
         if (existingChat) {
           // Update existing chat - move to top and update last message
           const updated = prev.map((chat) =>
             chat.roomId === message.roomId
               ? {
-                  ...chat,
-                  lastMessage: {
-                    text: message.content || message.text || '',
-                    senderId: message.senderId,
-                    createdAt: message.createdAt
-                  },
-                  unreadCount:
-                    message.senderId !== currentUserId && chat.roomId !== currentSelectedChat?.roomId
-                      ? chat.unreadCount + 1
-                      : chat.unreadCount
-                }
+                ...chat,
+                lastMessage: {
+                  text: message.content || message.text || '',
+                  senderId: message.senderId,
+                  createdAt: message.createdAt
+                },
+                unreadCount:
+                  message.senderId !== currentUserId && chat.roomId !== currentSelectedChat?.roomId
+                    ? chat.unreadCount + 1
+                    : chat.unreadCount
+              }
               : chat
           )
-          
+
           // Sort by last message time (most recent first)
           return updated.sort((a, b) => {
             const timeA = new Date(a.lastMessage.createdAt).getTime()
@@ -467,7 +467,7 @@ export default function Chats() {
             },
             unreadCount: message.senderId !== currentUserId ? 1 : 0
           }
-          
+
           // Reload chats to get user details for new chat
           fetch(`/api/chat/rooms?userId=${currentUserId}`)
             .then(res => res.json())
@@ -477,7 +477,7 @@ export default function Chats() {
               }
             })
             .catch(console.error)
-          
+
           return [newChat, ...prev]
         }
       })
@@ -554,15 +554,15 @@ export default function Chats() {
     try {
       // Determine message type based on file type
       let messageType: 'image' | 'video' | 'file' | 'document' = 'file'
-      
+
       if (file.type.startsWith('image/')) {
         messageType = 'image'
       } else if (file.type.startsWith('video/')) {
         messageType = 'video'
-      } else if (file.type.includes('pdf') || file.type.includes('document') || 
-                  file.type.includes('msword') || file.type.includes('wordprocessingml') ||
-                  file.name.endsWith('.pdf') || file.name.endsWith('.doc') || 
-                  file.name.endsWith('.docx') || file.name.endsWith('.txt')) {
+      } else if (file.type.includes('pdf') || file.type.includes('document') ||
+        file.type.includes('msword') || file.type.includes('wordprocessingml') ||
+        file.name.endsWith('.pdf') || file.name.endsWith('.doc') ||
+        file.name.endsWith('.docx') || file.name.endsWith('.txt')) {
         messageType = 'document'
       } else {
         messageType = 'file' // For all other file types
@@ -582,7 +582,7 @@ export default function Chats() {
       }
 
       const result = await response.json()
-      
+
       // Send message with Cloudinary URL and file metadata
       await handleSendFileMessage(result.url, messageType, result.fileName, result.fileSize, result.fileType)
     } catch (error) {
@@ -593,7 +593,7 @@ export default function Chats() {
 
   // Send file message with metadata
   const handleSendFileMessage = async (
-    url: string, 
+    url: string,
     type: 'image' | 'video' | 'file' | 'document',
     fileName?: string,
     fileSize?: number,
@@ -645,21 +645,21 @@ export default function Chats() {
     })
 
     // Update chat list
-    const previewText = type === 'image' ? '📷 Image' : 
-                       type === 'video' ? '🎥 Video' : 
-                       type === 'document' ? '📄 Document' : 
-                       '📎 File'
+    const previewText = type === 'image' ? '📷 Image' :
+      type === 'video' ? '🎥 Video' :
+        type === 'document' ? '📄 Document' :
+          '📎 File'
     setChats((prev) => {
       const updated = prev.map((chat) =>
         chat.roomId === selectedChat.roomId
           ? {
-              ...chat,
-              lastMessage: {
-                text: previewText,
-                senderId: user._id,
-                createdAt: new Date()
-              }
+            ...chat,
+            lastMessage: {
+              text: previewText,
+              senderId: user._id,
+              createdAt: new Date()
             }
+          }
           : chat
       )
       return updated.sort((a, b) => {
@@ -671,7 +671,7 @@ export default function Chats() {
 
     // Send via Socket.IO
     socket.emit('send_message', messageData)
-    
+
     socket.once('error', (error) => {
       console.error('❌ Server error sending file message:', error)
     })
@@ -696,7 +696,7 @@ export default function Chats() {
     if (!user?._id) return
 
     const roomId = getRoomId(user._id, selectedUser._id)
-    
+
     // Check if chat already exists
     const existingChat = chats.find(c => c.roomId === roomId)
     if (existingChat) {
@@ -734,7 +734,7 @@ export default function Chats() {
   // Send text message - OPTIMIZED
   const handleSendMessage = async (content?: string, type: 'text' | 'image' | 'video' | 'file' | 'document' = 'text') => {
     const messageContent = content || newMessage.trim()
-    
+
     if (!messageContent || !selectedChat || !user?._id) {
       console.log('⚠️ Cannot send message: missing requirements')
       return
@@ -779,22 +779,22 @@ export default function Chats() {
     })
 
     // Update chat list optimistically
-    const previewText = type === 'text' ? messageContent : 
-                       type === 'image' ? '📷 Image' : 
-                       type === 'video' ? '🎥 Video' : 
-                       type === 'document' ? '📄 Document' : 
-                       '📎 File'
+    const previewText = type === 'text' ? messageContent :
+      type === 'image' ? '📷 Image' :
+        type === 'video' ? '🎥 Video' :
+          type === 'document' ? '📄 Document' :
+            '📎 File'
     setChats((prev) => {
       const updated = prev.map((chat) =>
         chat.roomId === selectedChat.roomId
           ? {
-              ...chat,
-              lastMessage: {
-                text: previewText,
-                senderId: user._id,
-                createdAt: new Date()
-              }
+            ...chat,
+            lastMessage: {
+              text: previewText,
+              senderId: user._id,
+              createdAt: new Date()
             }
+          }
           : chat
       )
       // Sort by last message time
@@ -808,7 +808,7 @@ export default function Chats() {
     // Send message via Socket.IO
     console.log('📤 Emitting send_message to Socket.IO server:', messageData)
     socket.emit('send_message', messageData)
-    
+
     // Add acknowledgment handler
     socket.once('message_sent', () => {
       console.log('✅ Server confirmed message was sent')
@@ -817,10 +817,10 @@ export default function Chats() {
     socket.once('error', (error) => {
       console.error('❌ Server error sending message:', error)
     })
-    
+
     console.log('✅ Message emitted to Socket.IO server')
     console.log('⏳ Waiting for receive_message event...')
-    
+
     setNewMessage('')
     stopTyping()
 
@@ -903,15 +903,15 @@ export default function Chats() {
 
     // Determine message type based on file type
     let messageType: 'image' | 'video' | 'file' | 'document' = 'file'
-    
+
     if (file.type.startsWith('image/')) {
       messageType = 'image'
     } else if (file.type.startsWith('video/')) {
       messageType = 'video'
-    } else if (file.type.includes('pdf') || file.type.includes('document') || 
-                file.type.includes('msword') || file.type.includes('wordprocessingml') ||
-                file.name.endsWith('.pdf') || file.name.endsWith('.doc') || 
-                file.name.endsWith('.docx') || file.name.endsWith('.txt')) {
+    } else if (file.type.includes('pdf') || file.type.includes('document') ||
+      file.type.includes('msword') || file.type.includes('wordprocessingml') ||
+      file.name.endsWith('.pdf') || file.name.endsWith('.doc') ||
+      file.name.endsWith('.docx') || file.name.endsWith('.txt')) {
       messageType = 'document'
     } else {
       messageType = 'file'
@@ -944,12 +944,12 @@ export default function Chats() {
   // Confirm and send file after preview
   const confirmSendFile = async () => {
     if (!fileToSend) return
-    
+
     // Clean up preview URL if it exists
     if (fileToSend.preview) {
       URL.revokeObjectURL(fileToSend.preview)
     }
-    
+
     await handleFileUpload(fileToSend.file)
     setFileToSend(null)
   }
@@ -1164,11 +1164,10 @@ export default function Chats() {
                   <div
                     key={chat.roomId}
                     onClick={() => handleSelectChat(chat)}
-                    className={`p-3 md:p-4 cursor-pointer transition-all duration-200 hover:bg-background-light dark:hover:bg-surface-dark ${
-                      selectedChat?.roomId === chat.roomId
+                    className={`p-3 md:p-4 cursor-pointer transition-all duration-200 hover:bg-background-light dark:hover:bg-surface-dark ${selectedChat?.roomId === chat.roomId
                         ? 'bg-primary/10 border-r-0 md:border-r-4 border-r-primary'
                         : ''
-                    }`}
+                      }`}
                   >
                     <div className="flex items-start gap-3">
                       {/* Avatar */}
@@ -1245,30 +1244,36 @@ export default function Chats() {
                       className="md:hidden p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-text_primary-light dark:text-text_primary-dark">
-                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                        <path d="M19 12H5M12 19l-7-7 7-7" />
                       </svg>
                     </button>
-                    {selectedChat.otherUser?.profilePicture ? (
-                      <img
-                        src={selectedChat.otherUser.profilePicture}
-                        alt={selectedChat.otherUser.name}
-                        className="w-12 h-12 rounded-full border-2 border-primary/20"
-                      />
-                    ) : (
-                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-xl border-2 border-primary/20">
-                        {selectedChat.otherUser
-                          ? getAvatarInitials(selectedChat.otherUser.name)
-                          : '?'}
+                    {/* Clickable avatar + name opens profile popup */}
+                    <button
+                      onClick={() => selectedChat.otherUser?._id && onOpenProfilePopup?.(selectedChat.otherUser._id)}
+                      className="flex items-center gap-3 md:gap-4 hover:opacity-80 transition-opacity text-left"
+                    >
+                      {selectedChat.otherUser?.profilePicture ? (
+                        <img
+                          src={selectedChat.otherUser.profilePicture}
+                          alt={selectedChat.otherUser.name}
+                          className="w-12 h-12 rounded-full border-2 border-primary/20"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-xl border-2 border-primary/20">
+                          {selectedChat.otherUser
+                            ? getAvatarInitials(selectedChat.otherUser.name)
+                            : '?'}
+                        </div>
+                      )}
+                      <div>
+                        <h3 className="font-semibold text-text_primary-light dark:text-text_primary-dark text-lg">
+                          {selectedChat.otherUser?.name || 'Unknown User'}
+                        </h3>
+                        <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                          {selectedChat.otherUser?.companyName || 'User'}
+                        </p>
                       </div>
-                    )}
-                    <div>
-                      <h3 className="font-semibold text-text_primary-light dark:text-text_primary-dark text-lg">
-                        {selectedChat.otherUser?.name || 'Unknown User'}
-                      </h3>
-                      <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                        {selectedChat.otherUser?.companyName || 'User'}
-                      </p>
-                    </div>
+                    </button>
                   </div>
                   <div className="flex items-center gap-2">
                     <button className="p-2 rounded-lg hover:bg-surface-light dark:hover:bg-surface-dark transition-colors duration-200">
@@ -1300,7 +1305,7 @@ export default function Chats() {
                     <Loader2 size={32} className="animate-spin text-primary" />
                   </div>
                 ) : (
-                  <div 
+                  <div
                     ref={messagesContainerRef}
                     className="p-6 space-y-4 pb-4 overflow-y-auto scrollbar-hide flex-1"
                     style={{ maxHeight: 'calc(100vh - 200px)' }}
@@ -1311,7 +1316,7 @@ export default function Chats() {
                         <Loader2 size={20} className="animate-spin text-primary" />
                       </div>
                     )}
-                    
+
                     {hasMoreMessages && !loadingOlderMessages && (
                       <div className="flex justify-center py-2">
                         <button
@@ -1338,18 +1343,16 @@ export default function Chats() {
                         return (
                           <div
                             key={message._id}
-                            className={`flex ${
-                              isOwnMessage
+                            className={`flex ${isOwnMessage
                                 ? 'justify-end'
                                 : 'justify-start'
-                            }`}
+                              }`}
                           >
                             <div
-                              className={`max-w-[70%] rounded-2xl px-4 py-3 ${
-                                isOwnMessage
+                              className={`max-w-[70%] rounded-2xl px-4 py-3 ${isOwnMessage
                                   ? 'bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark border border-border-light/30 dark:border-border-dark/30'
                                   : 'bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark border border-border-light/30 dark:border-border-dark/30'
-                              }`}
+                                }`}
                             >
                               {/* Render based on message type - UNIVERSAL FILE SUPPORT */}
                               {messageType === 'image' ? (

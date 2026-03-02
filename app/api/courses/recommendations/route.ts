@@ -140,7 +140,7 @@ Only return the JSON array, no additional text.`
         'X-Title': 'FYPHire Course Recommendations'
       },
       body: JSON.stringify({
-        model: 'nvidia/nemotron-nano-12b-v2-vl:free',
+        model: 'nvidia/nemotron-3-nano-30b-a3b:free',
         messages: [
           {
             role: 'user',

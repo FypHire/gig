@@ -8,6 +8,7 @@ export interface IOrganization extends Document {
   email?: string
   status: 'active' | 'inactive' | 'suspended'
   ownerId: mongoose.Types.ObjectId | string // Reference to User who owns/created this organization
+  admins?: (mongoose.Types.ObjectId | string)[] // Additional admins who can manage the org
   // Profile fields
   profilePicture?: string
   bannerImage?: string
@@ -53,6 +54,10 @@ const OrganizationSchema = new Schema<IOrganization>({
     ref: 'User',
     required: true
   },
+  admins: [{
+    type: Schema.Types.ObjectId,
+    ref: 'User'
+  }],
   // Profile fields
   profilePicture: {
     type: String,

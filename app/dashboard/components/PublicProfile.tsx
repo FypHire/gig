@@ -219,11 +219,11 @@ export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
                     </span>
                   )}
                 </div>
-                
+
                 <p className="text-text_secondary-light dark:text-text_secondary-dark mb-2">
-                  @{user.email.split('@')[0]}
+                  @{(user as any).username || user.email.split('@')[0]}
                 </p>
-                
+
                 {user.bio && (
                   <p className="text-text_primary-light dark:text-text_primary-dark mb-3 max-w-md">
                     {user.bio}
@@ -290,7 +290,7 @@ export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
           {/* Stats */}
           <div className="flex items-center justify-between mt-6">
             <div className="flex gap-8 text-sm">
-              <div 
+              <div
                 onClick={() => setShowSyncedModal(true)}
                 className="flex items-center gap-2 hover:scale-105 transition-transform duration-200 cursor-pointer group"
               >
@@ -309,11 +309,10 @@ export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
         <div className="flex border-b border-border-light dark:border-border-dark">
           <button
             onClick={() => setActiveTab('posts')}
-            className={`px-6 py-4 font-medium text-sm transition-colors ${
-              activeTab === 'posts'
+            className={`px-6 py-4 font-medium text-sm transition-colors ${activeTab === 'posts'
                 ? 'text-primary border-b-2 border-primary'
                 : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark'
-            }`}
+              }`}
           >
             Posts ({user.stats.posts})
           </button>
@@ -338,13 +337,13 @@ export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
               ) : (
                 <>
                   {posts.map((post) => (
-                    <SocialPost 
-                      key={post.id} 
+                    <SocialPost
+                      key={post.id}
                       post={post}
                       onDelete={(postId) => setPosts(prev => prev.filter(p => p.id !== postId))}
                     />
                   ))}
-                  
+
                   {hasMore && (
                     <div className="text-center">
                       <button

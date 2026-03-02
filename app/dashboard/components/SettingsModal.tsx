@@ -24,6 +24,8 @@ export default function SettingsModal({ isOpen, onClose, isDarkMode, setIsDarkMo
   const [activeSection, setActiveSection] = useState<SettingsSection>('theme')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [ownedOrgs, setOwnedOrgs] = useState<{ _id: string; name: string }[]>([])
+  const [showOwnedOrgsWarning, setShowOwnedOrgsWarning] = useState(false)
 
   const {
     notifications,
@@ -68,10 +70,33 @@ export default function SettingsModal({ isOpen, onClose, isDarkMode, setIsDarkMo
   const handleDeleteAccount = async () => {
     if (!user) return
 
+    // First check if user owns any organizations
+    try {
+      const orgRes = await fetch(`/api/organizations?ownerId=${user._id}`)
+      if (orgRes.ok) {
+        const orgData = await orgRes.json()
+        const owned = (orgData.organizations || []).filter(
+          (org: any) => org.ownerId?.toString() === user._id?.toString()
+        )
+        if (owned.length > 0) {
+          setOwnedOrgs(owned.map((o: any) => ({ _id: o._id, name: o.name })))
+          setShowOwnedOrgsWarning(true)
+          return
+        }
+      }
+    } catch (e) {
+      // If org check fails, proceed with deletion (non-blocking)
+      console.warn('Could not check org ownership before deletion:', e)
+    }
+
+    await performDelete()
+  }
+
+  const performDelete = async () => {
     setIsDeleting(true)
     try {
       // First delete from MongoDB
-      const response = await fetch(`/api/users/${user._id}`, {
+      const response = await fetch(`/api/users/${user!._id}`, {
         method: 'DELETE'
       })
 
@@ -123,11 +148,10 @@ export default function SettingsModal({ isOpen, onClose, isDarkMode, setIsDarkMo
                   <button
                     key={section.id}
                     onClick={() => setActiveSection(section.id)}
-                    className={`w-full flex items-center justify-between p-3 rounded-lg transition-colors ${
-                      activeSection === section.id
-                        ? 'bg-primary text-black'
-                        : 'text-text_primary-light dark:text-text_primary-dark hover:bg-background-light dark:hover:bg-surface-dark'
-                    }`}
+                    className={`w-full flex items-center justify-between p-3 rounded-lg transition-colors ${activeSection === section.id
+                      ? 'bg-primary text-black'
+                      : 'text-text_primary-light dark:text-text_primary-dark hover:bg-background-light dark:hover:bg-surface-dark'
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <Icon size={20} />
@@ -217,9 +241,8 @@ export default function SettingsModal({ isOpen, onClose, isDarkMode, setIsDarkMo
                     notifications.map((notification) => (
                       <div
                         key={notification._id}
-                        className={`p-4 border border-border-light dark:border-border-dark rounded-lg hover:bg-background-light dark:hover:bg-surface-dark transition-colors ${
-                          !notification.read ? 'bg-primary/5 dark:bg-primary/10' : ''
-                        }`}
+                        className={`p-4 border border-border-light dark:border-border-dark rounded-lg hover:bg-background-light dark:hover:bg-surface-dark transition-colors ${!notification.read ? 'bg-primary/5 dark:bg-primary/10' : ''
+                          }`}
                       >
                         <div className="flex items-start gap-3">
                           <div className="text-2xl flex-shrink-0">
@@ -316,15 +339,15 @@ export default function SettingsModal({ isOpen, onClose, isDarkMode, setIsDarkMo
                     </div>
                   </div>
 
-                  {/* Change Username */}
+                  {/* Display Name */}
                   <div className="p-4 border border-border-light dark:border-border-dark rounded-lg">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <UserCircle size={24} className="text-text_primary-light dark:text-text_primary-dark" />
                         <div>
-                          <p className="font-medium text-text_primary-light dark:text-text_primary-dark">Username</p>
+                          <p className="font-medium text-text_primary-light dark:text-text_primary-dark">Display Name</p>
                           <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                            {user?.name || 'Not available'}
+                            {user?.name || 'Not set'}
                           </p>
                         </div>
                       </div>
@@ -332,7 +355,28 @@ export default function SettingsModal({ isOpen, onClose, isDarkMode, setIsDarkMo
                         onClick={() => redirectToAccountPage()}
                         className="px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors text-sm font-medium"
                       >
-                        Change Username
+                        Change Name
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* @Username handle */}
+                  <div className="p-4 border border-border-light dark:border-border-dark rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <User size={24} className="text-text_primary-light dark:text-text_primary-dark" />
+                        <div>
+                          <p className="font-medium text-text_primary-light dark:text-text_primary-dark">Username <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark font-normal">(@handle)</span></p>
+                          <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
+                            {(user as any)?.username ? `@${(user as any).username}` : <span className="italic">Not set — edit your profile to add one</span>}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => { onClose(); }}
+                        className="px-4 py-2 border border-primary text-primary rounded-lg hover:bg-primary hover:text-black transition-colors text-sm font-medium"
+                      >
+                        Edit in Profile
                       </button>
                     </div>
                   </div>
@@ -392,6 +436,40 @@ export default function SettingsModal({ isOpen, onClose, isDarkMode, setIsDarkMo
           </div>
         </div>
       </div>
+      {/* Org Ownership Warning Modal */}
+      {showOwnedOrgsWarning && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+          <div className="bg-surface-light dark:bg-surface-dark rounded-2xl p-6 max-w-md w-full border border-red-500/30 shadow-2xl">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center">
+                <span className="text-xl">⚠️</span>
+              </div>
+              <h3 className="text-lg font-bold text-text_primary-light dark:text-text_primary-dark">
+                Transfer Ownership First
+              </h3>
+            </div>
+            <p className="text-text_secondary-light dark:text-text_secondary-dark mb-3 text-sm">
+              You own the following organization{ownedOrgs.length > 1 ? 's' : ''}. You must transfer ownership before deleting your account:
+            </p>
+            <ul className="mb-5 space-y-2">
+              {ownedOrgs.map(org => (
+                <li key={org._id} className="text-sm font-medium text-text_primary-light dark:text-text_primary-dark bg-background-light dark:bg-background-dark rounded-lg px-3 py-2 border border-border-light/50 dark:border-border-dark/50">
+                  🏢 {org.name}
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-4">
+              Go to each organization's settings and transfer ownership to another admin before deleting your account.
+            </p>
+            <button
+              onClick={() => setShowOwnedOrgsWarning(false)}
+              className="w-full px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

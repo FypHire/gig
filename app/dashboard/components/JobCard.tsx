@@ -122,18 +122,29 @@ export default function JobCard({ job, onClick, onViewUser, isFirst }: JobCardPr
       return
     }
 
-    try {
-      // const response = await fetch(`/api/users/${user._id}/saved`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ postId: job.id, postType: 'job' })
-      // })
-      // const data = await response.json()
-      // setIsSaved(data.saved)
+    // Optimistic update
+    const newSavedState = !isSaved
+    setIsSaved(newSavedState)
 
-      setIsSaved(!isSaved)
+    try {
+      const jobId = job.id || (job as any)._id
+      const response = await fetch(`/api/users/${user._id}/saved`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postId: jobId, type: 'job' })
+      })
+      const data = await response.json()
+
+      if (data.success) {
+        setIsSaved(data.isSaved)
+      } else {
+        // Revert on failure
+        setIsSaved(!newSavedState)
+      }
     } catch (error) {
       console.error('Failed to save job:', error)
+      // Revert on failure
+      setIsSaved(!newSavedState)
     }
   }
 
@@ -379,14 +390,14 @@ export default function JobCard({ job, onClick, onViewUser, isFirst }: JobCardPr
 
                 {/* Skills as hashtags */}
                 <div className="flex flex-wrap gap-1 mb-2">
-                  {job.skillsRequired.slice(0, 4).map((skill: string) => (
+                  {(job.skillsRequired || []).slice(0, 4).map((skill: string) => (
                     <span key={skill} className="text-xs text-blue-600 dark:text-primary hover:underline">
                       #{skill}
                     </span>
                   ))}
-                  {job.skillsRequired.length > 4 && (
+                  {(job.skillsRequired || []).length > 4 && (
                     <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                      +{job.skillsRequired.length - 4}
+                      +{(job.skillsRequired || []).length - 4}
                     </span>
                   )}
                 </div>

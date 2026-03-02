@@ -85,6 +85,9 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(post.content)
   const [saving, setSaving] = useState(false)
+  const [showAllComments, setShowAllComments] = useState(false)
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
+  const [editingCommentText, setEditingCommentText] = useState('')
   const commentsEnabled = post.commentsEnabled !== false // Default to true
   const socketRef = useRef<any>(null)
 
@@ -233,6 +236,22 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     }
   }
 
+  // Load replies for a specific comment
+  const loadReplies = async (commentId: string) => {
+    try {
+      const response = await postsApi.getCommentReplies(post.id, commentId, { limit: 50 })
+      if (response.replies && response.replies.length > 0) {
+        setComments(prev => prev.map(comment =>
+          comment._id === commentId
+            ? { ...comment, replies: response.replies }
+            : comment
+        ))
+      }
+    } catch (error) {
+      console.error('Failed to load replies for comment:', commentId, error)
+    }
+  }
+
   // Load comments for this post using real API
   const loadComments = async () => {
     try {
@@ -243,6 +262,21 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
       // Update comment count from API response
       if (response.totalCount !== undefined) {
         setCommentCount(response.totalCount)
+      }
+
+      // Load replies for comments that have them
+      const commentsWithReplies = loadedComments.filter((c: any) => c.replyCount > 0)
+      if (commentsWithReplies.length > 0) {
+        const replyPromises = commentsWithReplies.map((c: any) =>
+          postsApi.getCommentReplies(post.id, c._id.toString(), { limit: 50 })
+            .then(res => ({ commentId: c._id.toString(), replies: res.replies || [] }))
+            .catch(() => ({ commentId: c._id.toString(), replies: [] }))
+        )
+        const allReplies = await Promise.all(replyPromises)
+        setComments(prev => prev.map(comment => {
+          const replyData = allReplies.find(r => r.commentId === comment._id.toString())
+          return replyData ? { ...comment, replies: replyData.replies } : comment
+        }))
       }
 
       // Load like status for each comment if user is logged in
@@ -321,37 +355,25 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     }
   }
 
-  // 🔄 BACKEND: Submit reply to comment
+  // Submit reply to comment using real API
   const handleSubmitReply = async (commentId: string) => {
     if (!replyText.trim() || !user) return
 
     setSubmitting(true)
     try {
-      // const response = await fetch(`/api/posts/${post.id}/comments/${commentId}/replies`, {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({
-      //     content: replyText.trim(),
-      //     authorId: user._id
-      //   })
-      // })
+      const response = await postsApi.addReply(post.id, commentId, user._id, replyText.trim())
 
-      // Mock implementation
-      const mockReply = {
-        id: `reply-${Date.now()}`,
-        author: user.name,
-        authorEmail: user.email,
-        authorId: user._id || 'mock-id',
-        content: replyText.trim(),
-        createdAt: new Date().toISOString(),
-        likes: []
+      if (response.data) {
+        // Use functional updater to avoid stale closure
+        setComments(prev => prev.map(comment =>
+          comment._id.toString() === commentId
+            ? { ...comment, replies: [...(comment.replies || []), response.data] }
+            : comment
+        ))
+        setCommentCount(prev => prev + 1)
+      } else {
+        console.warn('Reply API returned no data:', response)
       }
-
-      setComments(comments.map(comment =>
-        comment._id === commentId
-          ? { ...comment, replies: [...(comment.replies || []), mockReply] }
-          : comment
-      ))
 
       setReplyText('')
       setReplyingTo(null)
@@ -579,8 +601,8 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                   <>
                     <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${post.postType === 'job'
-                        ? 'bg-blue-100 dark:bg-accent-dark/20 text-blue-700 dark:text-accent-dark'
-                        : 'bg-purple-100 dark:bg-primary/20 text-purple-700 dark:text-primary'
+                      ? 'bg-blue-100 dark:bg-accent-dark/20 text-blue-700 dark:text-accent-dark'
+                      : 'bg-purple-100 dark:bg-primary/20 text-purple-700 dark:text-primary'
                       }`}>
                       {post.postType === 'job' ? '💼 Job' : '⚡ Gig'}
                     </span>
@@ -816,8 +838,8 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                   onClick={handleComment}
                   disabled={!commentsEnabled}
                   className={`flex items-center gap-1 transition-colors group p-1.5 rounded-full ${commentsEnabled
-                      ? 'text-text_secondary-light dark:text-text_secondary-dark hover:text-primary hover:bg-primary/10'
-                      : 'text-text_secondary-light/50 dark:text-text_secondary-dark/50 cursor-not-allowed'
+                    ? 'text-text_secondary-light dark:text-text_secondary-dark hover:text-primary hover:bg-primary/10'
+                    : 'text-text_secondary-light/50 dark:text-text_secondary-dark/50 cursor-not-allowed'
                     }`}
                   title={commentsEnabled ? 'View comments' : 'Comments disabled'}
                 >
@@ -909,196 +931,192 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
               </div>
             </form>
 
-            {/* Comments List */}
-            <div className="space-y-4">
-              {comments.map((comment) => (
-                <div key={comment._id} className="space-y-2">
-                  {/* Main Comment */}
-                  <div className="flex gap-3">
-                    <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
-                      {comment.postedBy?.profilePicture ? (
-                        <img
-                          src={comment.postedBy.profilePicture}
-                          alt={comment.author || 'User'}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
-                          {(comment.author || '?').charAt(0).toUpperCase()}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex-1">
-                      <div className="bg-background-light dark:bg-background-dark rounded-lg px-3 py-2">
-                        <div className="flex items-center justify-between mb-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark">
-                              {comment.postedBy?.name || comment.author || 'Unknown'}
-                            </span>
-                            <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                              {getTimeAgo(comment.createdAt)}
-                            </span>
-                          </div>
-                          {/* Edit/Delete buttons for comment author */}
-                          {user && comment.postedBy?._id === user._id && (
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => {
-                                  const newContent = prompt('Edit comment:', comment.content)
-                                  if (newContent && newContent !== comment.content) {
-                                    handleEditComment(comment._id, newContent)
-                                  }
-                                }}
-                                className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors"
-                              >
-                                <Edit3 size={12} />
-                              </button>
-                              <button
-                                onClick={() => {
-                                  if (confirm('Delete this comment?')) {
-                                    handleDeleteComment(comment._id)
-                                  }
-                                }}
-                                className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-red-600 transition-colors"
-                              >
-                                <Trash2 size={12} />
-                              </button>
+            {/* Comments List - Threads-like flat style */}
+            <div className="space-y-0">
+              {(() => {
+                const displayed = showAllComments ? comments : comments.slice(0, 1)
+                return (
+                  <>
+                    {displayed.map((comment, commentIdx) => (
+                      <div key={comment._id} className="py-2">
+                        {/* Main Comment Row */}
+                        <div className="flex gap-2.5">
+                          {/* Avatar */}
+                          <div className="flex flex-col items-center flex-shrink-0">
+                            <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-primary/10 flex items-center justify-center">
+                              {comment.postedBy?.profilePicture ? (
+                                <img src={comment.postedBy.profilePicture} alt={comment.author || 'User'} className="w-full h-full object-cover" />
+                              ) : (
+                                <span className="text-primary font-semibold text-xs">{(comment.author || '?').charAt(0).toUpperCase()}</span>
+                              )}
                             </div>
-                          )}
-                        </div>
-                        <p className="text-sm text-text_primary-light dark:text-text_primary-dark">
-                          {comment.content}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-4 mt-1 px-2">
-                        <button
-                          onClick={() => handleLikeComment(comment._id)}
-                          className={`flex items-center gap-1 text-xs font-medium transition-colors ${commentLikes[comment._id]
-                              ? 'text-red-500'
-                              : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'
-                            }`}
-                        >
-                          <Heart
-                            size={12}
-                            className={commentLikes[comment._id] ? 'fill-current' : ''}
-                          />
-                          {(comment.likeCount || 0) > 0 && comment.likeCount}
-                        </button>
-                        <button
-                          onClick={() => setReplyingTo(replyingTo === comment._id ? null : comment._id)}
-                          className="text-xs font-medium text-text_secondary-light dark:text-text_secondary-dark hover:text-blue-600 dark:hover:text-accent-dark transition-colors"
-                        >
-                          Reply
-                        </button>
-                      </div>
-
-                      {/* Reply Input */}
-                      {replyingTo === comment._id && (
-                        <div className="mt-2 flex gap-2">
-                          <div className="w-6 h-6 bg-blue-100 dark:bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
-                            {user?.profilePicture ? (
-                              <img
-                                src={user.profilePicture}
-                                alt={user.name || 'User'}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <span className="text-blue-700 dark:text-primary font-medium text-xs">
-                                {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                              </span>
+                            {/* Vertical connector for replies */}
+                            {comment.replies && comment.replies.length > 0 && (
+                              <div className="w-0.5 flex-1 mt-1 bg-border-light/50 dark:bg-border-dark/50 min-h-[16px]" />
                             )}
                           </div>
-                          <div className="flex-1">
-                            <textarea
-                              value={replyText}
-                              onChange={(e) => setReplyText(e.target.value)}
-                              placeholder={`Reply to ${comment.author}...`}
-                              className="w-full px-2 py-1.5 rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-xs"
-                              rows={2}
-                            />
-                            <div className="flex justify-end gap-2 mt-1">
+
+                          {/* Content */}
+                          <div className="flex-1 min-w-0 pb-1">
+                            <div className="flex items-center gap-2 mb-0.5">
                               <button
-                                onClick={() => setReplyingTo(null)}
-                                className="px-2 py-1 text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-text_primary-light dark:hover:text-text_primary-dark transition-colors"
+                                onClick={() => comment.postedBy?._id && onOpenProfilePopup?.(comment.postedBy._id)}
+                                className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline"
                               >
-                                Cancel
+                                {comment.postedBy?.name || comment.author || 'Unknown'}
+                              </button>
+                              <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">{getTimeAgo(comment.createdAt)}</span>
+                              {/* Edit/Delete for comment author */}
+                              {user && comment.postedBy?._id === user._id && (
+                                <div className="ml-auto flex items-center gap-2">
+                                  <button
+                                    onClick={() => { setEditingCommentId(comment._id); setEditingCommentText(comment.content) }}
+                                    className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors"
+                                  >
+                                    <Edit3 size={12} />
+                                  </button>
+                                  <button
+                                    onClick={() => { if (confirm('Delete this comment?')) handleDeleteComment(comment._id) }}
+                                    className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 transition-colors"
+                                  >
+                                    <Trash2 size={12} />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Inline edit */}
+                            {editingCommentId === comment._id ? (
+                              <div className="mt-1">
+                                <textarea
+                                  value={editingCommentText}
+                                  onChange={(e) => setEditingCommentText(e.target.value)}
+                                  className="w-full px-2 py-1.5 rounded-lg border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+                                  rows={2}
+                                  autoFocus
+                                />
+                                <div className="flex gap-2 mt-1">
+                                  <button
+                                    onClick={() => { handleEditComment(comment._id, editingCommentText); setEditingCommentId(null) }}
+                                    className="text-xs font-semibold text-primary"
+                                  >Save</button>
+                                  <button
+                                    onClick={() => setEditingCommentId(null)}
+                                    className="text-xs text-text_secondary-light dark:text-text_secondary-dark"
+                                  >Cancel</button>
+                                </div>
+                              </div>
+                            ) : (
+                              <p className="text-sm text-text_primary-light dark:text-text_primary-dark leading-relaxed">{comment.content}</p>
+                            )}
+
+                            {/* Like + Reply actions */}
+                            <div className="flex items-center gap-3 mt-1">
+                              <button
+                                onClick={() => handleLikeComment(comment._id)}
+                                className={`flex items-center gap-1 text-xs font-medium transition-colors ${commentLikes[comment._id] ? 'text-red-500' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'
+                                  }`}
+                              >
+                                <Heart size={12} className={commentLikes[comment._id] ? 'fill-current' : ''} />
+                                {(comment.likeCount || 0) > 0 && <span>{comment.likeCount}</span>}
                               </button>
                               <button
-                                onClick={() => handleSubmitReply(comment._id)}
-                                disabled={!replyText.trim() || submitting}
-                                className="px-2 py-1 bg-primary text-black text-xs rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+                                onClick={() => setReplyingTo(replyingTo === comment._id ? null : comment._id)}
+                                className="text-xs font-medium text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors"
                               >
                                 Reply
                               </button>
                             </div>
+
+                            {/* Reply Input */}
+                            {replyingTo === comment._id && (
+                              <div className="mt-2 flex gap-2">
+                                <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0 bg-primary/10 flex items-center justify-center">
+                                  {user?.profilePicture ? (
+                                    <img src={user.profilePicture} alt={user.name || 'User'} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <span className="text-primary font-semibold text-[10px]">{user?.name?.charAt(0)?.toUpperCase() || 'U'}</span>
+                                  )}
+                                </div>
+                                <div className="flex-1">
+                                  <textarea
+                                    value={replyText}
+                                    onChange={(e) => setReplyText(e.target.value)}
+                                    placeholder={`Reply to ${comment.author}...`}
+                                    className="w-full px-2 py-1.5 rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none text-xs"
+                                    rows={2}
+                                  />
+                                  <div className="flex justify-end gap-2 mt-1">
+                                    <button onClick={() => setReplyingTo(null)} className="text-xs text-text_secondary-light dark:text-text_secondary-dark">Cancel</button>
+                                    <button
+                                      onClick={() => handleSubmitReply(comment._id)}
+                                      disabled={!replyText.trim() || submitting}
+                                      className="px-2 py-1 bg-primary text-black text-xs rounded-lg hover:bg-primary/90 disabled:opacity-50 font-medium"
+                                    >Reply</button>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Replies — flat, indented under parent */}
+                            {comment.replies && comment.replies.length > 0 && (
+                              <div className="mt-2 space-y-2">
+                                {comment.replies.map((reply: any) => (
+                                  <div key={reply._id || reply.id} className="flex gap-2">
+                                    <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0 bg-primary/10 flex items-center justify-center">
+                                      {reply.postedBy?.profilePicture ? (
+                                        <img src={reply.postedBy.profilePicture} alt={reply.postedBy?.name || 'User'} className="w-full h-full object-cover" />
+                                      ) : (
+                                        <span className="text-primary font-semibold text-[10px]">{(reply.postedBy?.name || reply.author || '?').charAt(0).toUpperCase()}</span>
+                                      )}
+                                    </div>
+                                    <div className="flex-1">
+                                      <div className="flex items-center gap-2 mb-0.5">
+                                        <button
+                                          onClick={() => reply.postedBy?._id && onOpenProfilePopup?.(reply.postedBy._id)}
+                                          className="font-semibold text-xs text-text_primary-light dark:text-text_primary-dark hover:underline"
+                                        >
+                                          {reply.postedBy?.name || reply.author}
+                                        </button>
+                                        <span className="text-[10px] text-text_secondary-light dark:text-text_secondary-dark">{getTimeAgo(reply.createdAt)}</span>
+                                      </div>
+                                      <p className="text-xs text-text_primary-light dark:text-text_primary-dark leading-relaxed">{reply.content}</p>
+                                      <button
+                                        onClick={() => handleLikeComment(reply._id || reply.id)}
+                                        className={`flex items-center gap-1 text-[10px] font-medium mt-1 transition-colors ${commentLikes[reply._id || reply.id] ? 'text-red-500' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'
+                                          }`}
+                                      >
+                                        <Heart size={10} className={commentLikes[reply._id || reply.id] ? 'fill-current' : ''} />
+                                        {(reply.likeCount || 0) > 0 && reply.likeCount}
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
-                      )}
+                      </div>
+                    ))}
 
-                      {/* Replies */}
-                      {comment.replies && comment.replies.length > 0 && (
-                        <div className="mt-2 space-y-2 ml-4 pl-3 border-l-2 border-border-light dark:border-border-dark">
-                          {comment.replies.map((reply: any) => (
-                            <div key={reply.id} className="flex gap-2">
-                              <div className="w-6 h-6 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
-                                {reply.postedBy?.profilePicture ? (
-                                  <img
-                                    src={reply.postedBy.profilePicture}
-                                    alt={reply.author || 'User'}
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : (
-                                  <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
-                                    {(reply.author || '?').charAt(0).toUpperCase()}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex-1">
-                                <div className="bg-background-light dark:bg-background-dark rounded-lg px-2 py-1.5">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <span className="font-semibold text-xs text-text_primary-light dark:text-text_primary-dark">
-                                      {reply.author}
-                                    </span>
-                                    <span className="text-[10px] text-text_secondary-light dark:text-text_secondary-dark">
-                                      {getTimeAgo(reply.createdAt)}
-                                    </span>
-                                  </div>
-                                  <p className="text-xs text-text_primary-light dark:text-text_primary-dark">
-                                    {reply.content}
-                                  </p>
-                                </div>
-                                <div className="flex items-center gap-2 mt-1 px-1">
-                                  <button
-                                    onClick={() => handleLikeComment(reply.id)}
-                                    className={`flex items-center gap-1 text-[10px] font-medium transition-colors ${reply.likes.includes(user?._id || '')
-                                        ? 'text-red-500'
-                                        : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'
-                                      }`}
-                                  >
-                                    <Heart
-                                      size={10}
-                                      className={reply.likes.includes(user?._id || '') ? 'fill-current' : ''}
-                                    />
-                                    {reply.likes.length > 0 && reply.likes.length}
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
+                    {/* Expand / collapse */}
+                    {comments.length > 1 && (
+                      <button
+                        onClick={() => setShowAllComments(!showAllComments)}
+                        className="text-xs font-semibold text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors mt-1"
+                      >
+                        {showAllComments ? 'Hide comments' : `View all ${comments.length} comments`}
+                      </button>
+                    )}
 
-              {comments.length === 0 && (
-                <div className="text-center py-4">
-                  <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                    No comments yet. Be the first to comment!
-                  </p>
-                </div>
-              )}
+                    {comments.length === 0 && (
+                      <p className="text-center text-sm text-text_secondary-light dark:text-text_secondary-dark py-3">
+                        No comments yet. Be the first!
+                      </p>
+                    )}
+                  </>
+                )
+              })()}
             </div>
           </div>
         )}

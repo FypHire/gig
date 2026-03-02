@@ -81,15 +81,15 @@ export async function PUT(
     // Populate and return the updated comment
     const updatedComment = await Comment.findById(commentId)
       .populate('userId', 'name email profilePicture')
-      .lean()
+      .lean() as any
 
     const formattedComment = {
       _id: updatedComment?._id,
       postedBy: {
-        _id: updatedComment?.userId._id,
-        name: updatedComment?.userId.name,
-        email: updatedComment?.userId.email,
-        profilePicture: updatedComment?.userId.profilePicture
+        _id: updatedComment?.userId?._id,
+        name: updatedComment?.userId?.name,
+        email: updatedComment?.userId?.email,
+        profilePicture: updatedComment?.userId?.profilePicture
       },
       content: updatedComment?.content,
       createdAt: updatedComment?.createdAt,
@@ -129,7 +129,7 @@ export async function DELETE(
     }
 
     // Verify post exists
-    const post = await SocialPost.findById(postId).select('postedBy').lean()
+    const post = await SocialPost.findById(postId).select('postedBy').lean() as any
     if (!post) {
       return NextResponse.json(
         { error: 'Post not found' },
@@ -156,7 +156,7 @@ export async function DELETE(
 
     // Check if user is the author of the comment or the post author
     const isCommentAuthor = comment.userId.toString() === userId
-    const isPostAuthor = post.postedBy.toString() === userId
+    const isPostAuthor = post.postedBy?.toString() === userId
 
     if (!isCommentAuthor && !isPostAuthor) {
       return NextResponse.json(

@@ -14,13 +14,13 @@ export async function GET(
 ) {
   try {
     await connectDB()
-    
+
     const postId = params.id
     const searchParams = request.nextUrl.searchParams
     const limit = parseInt(searchParams.get('limit') || '20', 10)
     const skip = parseInt(searchParams.get('skip') || '0', 10)
     const before = searchParams.get('before') // For cursor-based pagination (timestamp)
-    
+
     if (!postId) {
       return NextResponse.json(
         { error: 'Post ID is required' },
@@ -37,13 +37,13 @@ export async function GET(
       )
     }
 
-    // Build query for pagination
-    const query: any = { postId }
+    // Build query for pagination - only fetch top-level comments (no parentCommentId)
+    const query: any = { postId, $or: [{ parentCommentId: null }, { parentCommentId: { $exists: false } }] }
     if (before) {
       query.createdAt = { $lt: new Date(before) }
     }
 
-    // Fetch comments with pagination (newest first)
+    // Fetch top-level comments with pagination (newest first)
     const comments = await Comment.find(query)
       .populate('userId', 'name email profilePicture')
       .sort({ createdAt: -1 })
@@ -51,8 +51,16 @@ export async function GET(
       .skip(skip)
       .lean()
 
-    // Get total count for this post
-    const totalCount = await Comment.countDocuments({ postId })
+    // Get total count of top-level comments for this post
+    const totalCount = await Comment.countDocuments({ postId, $or: [{ parentCommentId: null }, { parentCommentId: { $exists: false } }] })
+
+    // Get reply counts for each comment
+    const commentIds = comments.map((c: any) => c._id)
+    const replyCounts = await Comment.aggregate([
+      { $match: { parentCommentId: { $in: commentIds } } },
+      { $group: { _id: '$parentCommentId', count: { $sum: 1 } } }
+    ])
+    const replyCountMap = new Map(replyCounts.map((r: any) => [r._id.toString(), r.count]))
 
     // Format comments for response
     const formattedComments = comments.map((comment: any) => ({
@@ -65,7 +73,8 @@ export async function GET(
       },
       content: comment.content,
       createdAt: comment.createdAt,
-      likeCount: comment.likeCount || 0
+      likeCount: comment.likeCount || 0,
+      replyCount: replyCountMap.get(comment._id.toString()) || 0
     }))
 
     return NextResponse.json({
@@ -91,11 +100,11 @@ export async function POST(
 ) {
   try {
     await connectDB()
-    
+
     const postId = params.id
     const body = await request.json()
     const { userId, content } = body
-    
+
     if (!postId || !userId || !content) {
       return NextResponse.json(
         { error: 'Post ID, user ID, and content are required' },
@@ -180,7 +189,7 @@ export async function POST(
     try {
       const commenter = await User.findById(userId).select('name')
       const commenterName = commenter?.name || 'Someone'
-      
+
       // Notify post author (if commenter is not the author)
       if (post.postedBy && post.postedBy.toString() !== userId) {
         await Notification.create({
@@ -197,7 +206,7 @@ export async function POST(
           read: false
         })
       }
-      
+
       // Extract and notify mentioned users in comment
       const mentionRegex = /@(\w+)/g
       const mentions = content.match(mentionRegex)
@@ -209,7 +218,7 @@ export async function POST(
             { email: { $in: mentionedUsernames.map(u => `${u}@`) } } // Partial match for email
           ]
         }).select('_id name')
-        
+
         const mentionNotifications = mentionedUsers
           .filter(u => u._id.toString() !== userId && u._id.toString() !== post.postedBy?.toString()) // Don't notify commenter or post author (already notified above)
           .map(mentionedUser => ({
@@ -225,7 +234,7 @@ export async function POST(
             },
             read: false
           }))
-        
+
         if (mentionNotifications.length > 0) {
           await Notification.insertMany(mentionNotifications)
         }

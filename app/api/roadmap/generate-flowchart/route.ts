@@ -199,7 +199,7 @@ IMPORTANT RULES:
         'X-Title': 'FYPHire Learning Roadmap'
       },
       body: JSON.stringify({
-        model: 'meta-llama/llama-3.2-3b-instruct:free',
+        model: 'nvidia/nemotron-nano-9b-v2:free',
         messages: [
           {
             role: 'user',

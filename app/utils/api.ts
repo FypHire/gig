@@ -12,7 +12,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
     const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
     throw new ApiError(response.status, errorData.error || 'Request failed')
   }
-  
+
   return response.json()
 }
 
@@ -29,7 +29,7 @@ export const userApi = {
     if (params?.isProfessional !== undefined) searchParams.set('isProfessional', params.isProfessional.toString())
     if (params?.limit) searchParams.set('limit', params.limit.toString())
     if (params?.page) searchParams.set('page', params.page.toString())
-    
+
     const response = await fetch(`${API_BASE_URL}/api/users?${searchParams}`)
     return handleResponse<{ users: any[]; pagination: any }>(response)
   },
@@ -89,7 +89,7 @@ export const jobApi = {
     if (params?.postedBy) searchParams.set('postedBy', params.postedBy)
     if (params?.limit) searchParams.set('limit', params.limit.toString())
     if (params?.page) searchParams.set('page', params.page.toString())
-    
+
     const response = await fetch(`${API_BASE_URL}/api/jobs?${searchParams}`)
     return handleResponse<{ jobs: any[]; pagination: any }>(response)
   },
@@ -165,7 +165,7 @@ export const professionalApi = {
     if (params?.status) searchParams.set('status', params.status)
     if (params?.limit) searchParams.set('limit', params.limit.toString())
     if (params?.page) searchParams.set('page', params.page.toString())
-    
+
     const response = await fetch(`${API_BASE_URL}/api/professionals/verify?${searchParams}`)
     return handleResponse<{ professionals: any[]; pagination: any }>(response)
   },
@@ -237,7 +237,7 @@ export const postsApi = {
     if (params?.postedBy) searchParams.set('postedBy', params.postedBy)
     if (params?.limit) searchParams.set('limit', params.limit.toString())
     if (params?.page) searchParams.set('page', params.page.toString())
-    
+
     const response = await fetch(`${API_BASE_URL}/api/posts?${searchParams}`)
     return handleResponse<{ posts: any[]; pagination: any }>(response)
   },
@@ -268,7 +268,7 @@ export const postsApi = {
     if (params?.limit) searchParams.set('limit', params.limit.toString())
     if (params?.skip) searchParams.set('skip', params.skip.toString())
     if (params?.before) searchParams.set('before', params.before)
-    
+
     const url = `${API_BASE_URL}/api/posts/${postId}/comments${searchParams.toString() ? `?${searchParams}` : ''}`
     const response = await fetch(url)
     return handleResponse<{ success: boolean; comments: any[]; count: number; totalCount: number; hasMore: boolean }>(response)
@@ -310,10 +310,10 @@ export const postsApi = {
   },
 
   async getLikeStatus(postId: string, userId?: string) {
-    const url = userId 
+    const url = userId
       ? `${API_BASE_URL}/api/posts/${postId}/like?userId=${userId}`
       : `${API_BASE_URL}/api/posts/${postId}/like`
-    
+
     const response = await fetch(url)
     return handleResponse<{ success: boolean; isLiked: boolean; likeCount: number }>(response)
   },
@@ -329,12 +329,32 @@ export const postsApi = {
   },
 
   async getCommentLikeStatus(postId: string, commentId: string, userId?: string) {
-    const url = userId 
+    const url = userId
       ? `${API_BASE_URL}/api/posts/${postId}/comments/${commentId}/like?userId=${userId}`
       : `${API_BASE_URL}/api/posts/${postId}/comments/${commentId}/like`
-    
+
     const response = await fetch(url)
     return handleResponse<{ success: boolean; isLiked: boolean; likeCount: number }>(response)
+  },
+
+  // Replies API
+  async addReply(postId: string, commentId: string, userId: string, content: string) {
+    const response = await fetch(`${API_BASE_URL}/api/posts/${postId}/comments/${commentId}/replies`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, content })
+    })
+    return handleResponse<{ success: boolean; message: string; data: any }>(response)
+  },
+
+  async getCommentReplies(postId: string, commentId: string, params?: { limit?: number; skip?: number }) {
+    const searchParams = new URLSearchParams()
+    if (params?.limit) searchParams.set('limit', params.limit.toString())
+    if (params?.skip) searchParams.set('skip', params.skip.toString())
+
+    const url = `${API_BASE_URL}/api/posts/${postId}/comments/${commentId}/replies${searchParams.toString() ? `?${searchParams}` : ''}`
+    const response = await fetch(url)
+    return handleResponse<{ success: boolean; replies: any[]; count: number; totalCount: number; hasMore: boolean }>(response)
   },
 
   async deletePost(postId: string, userId: string) {
@@ -385,10 +405,10 @@ export const syncApi = {
   },
 
   async getSyncStatus(targetUserId: string, userId?: string) {
-    const url = userId 
+    const url = userId
       ? `${API_BASE_URL}/api/users/${targetUserId}/sync?userId=${userId}`
       : `${API_BASE_URL}/api/users/${targetUserId}/sync`
-    
+
     const response = await fetch(url)
     return handleResponse<{ success: boolean; isSynced: boolean; hasPendingRequest: boolean; isIncomingRequest: boolean; syncCount: number }>(response)
   },
@@ -397,7 +417,7 @@ export const syncApi = {
     const searchParams = new URLSearchParams()
     if (params?.limit) searchParams.set('limit', params.limit.toString())
     if (params?.page) searchParams.set('page', params.page.toString())
-    
+
     const response = await fetch(`${API_BASE_URL}/api/users/${userId}/synced?${searchParams}`)
     return handleResponse<{ success: boolean; syncedUsers: any[]; pagination: any }>(response)
   },
@@ -405,7 +425,7 @@ export const syncApi = {
   async getSyncRequests(userId: string, type?: 'incoming' | 'outgoing' | 'all') {
     const searchParams = new URLSearchParams()
     if (type) searchParams.set('type', type)
-    
+
     const response = await fetch(`${API_BASE_URL}/api/users/${userId}/sync-requests?${searchParams}`)
     return handleResponse<{ success: boolean; incoming: any[]; outgoing: any[]; all: any[] }>(response)
   }
@@ -417,7 +437,7 @@ export const publicProfileApi = {
     const searchParams = new URLSearchParams()
     if (params?.limit) searchParams.set('limit', params.limit.toString())
     if (params?.page) searchParams.set('page', params.page.toString())
-    
+
     const response = await fetch(`${API_BASE_URL}/api/users/${userId}/public?${searchParams}`)
     return handleResponse<{ success: boolean; user: any; posts: any[]; pagination: any }>(response)
   }
@@ -432,6 +452,7 @@ export const profileApi = {
     bio?: string
     location?: string
     website?: string
+    username?: string
     skills?: string[]
     projects?: any[]
     experience?: any[]
@@ -441,6 +462,7 @@ export const profileApi = {
       url: string
       uploadedAt: string
       fileName?: string
+      isPublic?: boolean
     }>
   }) {
     const response = await fetch(`${API_BASE_URL}/api/users/${userId}/profile`, {
@@ -458,7 +480,7 @@ export const savedPostsApi = {
     const searchParams = new URLSearchParams()
     if (params?.limit) searchParams.set('limit', params.limit.toString())
     if (params?.page) searchParams.set('page', params.page.toString())
-    
+
     const response = await fetch(`${API_BASE_URL}/api/users/${userId}/saved?${searchParams}`)
     return handleResponse<{ success: boolean; posts: any[]; pagination: any }>(response)
   },

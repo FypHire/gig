@@ -155,6 +155,7 @@ function DashboardContentInner() {
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null)
   const [viewingUserId, setViewingUserId] = useState<string | undefined>(undefined)
   const [profilePopupUserId, setProfilePopupUserId] = useState<string | null>(null)
+  const [previousTab, setPreviousTab] = useState<string | null>(null)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const hasInitialized = useRef(false)
   const hasCheckedOnboarding = useRef(false)
@@ -254,6 +255,11 @@ function DashboardContentInner() {
     setActiveTab(tab)
     // Clear any open job details when switching tabs
     setSelectedJob(null)
+    // Clear viewingUserId when navigating to profile via nav (shows own profile)
+    if (tab === 'profile') {
+      setViewingUserId(undefined)
+      setPreviousTab(null)
+    }
     // Save to localStorage for persistence
     localStorage.setItem('lastActiveTab', tab)
     // Update URL
@@ -483,13 +489,19 @@ function DashboardContentInner() {
       case 'chats':
         return (
           <Suspense fallback={<LoadingFallback />}>
-            <Chats />
+            <Chats onOpenProfilePopup={setProfilePopupUserId} />
           </Suspense>
         )
       case 'profile':
         return (
           <Suspense fallback={<LoadingFallback />}>
-            <UserProfile viewingUserId={viewingUserId} onBackToMyProfile={() => setViewingUserId(undefined)} onViewUser={setViewingUserId} onOpenProfilePopup={setProfilePopupUserId} />
+            <UserProfile viewingUserId={undefined} onBackToMyProfile={() => {
+              // This is "My Profile" tab - always show current user's profile
+              // No back needed since this is the user's own profile
+            }} onViewUser={(userId) => {
+              // When viewing another user from profile, open as overlay
+              setViewingUserId(userId)
+            }} onOpenProfilePopup={setProfilePopupUserId} />
           </Suspense>
         )
       case 'company':
@@ -692,11 +704,29 @@ function DashboardContentInner() {
               onClose={() => setProfilePopupUserId(null)}
               userId={profilePopupUserId || ''}
               onViewFullProfile={(userId) => {
-                setViewingUserId(userId)
-                setActiveTab('profile')
+                setProfilePopupUserId(null) // Close the popup first
+                setViewingUserId(userId) // Open full profile overlay (don't change tab)
               }}
             />
           </Suspense>
+        )}
+
+        {/* Full Profile Overlay - For viewing other users' profiles */}
+        {viewingUserId && (
+          <div className="fixed inset-0 z-50 bg-background-light dark:bg-background-dark overflow-y-auto">
+            <Suspense fallback={<LoadingFallback />}>
+              <UserProfile 
+                viewingUserId={viewingUserId} 
+                onBackToMyProfile={() => {
+                  setViewingUserId(undefined)
+                }} 
+                onViewUser={(userId) => {
+                  setViewingUserId(userId)
+                }} 
+                onOpenProfilePopup={setProfilePopupUserId} 
+              />
+            </Suspense>
+          </div>
         )}
       </div>
     </ToastProvider>

@@ -73,7 +73,7 @@ Only return JSON, no additional text.`
         'X-Title': 'FYPHire Quiz Generation'
       },
       body: JSON.stringify({
-        model: 'nvidia/nemotron-nano-12b-v2-vl:free',
+        model: 'nvidia/nemotron-3-nano-30b-a3b:free',
         messages: [{ role: 'user', content: prompt }]
       })
     })

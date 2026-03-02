@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import useSWR, { mutate } from 'swr'
 import { Heart, MessageCircle, Share2, Bookmark, Edit3, Trash2 } from 'lucide-react'
 import { timeAgo } from '../../utils/dateUtils'
 import { useUser } from '../../contexts/UserContext'
@@ -9,6 +10,13 @@ import { postsApi, savedPostsApi } from '../../utils/api'
 import { getSocket, disconnectSocket, PostLikeEvent, PostCommentEvent, CommentLikeEvent } from '../../utils/socket'
 import ShareModal from './ShareModal'
 import DeletePostModal from './DeletePostModal'
+
+// SWR fetcher for saved status
+const savedStatusFetcher = async (url: string) => {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('Failed to fetch')
+  return response.json()
+}
 
 // Utility function to linkify URLs in text
 const linkifyText = (text: string) => {
@@ -69,7 +77,6 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const { user } = useUser()
   const [isLiked, setIsLiked] = useState(false)
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
-  const [isSaved, setIsSaved] = useState(false)
   const [likeCount, setLikeCount] = useState(0) // Always start with 0, will be updated from API
   const [commentCount, setCommentCount] = useState(0) // Always start with 0, will be updated from API
   const [showComments, setShowComments] = useState(false)
@@ -90,6 +97,20 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const [editingCommentText, setEditingCommentText] = useState('')
   const commentsEnabled = post.commentsEnabled !== false // Default to true
   const socketRef = useRef<any>(null)
+
+  // SWR for saved status - cached and deduplicated across all posts
+  const savedStatusKey = user ? `/api/users/${user._id}/saved/${post.id}` : null
+  const { data: savedData } = useSWR(
+    savedStatusKey,
+    savedStatusFetcher,
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      dedupingInterval: 60000, // Cache for 1 minute
+      errorRetryCount: 1
+    }
+  )
+  const isSaved = savedData?.isSaved ?? false
 
   // Load like status and counts on component mount - ALWAYS from API
   useEffect(() => {
@@ -190,34 +211,24 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     }
   }
 
-  // Load saved status on component mount
-  useEffect(() => {
-    const loadSavedStatus = async () => {
-      if (!user) return
-
-      try {
-        // Check if this post is in user's saved posts
-        const response = await savedPostsApi.getSavedPosts(user._id, { limit: 1000 })
-        const isPostSaved = response.posts.some(savedPost => savedPost.id === post.id)
-        setIsSaved(isPostSaved)
-      } catch (error) {
-        console.error('Failed to load saved status:', error)
-      }
-    }
-
-    loadSavedStatus()
-  }, [post.id, user])
-
-  // Save functionality using real API
+  // Save functionality using real API with SWR cache update
   const handleSave = async (e: React.MouseEvent) => {
     e.stopPropagation()
     if (!user) return
 
     try {
+      // Optimistic update
+      const newSavedStatus = !isSaved
+      mutate(savedStatusKey, { success: true, isSaved: newSavedStatus, postId: post.id }, false)
+      
       const response = await savedPostsApi.toggleSavedPost(user._id, post.id)
-      setIsSaved(response.isSaved)
+      
+      // Update cache with actual response
+      mutate(savedStatusKey, { success: true, isSaved: response.isSaved, postId: post.id })
     } catch (error) {
       console.error('Failed to save post:', error)
+      // Revert on error
+      mutate(savedStatusKey)
     }
   }
 

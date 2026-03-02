@@ -63,9 +63,9 @@ export default function PostDetailView({ postId, onBack }: PostDetailViewProps) 
     if (!user) return
     
     try {
-      const response = await savedPostsApi.getSavedPosts(user._id)
-      const savedPosts = response.posts || []
-      setIsSaved(savedPosts.some((p: any) => p._id === postId || p.id === postId))
+      // Use dedicated endpoint instead of fetching all saved posts
+      const response = await savedPostsApi.isPostSaved(user._id, postId)
+      setIsSaved(response.isSaved)
     } catch (error) {
       console.error('Error checking saved status:', error)
     }

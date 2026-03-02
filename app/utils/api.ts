@@ -485,6 +485,11 @@ export const savedPostsApi = {
     return handleResponse<{ success: boolean; posts: any[]; pagination: any }>(response)
   },
 
+  async isPostSaved(userId: string, postId: string) {
+    const response = await fetch(`${API_BASE_URL}/api/users/${userId}/saved/${postId}`)
+    return handleResponse<{ success: boolean; isSaved: boolean; postId: string }>(response)
+  },
+
   async toggleSavedPost(userId: string, postId: string) {
     const response = await fetch(`${API_BASE_URL}/api/users/${userId}/saved`, {
       method: 'POST',

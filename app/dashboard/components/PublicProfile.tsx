@@ -1,10 +1,12 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { ArrowLeft, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Users, UserCheck, Building } from 'lucide-react'
 import SocialPost from './SocialPost'
 import SyncButton from './SyncButton'
 import SyncedUsersModal from './SyncedUsersModal'
+import { useUserStore as useUser } from '../../stores/userStore'
+import { usePostsStore } from '../../stores/postsStore'
 import { syncApi } from '../../utils/api'
 
 interface PublicProfileProps {
@@ -55,6 +57,8 @@ interface Post {
 }
 
 export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
+  const { user: currentUser } = useUser()
+  const { loadSavedPosts, loadLikeStatuses } = usePostsStore()
   const [user, setUser] = useState<User | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
@@ -94,6 +98,28 @@ export default function PublicProfile({ userId, onBack }: PublicProfileProps) {
 
     loadProfile()
   }, [userId, page])
+
+  // Preload postsStore cache when component mounts (not after posts load)
+  useEffect(() => {
+    if (!currentUser) return
+
+    // Load all saved posts once for caching - EAGERLY on mount
+    loadSavedPosts(currentUser._id)
+  }, [currentUser, loadSavedPosts])
+
+  // Load like statuses when posts are available
+  const postIdsString = useMemo(() => 
+    posts.map(p => p.id).join(','), 
+    [posts.length, posts[0]?.id, posts[posts.length - 1]?.id]
+  )
+  
+  useEffect(() => {
+    if (!currentUser || posts.length === 0) return
+
+    // Load like statuses for all visible posts
+    const postIds = posts.map(p => p.id)
+    loadLikeStatuses(postIds, currentUser._id)
+  }, [currentUser, postIdsString, loadLikeStatuses]) // Only re-run if post IDs change
 
   const handleSyncChange = (isSynced: boolean, syncCount: number) => {
     if (user) {

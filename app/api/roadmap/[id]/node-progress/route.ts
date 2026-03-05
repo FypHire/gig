@@ -4,13 +4,13 @@ import Roadmap from '@/models/Roadmap'
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
     const { nodeId, completed } = await request.json()
-    const roadmapId = params.id
+    const { id: roadmapId } = await params
 
     if (!nodeId || completed === undefined) {
       return NextResponse.json(

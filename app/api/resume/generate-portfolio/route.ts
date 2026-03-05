@@ -152,7 +152,7 @@ async function generatePortfolioWithAI(resumeText: string) {
         'X-Title': 'FypHire Portfolio Generator'
       },
       body: JSON.stringify({
-        model: 'meta-llama/llama-3.3-70b-instruct:free',
+        model: 'arcee-ai/trinity-large-preview:free',
         messages: [
           {
             role: 'system',
@@ -318,7 +318,92 @@ EXTRACT EVERY SINGLE EDUCATION ENTRY. Be thorough and accurate. Classify items c
       jsonContent = jsonContent.replace(/```\n?/g, '')
     }
 
-    const portfolio = JSON.parse(jsonContent)
+    // Clean up any remaining markdown or extra text
+    jsonContent = jsonContent.trim()
+
+    // Try to find JSON object if there's extra text
+    const jsonStartIndex = jsonContent.indexOf('{')
+    const jsonEndIndex = jsonContent.lastIndexOf('}')
+    if (jsonStartIndex !== -1 && jsonEndIndex !== -1 && jsonStartIndex < jsonEndIndex) {
+      jsonContent = jsonContent.substring(jsonStartIndex, jsonEndIndex + 1)
+    }
+
+    // Sanitize control characters WITHIN string values only
+    let portfolio
+    try {
+      // First attempt: direct parse
+      portfolio = JSON.parse(jsonContent)
+    } catch (firstError) {
+      console.log('⚠️ First parse failed, attempting to fix control characters...')
+      console.log('Error:', firstError)
+      console.log('Problematic JSON (first 2000 chars):', jsonContent.substring(0, 2000))
+      
+      // Second attempt: Use a more robust string sanitization
+      try {
+        // This approach processes the JSON string character by character
+        // and only escapes control characters that appear within quoted strings
+        let inString = false
+        let escaped = false
+        let result = ''
+        
+        for (let i = 0; i < jsonContent.length; i++) {
+          const char = jsonContent[i]
+          const code = char.charCodeAt(0)
+          
+          // Track if we're inside a string literal
+          if (char === '"' && !escaped) {
+            inString = !inString
+            result += char
+            continue
+          }
+          
+          // Track escape sequences
+          if (char === '\\' && !escaped) {
+            escaped = true
+            result += char
+            continue
+          }
+          
+          if (escaped) {
+            escaped = false
+            result += char
+            continue
+          }
+          
+          // If we're inside a string and encounter a control character, escape it
+          if (inString && code >= 0 && code <= 31) {
+            switch (code) {
+              case 8: result += '\\b'; break
+              case 9: result += '\\t'; break
+              case 10: result += '\\n'; break
+              case 12: result += '\\f'; break
+              case 13: result += '\\r'; break
+              default: result += '\\u' + ('0000' + code.toString(16)).slice(-4); break
+            }
+          } else {
+            result += char
+          }
+        }
+        
+        portfolio = JSON.parse(result)
+        console.log('✅ Successfully parsed after fixing control characters')
+      } catch (secondError) {
+        console.error('❌ Failed to parse even after fixing control characters:')
+        console.error('Second error:', secondError)
+        
+        // Try one more time by simply removing all control characters
+        try {
+          const cleaned = jsonContent.replace(/[\u0000-\u001F]/g, ' ')
+          portfolio = JSON.parse(cleaned)
+          console.log('✅ Successfully parsed after removing control characters')
+        } catch (thirdError) {
+          console.error('❌ All parsing attempts failed')
+          console.error('Original error:', firstError)
+          console.error('Full AI response (first 2000 chars):', content.substring(0, 2000))
+          throw new Error(`Failed to parse AI response: ${firstError instanceof Error ? firstError.message : 'Unknown error'}. Please try again.`)
+        }
+      }
+    }
     
     // Log what was extracted
     console.log('📊 Portfolio extracted:')

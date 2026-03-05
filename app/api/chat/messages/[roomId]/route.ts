@@ -4,11 +4,11 @@ import Message from '@/models/Message'
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { roomId: string } }
+  { params }: { params: Promise<{ roomId: string }> }
 ) {
   try {
     await connectDB()
-    const { roomId } = params
+    const { roomId } = await params
     const searchParams = request.nextUrl.searchParams
     
     // Cursor-based pagination (BEST for chat)

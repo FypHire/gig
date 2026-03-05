@@ -9,12 +9,12 @@ export const dynamic = 'force-dynamic'
 // POST /api/users/[id]/sync - Send sync request, accept, reject, or unsync
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const targetUserId = params.id
+    const { id: targetUserId } = await params
     const body = await request.json()
     const { userId, action } = body // action: 'request' | 'accept' | 'reject' | 'unsync'
     
@@ -265,12 +265,12 @@ export async function POST(
 // GET /api/users/[id]/sync - Check sync status between users
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const targetUserId = params.id
+    const { id: targetUserId } = await params
     const userId = request.nextUrl.searchParams.get('userId')
     
     if (!targetUserId) {

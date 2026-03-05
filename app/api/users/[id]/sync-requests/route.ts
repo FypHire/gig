@@ -8,12 +8,12 @@ export const dynamic = 'force-dynamic'
 // GET /api/users/[id]/sync-requests - Get pending sync requests (incoming and outgoing)
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const userId = params.id
+    const { id: userId } = await params
     const type = request.nextUrl.searchParams.get('type') || 'incoming' // 'incoming' | 'outgoing' | 'all'
     
     if (!userId) {

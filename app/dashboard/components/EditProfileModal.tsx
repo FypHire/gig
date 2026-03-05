@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { X, Upload, Plus, Trash2, Camera, Image as ImageIcon, FileText } from 'lucide-react'
 import ImageUpload from './ImageUpload'
 import CollegeAutocomplete from './CollegeAutocomplete'
+import { useUserStore } from '../../stores/userStore'
 
 // Load PDF.js from CDN (avoids all Node.js compatibility issues)
 declare global {
@@ -34,6 +35,7 @@ interface EditProfileModalProps {
 }
 
 export default function EditProfileModal({ profile, isOpen, onClose, onSave }: EditProfileModalProps) {
+  const { refreshUser } = useUserStore()
   const [formData, setFormData] = useState(profile)
   const [newSkill, setNewSkill] = useState('')
   const [newProjectSkill, setNewProjectSkill] = useState('')
@@ -299,12 +301,13 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
           analyzeResumeInBackground(profile._id, resumeUrl, file),
           generatePortfolioInBackground(profile._id, resumeUrl, file)
         ])
-          .then(([analysis, portfolio]) => {
+          .then(async ([analysis, portfolio]) => {
             console.log('✅ Resume analysis completed successfully')
             console.log('✅ Portfolio generation completed successfully')
             alert('🎉 AI analysis complete! Your profile and portfolio have been automatically generated from your resume.')
-            // Refresh the page to show updated data
-            window.location.reload()
+            // Refresh user data from Zustand store instead of page reload
+            await refreshUser()
+            onClose()
           })
           .catch(err => {
             console.error('❌ Resume processing failed:', err)
@@ -819,8 +822,10 @@ export default function EditProfileModal({ profile, isOpen, onClose, onSave }: E
                         }
 
                         const data = await portfolioResponse.json()
-                        alert('🎉 Portfolio generated successfully! Refreshing page...')
-                        window.location.reload()
+                        alert('🎉 Portfolio generated successfully!')
+                        // Refresh user data from Zustand store instead of page reload
+                        await refreshUser()
+                        onClose()
                       } catch (error) {
                         console.error('Portfolio generation error:', error)
                         alert(`❌ Failed to generate portfolio.\n\n${error instanceof Error ? error.message : 'Please try again.'}`)

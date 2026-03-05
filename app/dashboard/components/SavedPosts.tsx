@@ -1,11 +1,12 @@
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { ArrowLeft, Bookmark, Loader2, FolderPlus, Folder, FolderOpen, MoreHorizontal, Trash2, Plus, X } from 'lucide-react'
 import JobCard from './JobCard'
 import SocialPost from './SocialPost'
 import JobDetailsPage from './JobDetailsPage'
 import { useUserStore as useUser } from '../../stores/userStore'
+import { usePostsStore } from '../../stores/postsStore'
 import { savedPostsApi } from '../../utils/api'
 
 interface SavedPostsProps {
@@ -37,6 +38,7 @@ function saveCollections(userId: string, cols: Collection[]) {
 
 export default function SavedPosts({ onBack, onOpenProfilePopup }: SavedPostsProps) {
   const { user } = useUser()
+  const { loadSavedPosts: loadSavedCache, loadLikeStatuses } = usePostsStore()
   const [savedJobs, setSavedJobs] = useState<any[]>([])
   const [savedPosts, setSavedPosts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -83,6 +85,28 @@ export default function SavedPosts({ onBack, onOpenProfilePopup }: SavedPostsPro
       setLoading(false)
     }
   }
+
+  // Preload postsStore cache when component mounts (not after posts load)
+  useEffect(() => {
+    if (!user) return
+
+    // Load all saved posts cache - EAGERLY on mount
+    loadSavedCache(user._id)
+  }, [user, loadSavedCache])
+
+  // Load like statuses when savedPosts are available
+  const postIdsString = useMemo(() => 
+    savedPosts.map(p => p.id).join(','), 
+    [savedPosts.length, savedPosts[0]?.id, savedPosts[savedPosts.length - 1]?.id]
+  )
+  
+  useEffect(() => {
+    if (!user || savedPosts.length === 0) return
+
+    // Load like statuses for all visible saved posts
+    const postIds = savedPosts.map(p => p.id)
+    loadLikeStatuses(postIds, user._id)
+  }, [user, postIdsString, loadLikeStatuses]) // Only re-run if post IDs change
 
   const handleUnsave = async (postId: string, type: 'job' | 'post') => {
     if (!user) return

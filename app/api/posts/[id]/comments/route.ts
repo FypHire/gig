@@ -10,12 +10,12 @@ export const dynamic = 'force-dynamic'
 // GET /api/posts/[id]/comments - Get comments for a post with pagination
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
 
-    const postId = params.id
+    const { id: postId } = await params
     const searchParams = request.nextUrl.searchParams
     const limit = parseInt(searchParams.get('limit') || '20', 10)
     const skip = parseInt(searchParams.get('skip') || '0', 10)
@@ -96,12 +96,12 @@ export async function GET(
 // POST /api/posts/[id]/comments - Add a new comment to a post
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
 
-    const postId = params.id
+    const { id: postId } = await params
     const body = await request.json()
     const { userId, content } = body
 

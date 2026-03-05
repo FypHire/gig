@@ -8,12 +8,12 @@ export const dynamic = 'force-dynamic'
 // GET /api/jobs/[id]/check-application - Check if user has already applied to a job
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const jobId = params.id
+    const { id: jobId } = await params
     const userId = request.nextUrl.searchParams.get('userId')
     
     if (!userId) {

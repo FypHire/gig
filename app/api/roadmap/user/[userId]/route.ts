@@ -5,13 +5,14 @@ import Roadmap from '@/models/Roadmap'
 // GET - Fetch user's roadmaps
 export async function GET(
   request: NextRequest,
-  { params }: { params: { userId: string } }
+  { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
     await dbConnect()
 
+    const { userId } = await params
     // Optimized query with selective fields (exclude large nested data)
-    const roadmaps = await Roadmap.find({ userId: params.userId })
+    const roadmaps = await Roadmap.find({ userId })
       .select('userId title goal description assessmentData visualizationType currentLevel overallProgress status createdAt updatedAt lastAccessedAt')
       .sort({ lastAccessedAt: -1 })
       .lean()

@@ -5,12 +5,12 @@ import Notification from '../../../../models/Notification'
 // PATCH /api/notifications/[id] - Mark notification as read/unread
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const notificationId = typeof params.id === 'string' ? params.id : String(params.id)
+    const { id: notificationId } = await params
     const body = await request.json()
     const { read } = body
     
@@ -40,12 +40,12 @@ export async function PATCH(
 // DELETE /api/notifications/[id] - Delete a notification
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const notificationId = typeof params.id === 'string' ? params.id : String(params.id)
+    const { id: notificationId } = await params
     
     const notification = await Notification.findByIdAndDelete(notificationId)
     

@@ -7,11 +7,12 @@ import { ObjectId } from 'mongodb'
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
+    const { id } = await params
     const { userId, userDetails } = await request.json()
     
     if (!userId || !userDetails) {
@@ -22,7 +23,7 @@ export async function POST(
     }
     
     // Find the job
-    const job = await JobPost.findById(params.id)
+    const job = await JobPost.findById(id)
     
     if (!job) {
       return NextResponse.json(
@@ -161,12 +162,13 @@ export async function POST(
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const job = await JobPost.findById(params.id)
+    const { id } = await params
+    const job = await JobPost.findById(id)
       .populate('applicants.userId', 'name email profilePicture')
       .select('applicants')
     

@@ -5,12 +5,13 @@ import JobOpening from '@/models/JobOpening'
 // GET - Fetch single job opening
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const jobOpening = await JobOpening.findById(params.id)
+    const { id } = await params
+    const jobOpening = await JobOpening.findById(id)
     
     if (!jobOpening) {
       return NextResponse.json(

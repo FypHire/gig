@@ -6,14 +6,15 @@ import Organization from '../../../../../models/Organization'
 // GET /api/organizations/[orgId]/posts - Get organization posts
 export async function GET(
   request: NextRequest,
-  { params }: { params: { orgId: string } }
+  { params }: { params: Promise<{ orgId: string }> }
 ) {
   try {
     await connectDB()
     
+    const { orgId } = await params
     // Find organization by organizationId (PropelAuth ID)
     const organization = await Organization.findOne({ 
-      organizationId: params.orgId 
+      organizationId: orgId 
     })
     
     if (!organization) {
@@ -66,11 +67,12 @@ export async function GET(
 // POST /api/organizations/[orgId]/posts - Create organization post
 export async function POST(
   request: NextRequest,
-  { params }: { params: { orgId: string } }
+  { params }: { params: Promise<{ orgId: string }> }
 ) {
   try {
     await connectDB()
     
+    const { orgId } = await params
     const body = await request.json()
     const {
       postedBy, // User ID who is creating the post on behalf of org
@@ -85,7 +87,7 @@ export async function POST(
     
     // Find organization by organizationId (PropelAuth ID)
     const organization = await Organization.findOne({ 
-      organizationId: params.orgId 
+      organizationId: orgId 
     })
     
     if (!organization) {

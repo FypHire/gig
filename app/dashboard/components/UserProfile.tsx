@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Edit3, MapPin, Calendar, Link2, ExternalLink, Play, Pause, Code, Star, MessageSquare, Plus, Bookmark, User, Users, UserCheck, ArrowLeft, FileText, X } from 'lucide-react'
 import SocialPost from './SocialPost'
 import JobCard from './JobCard'
@@ -10,6 +10,7 @@ import SavedPosts from './SavedPosts'
 import SyncButton from './SyncButton'
 import SyncedUsersModal from './SyncedUsersModal'
 import { useUserStore as useUser } from '../../stores/userStore'
+import { usePostsStore } from '../../stores/postsStore'
 import { postsApi, jobApi, applicationApi, syncApi, profileApi } from '../../utils/api'
 
 // Utility function to format time ago
@@ -51,6 +52,7 @@ interface UserProfileProps {
 
 export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUser, onOpenProfilePopup }: UserProfileProps) {
   const { user: currentUser, refreshUser, currentOrganization } = useUser()
+  const { loadSavedPosts, loadLikeStatuses } = usePostsStore()
   const [viewingUser, setViewingUser] = useState<any>(null)
   const [isViewingOtherUser, setIsViewingOtherUser] = useState(false)
   const [activeTab, setActiveTab] = useState('posts')
@@ -192,6 +194,28 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
 
     loadUserData()
   }, [currentUser, viewingUserId, refreshTrigger])
+
+  // Preload postsStore cache when component mounts (not after posts load)
+  useEffect(() => {
+    if (!currentUser) return
+
+    // Load all saved posts once for caching - EAGERLY on mount
+    loadSavedPosts(currentUser._id)
+  }, [currentUser, loadSavedPosts])
+
+  // Load like statuses when userPosts are available
+  const postIdsString = useMemo(() => 
+    userPosts.map(p => p.id).join(','), 
+    [userPosts.length, userPosts[0]?.id, userPosts[userPosts.length - 1]?.id]
+  )
+  
+  useEffect(() => {
+    if (!currentUser || userPosts.length === 0) return
+
+    // Load like statuses for all visible posts
+    const postIds = userPosts.map(p => p.id)
+    loadLikeStatuses(postIds, currentUser._id)
+  }, [currentUser, postIdsString, loadLikeStatuses]) // Only re-run if post IDs change
 
   // Determine which user to display
   const displayUser = isViewingOtherUser ? viewingUser : currentUser
@@ -360,7 +384,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
       })
 
       console.log('Profile updated successfully:', response)
-      // Refresh user data to show updated profile
+      // Refresh user data from Zustand store to show updated profile
       await refreshUser()
 
       // Trigger a reload of user data in this component

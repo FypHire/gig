@@ -7,13 +7,13 @@ const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY
 // Generate quiz for a specific node
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
     const { nodeId } = await request.json()
-    const roadmapId = params.id
+    const { id: roadmapId } = await params
 
     if (!nodeId) {
       return NextResponse.json(
@@ -68,13 +68,13 @@ export async function POST(
 // Submit quiz answers and update node
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
     const { nodeId, answers, score } = await request.json()
-    const roadmapId = params.id
+    const { id: roadmapId } = await params
 
     if (!nodeId || !answers || score === undefined) {
       return NextResponse.json(

@@ -7,12 +7,12 @@ export const dynamic = 'force-dynamic'
 // GET /api/users/[id]/saved/[postId] - Check if a specific post is saved by the user
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string; postId: string } }
+  { params }: { params: Promise<{ id: string; postId: string }> }
 ) {
   try {
     await connectDB()
 
-    const { id: userId, postId } = params
+    const { id: userId, postId } = await params
 
     if (!userId || !postId) {
       return NextResponse.json(

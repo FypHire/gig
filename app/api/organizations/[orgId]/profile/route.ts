@@ -5,13 +5,14 @@ import Organization from '../../../../../models/Organization'
 // GET /api/organizations/[orgId]/profile - Get organization profile
 export async function GET(
   request: NextRequest,
-  { params }: { params: { orgId: string } }
+  { params }: { params: Promise<{ orgId: string }> }
 ) {
   try {
     await connectDB()
     
+    const { orgId } = await params
     const organization = await Organization.findOne({ 
-      organizationId: params.orgId 
+      organizationId: orgId 
     }).populate('ownerId', 'name email profilePicture').lean()
     
     if (!organization) {
@@ -37,10 +38,12 @@ export async function GET(
 // PUT /api/organizations/[orgId]/profile - Update organization profile
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { orgId: string } }
+  { params }: { params: Promise<{ orgId: string }> }
 ) {
   try {
     await connectDB()
+    
+    const { orgId } = await params
     
     const body = await request.json()
     const {
@@ -69,7 +72,7 @@ export async function PUT(
     if (bannerImage !== undefined) updateData.bannerImage = bannerImage
     
     const organization = await Organization.findOneAndUpdate(
-      { organizationId: params.orgId },
+      { organizationId: orgId },
       { $set: updateData },
       { new: true, runValidators: true }
     ).populate('ownerId', 'name email profilePicture')

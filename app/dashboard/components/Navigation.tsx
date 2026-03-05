@@ -6,6 +6,7 @@ import { useUserStore as useUser } from '../../stores/userStore'
 import { useRedirectFunctions } from '@propelauth/react'
 import OrganizationSwitchDropdown from './OrganizationSwitchDropdown'
 import SettingsModal from './SettingsModal'
+import NotificationBell from './NotificationBell'
 
 
 // Define the colors/sizes outside if possible, but keeping it inline for this example
@@ -116,41 +117,51 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
                 className="h-10 w-auto hidden dark:block"
               />
             </div>
-            {/* Collapse Button (Visible when expanded) */}
-            <button
-              onClick={() => setIsSidebarCollapsed(true)}
-              className="p-1.5 rounded-full bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
-              title="Collapse sidebar"
-            >
-              <ChevronRight size={18} className="rotate-180" />
-            </button>
+            <div className="flex items-center gap-2">
+              {/* Notification Bell */}
+              <NotificationBell />
+              {/* Collapse Button (Visible when expanded) */}
+              <button
+                onClick={() => setIsSidebarCollapsed(true)}
+                className="p-1.5 rounded-full bg-primary text-black hover:bg-primary/90 transition-colors shadow-sm"
+                title="Collapse sidebar"
+              >
+                <ChevronRight size={18} className="rotate-180" />
+              </button>
+            </div>
           </>
         ) : (
           // === Collapsed State: Logo and Arrow Side-by-Side ===
-          <div className="flex items-center justify-between w-full">
+          <div className="flex flex-col items-center gap-2 w-full">
+            <div className="flex items-center justify-between w-full">
+              {/* ⭐️ Logo Box: Cleaned up for a side-by-side layout ⭐️ */}
+              <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
+                <img
+                  src="/assets/minimaliocnFH.png"
+                  alt="FypHire"
+                  className="w-100 h-100 object-contain dark:hidden"
+                />
+                <img
+                  src="/assets/minimaliconFHwhite.png"
+                  alt="FypHire"
+                  className="w-100 h-100 object-contain hidden dark:block"
+                />
+              </div>
 
-            {/* ⭐️ Logo Box: Cleaned up for a side-by-side layout ⭐️ */}
-            <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
-              <img
-                src="/assets/minimaliocnFH.png"
-                alt="FypHire"
-                className="w-100 h-100 object-contain dark:hidden"
-              />
-              <img
-                src="/assets/minimaliconFHwhite.png"
-                alt="FypHire"
-                className="w-100 h-100 object-contain hidden dark:block"
-              />
+              {/* ⭐️ EXPAND ARROW: Sits to the right of the logo ⭐️ */}
+              <button
+                onClick={() => setIsSidebarCollapsed(false)}
+                className="p-1 rounded-full text-text_primary-light dark:text-text_primary-dark hover:bg-background-light dark:hover:bg-surface-dark transition-colors flex-shrink-0"
+                title="Expand sidebar"
+              >
+                <ChevronRight size={18} />
+              </button>
             </div>
-
-            {/* ⭐️ EXPAND ARROW: Sits to the right of the logo ⭐️ */}
-            <button
-              onClick={() => setIsSidebarCollapsed(false)}
-              className="p-1 rounded-full text-text_primary-light dark:text-text_primary-dark hover:bg-background-light dark:hover:bg-surface-dark transition-colors flex-shrink-0"
-              title="Expand sidebar"
-            >
-              <ChevronRight size={18} />
-            </button>
+            
+            {/* Notification Bell in collapsed view */}
+            <div className="w-full flex justify-center">
+              <NotificationBell />
+            </div>
           </div>
         )}
       </div>

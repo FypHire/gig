@@ -8,12 +8,12 @@ export const dynamic = 'force-dynamic'
 // GET /api/users/[id]/public - Get public profile data for a user
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
 
-    const userId = params.id
+    const { id: userId } = await params
     const limit = parseInt(request.nextUrl.searchParams.get('limit') || '10')
     const page = parseInt(request.nextUrl.searchParams.get('page') || '1')
 

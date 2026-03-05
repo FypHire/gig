@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter, User, Users, MessageCircle, Sparkles, Calendar, Building2 } from 'lucide-react'
 import JobCard from './JobCard'
 import CreatePost from './CreatePost'
@@ -8,6 +8,7 @@ import SocialPost from './SocialPost'
 import { timeAgo } from '../../utils/dateUtils'
 import { useToast } from '../../components/ToastProvider'
 import { useUserStore as useUser } from '../../stores/userStore'
+import { usePostsStore } from '../../stores/postsStore'
 import { jobApi, postsApi, userApi, ApiError } from '../../utils/api'
 import SyncButton from './SyncButton'
 import { analyzeSearchQuery, filterJobsBySemanticParams, rankJobsByRelevance, filterSocialPostsBySemanticParams, rankSocialPostsByRelevance, SemanticSearchParams } from '../../utils/semanticSearch'
@@ -17,6 +18,7 @@ import { useSearchStore } from '../../stores/searchStore'
 
 export default function JobFeed() {
   const { user, isProfessional, professionalDetails } = useUser()
+  const { loadSavedPosts, loadLikeStatuses, loadJobLikeStatuses } = usePostsStore()
   const { setActiveTab, setSelectedJob: onJobClick, setProfilePopupUserId, setSelectedPostId } = useDashboardStore()
   const onOpenProfilePopup = setProfilePopupUserId
   const onPostClick = setSelectedPostId
@@ -157,6 +159,42 @@ export default function JobFeed() {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [postsLimit])
+
+  // Preload postsStore cache when component mounts (not after posts load)
+  useEffect(() => {
+    if (!user) return
+
+    // Load all saved posts once for caching - EAGERLY on mount
+    loadSavedPosts(user._id)
+  }, [user, loadSavedPosts])
+
+  // Load like statuses when socialPosts are available
+  const postIdsString = useMemo(() => 
+    socialPosts.map(p => p.id).join(','), 
+    [socialPosts.length, socialPosts[0]?.id, socialPosts[socialPosts.length - 1]?.id]
+  )
+  
+  useEffect(() => {
+    if (!user || socialPosts.length === 0) return
+
+    // Load like statuses for all visible posts
+    const postIds = socialPosts.map(p => p.id)
+    loadLikeStatuses(postIds, user._id)
+  }, [user, postIdsString, loadLikeStatuses]) // Only re-run if post IDs change
+
+  // Load job like statuses when jobs are available
+  const jobIdsString = useMemo(() => 
+    jobs.map(j => j.id || (j as any)._id).join(','), 
+    [jobs.length, jobs[0]?.id || (jobs[0] as any)?._id, jobs[jobs.length - 1]?.id || (jobs[jobs.length - 1] as any)?._id]
+  )
+  
+  useEffect(() => {
+    if (!user || jobs.length === 0) return
+
+    // Load like statuses for all visible jobs
+    const jobIds = jobs.map(j => j.id || (j as any)._id)
+    loadJobLikeStatuses(jobIds, user._id)
+  }, [user, jobIdsString, loadJobLikeStatuses]) // Only re-run if job IDs change
 
   // Listen for job posted events to refresh the feed
   useEffect(() => {

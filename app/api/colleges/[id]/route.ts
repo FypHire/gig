@@ -5,12 +5,13 @@ import College from '@/models/College'
 // GET - Fetch a single college by ID
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await dbConnect()
 
-    const college = await College.findById(params.id).lean()
+    const { id } = await params
+    const college = await College.findById(id).lean()
 
     if (!college) {
       return NextResponse.json(

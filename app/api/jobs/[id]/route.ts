@@ -5,12 +5,13 @@ import JobPost from '../../../../models/JobPost'
 // GET /api/jobs/[id] - Get a specific job post
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const job = await JobPost.findById(params.id)
+    const { id } = await params
+    const job = await JobPost.findById(id)
       .populate('postedBy', 'name email isProfessional professionalDetails')
       .populate('applicants', 'name email bio')
       .lean() as any
@@ -55,10 +56,12 @@ export async function GET(
 // PUT /api/jobs/[id] - Update a specific job post
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
+    
+    const { id } = await params
     
     const body = await request.json()
     const {
@@ -127,12 +130,13 @@ export async function PUT(
 // DELETE /api/jobs/[id] - Delete a specific job post
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const job = await JobPost.findByIdAndDelete(params.id)
+    const { id } = await params
+    const job = await JobPost.findByIdAndDelete(id)
     
     if (!job) {
       return NextResponse.json(

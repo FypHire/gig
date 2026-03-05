@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { Map, Clock, Heart, MessageCircle, Bookmark, Share2 } from 'lucide-react'
 import { timeAgo } from '../../utils/dateUtils'
 import { useUserStore as useUser } from '../../stores/userStore'
+import { usePostsStore } from '../../stores/postsStore'
 import ShareModal from './ShareModal'
 
 interface Job {
@@ -31,6 +32,7 @@ interface JobCardProps {
 
 export default function JobCard({ job, onClick, onViewUser, isFirst }: JobCardProps) {
   const { user } = useUser()
+  const { getJobLikeStatus, toggleJobLike } = usePostsStore()
   const [isLiked, setIsLiked] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
   const [likeCount, setLikeCount] = useState(job.likeCount || 0) // Initialize from job prop
@@ -42,71 +44,32 @@ export default function JobCard({ job, onClick, onViewUser, isFirst }: JobCardPr
   const [submitting, setSubmitting] = useState(false)
   const [loadingComments, setLoadingComments] = useState(false)
 
-  // Load like status on component mount - ALWAYS from API
-  // Comment count is already in job object, no need to fetch separately
+  // Load like status from store cache only (no fallback API calls!)
   useEffect(() => {
-    const loadLikeStatus = async () => {
-      try {
-        const jobId = job.id || (job as any)._id
-        const url = user?._id
-          ? `/api/jobs/${jobId}/like?userId=${user._id}`
-          : `/api/jobs/${jobId}/like`
-
-        const response = await fetch(url)
-        const data = await response.json()
-
-        if (data.success) {
-          setLikeCount(data.likeCount || 0)
-          if (user) {
-            setIsLiked(data.isLiked || false)
-          }
-        }
-      } catch (error) {
-        console.error('Failed to load like status:', error)
-        setLikeCount(job.likeCount || 0)
-        setIsLiked(false)
-      }
+    const jobId = job.id || (job as any)._id
+    const cachedStatus = getJobLikeStatus(jobId)
+    if (cachedStatus) {
+      setIsLiked(cachedStatus.isLiked)
+      setLikeCount(cachedStatus.likeCount)
     }
+    // Parent components handle loading cache - no fallback needed
+  }, [job.id || (job as any)._id, getJobLikeStatus])
 
-    loadLikeStatus()
-  }, [job.id || (job as any)._id, user?._id, job.likeCount])
-
-  // Like functionality - Save to backend
+  // Like functionality using Zustand store
   const handleLike = async (e: React.MouseEvent) => {
     e.stopPropagation()
     if (!user) {
-      // Show login prompt or redirect
       window.location.href = '/'
       return
     }
 
-    // Optimistic update
-    const newLikedState = !isLiked
-    setIsLiked(newLikedState)
-    setLikeCount(prev => newLikedState ? prev + 1 : prev - 1)
-
     try {
       const jobId = job.id || (job as any)._id
-      const response = await fetch(`/api/jobs/${jobId}/like`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user._id })
-      })
-      const data = await response.json()
-
-      if (data.success) {
-        setIsLiked(data.isLiked)
-        setLikeCount(data.likeCount)
-      } else {
-        // Revert on error
-        setIsLiked(!newLikedState)
-        setLikeCount(prev => newLikedState ? prev - 1 : prev + 1)
-      }
+      const newStatus = await toggleJobLike(jobId, user._id)
+      setIsLiked(newStatus.isLiked)
+      setLikeCount(newStatus.likeCount)
     } catch (error) {
       console.error('Failed to like job:', error)
-      // Revert on error
-      setIsLiked(!newLikedState)
-      setLikeCount(prev => newLikedState ? prev - 1 : prev + 1)
     }
   }
 

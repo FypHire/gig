@@ -8,12 +8,12 @@ import errorLogger from '../../../../utils/errorLogger'
 // GET /api/jobs/[id]/applicants - Get all applicants for a specific job
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const jobId = params.id
+    const { id: jobId } = await params
     
     // Find the job and get applicants with all necessary fields
     const job = await JobPost.findById(jobId)
@@ -69,12 +69,12 @@ export async function GET(
 // PUT /api/jobs/[id]/applicants - Update applicant status or round information
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const jobId = params.id
+    const { id: jobId } = await params
     const body = await request.json()
     const { applicantId, status, roundUpdate, nextRoundDate } = body
     

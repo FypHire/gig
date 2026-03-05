@@ -5,12 +5,12 @@ import User from '../../../../../models/User'
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const userId = params.id
+    const { id: userId } = await params
     
     if (!userId) {
       return NextResponse.json(

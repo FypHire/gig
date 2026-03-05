@@ -5,12 +5,13 @@ import Course from '@/models/Course'
 // DELETE - Delete a course (admin)
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await dbConnect()
 
-    const course = await Course.findByIdAndDelete(params.id)
+    const { id } = await params
+    const course = await Course.findByIdAndDelete(id)
 
     if (!course) {
       return NextResponse.json(

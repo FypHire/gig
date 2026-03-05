@@ -5,13 +5,12 @@ import User from '../../../../models/User'
 // GET /api/users/[id] - Get a specific user
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    // Ensure params.id is a string (handle cases where it might be an object)
-    const userId = typeof params.id === 'string' ? params.id : String(params.id)
+    const { id: userId } = await params
     
     // Validate that userId is not "[object Object]" or empty
     if (!userId || userId === '[object Object]' || userId.trim() === '') {
@@ -54,16 +53,14 @@ export async function GET(
 // PUT /api/users/[id] - Update a specific user
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    // Ensure params.id is a string (handle cases where it might be an object)
-    const userId = typeof params.id === 'string' ? params.id : String(params.id)
+    const { id: userId } = await params
     
-    // Validate that userId is not "[object Object]" or empty
-    if (!userId || userId === '[object Object]' || userId.trim() === '') {
+    if (!userId) {
       return NextResponse.json(
         { error: 'Invalid user ID' },
         { status: 400 }
@@ -123,16 +120,14 @@ export async function PUT(
 // DELETE /api/users/[id] - Delete a specific user
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    // Ensure params.id is a string (handle cases where it might be an object)
-    const userId = typeof params.id === 'string' ? params.id : String(params.id)
+    const { id: userId } = await params
     
-    // Validate that userId is not "[object Object]" or empty
-    if (!userId || userId === '[object Object]' || userId.trim() === '') {
+    if (!userId) {
       return NextResponse.json(
         { error: 'Invalid user ID' },
         { status: 400 }

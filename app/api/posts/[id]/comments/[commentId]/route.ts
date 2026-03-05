@@ -9,12 +9,12 @@ export const dynamic = 'force-dynamic'
 // PUT /api/posts/[id]/comments/[commentId] - Update a comment
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string; commentId: string } }
+  { params }: { params: Promise<{ id: string; commentId: string }> }
 ) {
   try {
     await connectDB()
     
-    const { id: postId, commentId } = params
+    const { id: postId, commentId } = await params
     const body = await request.json()
     const { userId, content } = body
     
@@ -113,12 +113,12 @@ export async function PUT(
 // DELETE /api/posts/[id]/comments/[commentId] - Delete a comment
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string; commentId: string } }
+  { params }: { params: Promise<{ id: string; commentId: string }> }
 ) {
   try {
     await connectDB()
     
-    const { id: postId, commentId } = params
+    const { id: postId, commentId } = await params
     const userId = request.nextUrl.searchParams.get('userId')
     
     if (!postId || !commentId || !userId) {

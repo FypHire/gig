@@ -7,12 +7,12 @@ export const dynamic = 'force-dynamic'
 // PUT /api/users/[id]/profile - Update user profile (including profile picture and banner)
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
 
-    const userId = params.id
+    const { id: userId } = await params
     const body = await request.json()
     const {
       profilePicture,

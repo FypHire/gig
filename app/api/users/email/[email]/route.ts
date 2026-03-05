@@ -5,12 +5,13 @@ import User from '../../../../../models/User'
 // GET /api/users/email/[email] - Get user by email
 export async function GET(
   request: NextRequest,
-  { params }: { params: { email: string } }
+  { params }: { params: Promise<{ email: string }> }
 ) {
   try {
     await connectDB()
     
-    const user = await User.findOne({ email: params.email })
+    const { email } = await params
+    const user = await User.findOne({ email })
       .select('-__v')
       .lean()
     

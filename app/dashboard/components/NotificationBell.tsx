@@ -2,11 +2,12 @@
 
 import React, { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { Bell, X, Check, Trash2, ExternalLink } from 'lucide-react'
+import { Bell, X, Check, Trash2, ExternalLink, UserCheck, UserX } from 'lucide-react'
 import { useNotificationsStore } from '../../stores/notificationsStore'
 import { useUserStore as useUser } from '../../stores/userStore'
 import { useFirebaseMessaging } from '../../hooks/useFirebaseMessaging'
 import { INotification } from '../../../models/Notification'
+import { syncApi } from '../../utils/api'
 
 export default function NotificationBell() {
   const { user } = useUser()
@@ -15,6 +16,7 @@ export default function NotificationBell() {
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 })
   const buttonRef = useRef<HTMLButtonElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const [syncActionLoading, setSyncActionLoading] = useState<string | null>(null)
 
   const {
     notifications,
@@ -34,6 +36,29 @@ export default function NotificationBell() {
     }
     return () => stopPolling()
   }, [userId])
+
+  const handleSyncAction = async (notificationId: string, action: 'accept' | 'reject', fromUserId: string) => {
+    if (!userId || syncActionLoading) return
+
+    try {
+      setSyncActionLoading(notificationId)
+      
+      if (action === 'accept') {
+        await syncApi.acceptSync(fromUserId, userId)
+      } else {
+        await syncApi.rejectSync(fromUserId, userId)
+      }
+
+      // Mark notification as read and refresh
+      await markAsRead(notificationId)
+      await fetchNotifications(userId)
+    } catch (error) {
+      console.error('Failed to process sync action:', error)
+      alert('Failed to process sync action. Please try again.')
+    } finally {
+      setSyncActionLoading(null)
+    }
+  }
 
   // Set up Firebase Cloud Messaging for push notifications
   useFirebaseMessaging({
@@ -360,7 +385,35 @@ export default function NotificationBell() {
                         </div>
 
                         {/* Actions */}
-                        <div className="flex items-center gap-2 mt-3">
+                        <div className="flex items-center gap-2 mt-3 flex-wrap">
+                          {/* Sync Request Accept/Reject Buttons */}
+                          {notification.type === 'sync_request' && notification.metadata?.fromUserId && (
+                            <>
+                              <button
+                                onClick={() => handleSyncAction(notification._id, 'accept', notification.metadata.fromUserId)}
+                                disabled={syncActionLoading === notification._id}
+                                className="text-xs bg-primary text-black px-3 py-1.5 rounded-md hover:bg-primary/90 flex items-center gap-1 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {syncActionLoading === notification._id ? (
+                                  <div className="w-3 h-3 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
+                                ) : (
+                                  <>
+                                    <UserCheck size={14} />
+                                    Accept
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                onClick={() => handleSyncAction(notification._id, 'reject', notification.metadata.fromUserId)}
+                                disabled={syncActionLoading === notification._id}
+                                className="text-xs bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-3 py-1.5 rounded-md hover:bg-gray-300 dark:hover:bg-gray-600 flex items-center gap-1 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                <UserX size={14} />
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          
                           {!notification.read && (
                             <button
                               onClick={() => markAsRead(notification._id)}

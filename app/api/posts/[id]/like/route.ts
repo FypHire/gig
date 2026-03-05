@@ -10,12 +10,12 @@ export const dynamic = 'force-dynamic'
 // POST /api/posts/[id]/like - Toggle like on a post
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const postId = params.id
+    const { id: postId } = await params
     const body = await request.json()
     const { userId } = body
     
@@ -120,12 +120,12 @@ export async function POST(
 // GET /api/posts/[id]/like - Check if user has liked the post and get like count
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const postId = params.id
+    const { id: postId } = await params
     const userId = request.nextUrl.searchParams.get('userId')
     
     if (!postId) {

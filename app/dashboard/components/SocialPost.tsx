@@ -6,6 +6,7 @@ import useSWR, { mutate } from 'swr'
 import { Heart, MessageCircle, Share2, Bookmark, Edit3, Trash2 } from 'lucide-react'
 import { timeAgo } from '../../utils/dateUtils'
 import { useUserStore as useUser } from '../../stores/userStore'
+import { usePostsStore } from '../../stores/postsStore'
 import { postsApi, savedPostsApi } from '../../utils/api'
 import { getSocket, disconnectSocket, PostLikeEvent, PostCommentEvent, CommentLikeEvent } from '../../utils/socket'
 import ShareModal from './ShareModal'
@@ -75,6 +76,7 @@ interface SocialPostProps {
 
 export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup, onDelete, onPostClick }: SocialPostProps) {
   const { user } = useUser()
+  const { isSaved: isPostSaved, getLikeStatus, toggleSavedPost, toggleLike, isLoadingLikes, cacheInitialized } = usePostsStore()
   const [isLiked, setIsLiked] = useState(false)
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [likeCount, setLikeCount] = useState(0) // Always start with 0, will be updated from API
@@ -98,40 +100,18 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const commentsEnabled = post.commentsEnabled !== false // Default to true
   const socketRef = useRef<any>(null)
 
-  // SWR for saved status - cached and deduplicated across all posts
-  const savedStatusKey = user ? `/api/users/${user._id}/saved/${post.id}` : null
-  const { data: savedData } = useSWR(
-    savedStatusKey,
-    savedStatusFetcher,
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
-      dedupingInterval: 60000, // Cache for 1 minute
-      errorRetryCount: 1
-    }
-  )
-  const isSaved = savedData?.isSaved ?? false
+  // Get saved status from Zustand store cache
+  const isSaved = isPostSaved(post.id)
 
-  // Load like status and counts on component mount - ALWAYS from API
+  // Load like status from store cache only (no fallback API calls!)
   useEffect(() => {
-    const loadLikeStatus = async () => {
-      try {
-        // Always fetch like count from API, even if no user
-        const response = await postsApi.getLikeStatus(post.id, user?._id)
-        setLikeCount(response.likeCount || 0)
-        if (user) {
-          setIsLiked(response.isLiked || false)
-        }
-      } catch (error) {
-        console.error('Failed to load like status:', error)
-        // On error, set to 0 (not random values)
-        setLikeCount(0)
-        setIsLiked(false)
-      }
+    const cachedStatus = getLikeStatus(post.id)
+    if (cachedStatus) {
+      setIsLiked(cachedStatus.isLiked)
+      setLikeCount(cachedStatus.likeCount)
     }
-
-    loadLikeStatus()
-  }, [post.id, user?._id])
+    // Parent components handle loading cache - no fallback needed
+  }, [post.id, getLikeStatus])
 
   // Load comment count from post prop (should be from API response)
   useEffect(() => {
@@ -194,7 +174,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     }
   }, [post.id, user, showComments])
 
-  // Like functionality using real API
+  // Like functionality using Zustand store
   const handleLike = async (e: React.MouseEvent) => {
     e.stopPropagation()
     if (!user) {
@@ -203,32 +183,23 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
     }
 
     try {
-      const response = await postsApi.toggleLike(post.id, user._id)
-      setIsLiked(response.isLiked)
-      setLikeCount(response.likeCount)
+      const newStatus = await toggleLike(post.id, user._id)
+      setIsLiked(newStatus.isLiked)
+      setLikeCount(newStatus.likeCount)
     } catch (error) {
       console.error('Failed to like post:', error)
     }
   }
 
-  // Save functionality using real API with SWR cache update
+  // Save functionality using Zustand store
   const handleSave = async (e: React.MouseEvent) => {
     e.stopPropagation()
     if (!user) return
 
     try {
-      // Optimistic update
-      const newSavedStatus = !isSaved
-      mutate(savedStatusKey, { success: true, isSaved: newSavedStatus, postId: post.id }, false)
-      
-      const response = await savedPostsApi.toggleSavedPost(user._id, post.id)
-      
-      // Update cache with actual response
-      mutate(savedStatusKey, { success: true, isSaved: response.isSaved, postId: post.id })
+      await toggleSavedPost(user._id, post.id)
     } catch (error) {
       console.error('Failed to save post:', error)
-      // Revert on error
-      mutate(savedStatusKey)
     }
   }
 

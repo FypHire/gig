@@ -9,12 +9,12 @@ export const dynamic = 'force-dynamic'
 // POST /api/posts/[id]/comments/[commentId]/like - Toggle like on a comment
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string; commentId: string } }
+  { params }: { params: Promise<{ id: string; commentId: string }> }
 ) {
   try {
     await connectDB()
     
-    const { id: postId, commentId } = params
+    const { id: postId, commentId } = await params
     const body = await request.json()
     const { userId } = body
     
@@ -101,12 +101,12 @@ export async function POST(
 // GET /api/posts/[id]/comments/[commentId]/like - Check if user has liked the comment
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string; commentId: string } }
+  { params }: { params: Promise<{ id: string; commentId: string }> }
 ) {
   try {
     await connectDB()
     
-    const { id: postId, commentId } = params
+    const { id: postId, commentId } = await params
     const userId = request.nextUrl.searchParams.get('userId')
     
     if (!postId || !commentId) {

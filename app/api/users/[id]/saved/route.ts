@@ -9,12 +9,12 @@ export const dynamic = 'force-dynamic'
 // GET /api/users/[id]/saved - Get user's saved posts
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
 
-    const userId = params.id
+    const { id: userId } = await params
     const limit = parseInt(request.nextUrl.searchParams.get('limit') || '20')
     const page = parseInt(request.nextUrl.searchParams.get('page') || '1')
 
@@ -114,12 +114,12 @@ export async function GET(
 // POST /api/users/[id]/saved - Save or unsave a post
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
 
-    const userId = params.id
+    const { id: userId } = await params
     const body = await request.json()
     const { postId, type = 'post' } = body
 

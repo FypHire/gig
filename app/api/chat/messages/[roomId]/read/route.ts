@@ -4,11 +4,11 @@ import Message from '@/models/Message'
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { roomId: string } }
+  { params }: { params: Promise<{ roomId: string }> }
 ) {
   try {
     await connectDB()
-    const { roomId } = params
+    const { roomId } = await params
     const body = await request.json()
     const { userId } = body
 

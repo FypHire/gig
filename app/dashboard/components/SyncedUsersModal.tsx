@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { X, Users, Search } from 'lucide-react'
 import { syncApi } from '../../utils/api'
 import SyncButton from './SyncButton'
+import { useDashboardStore } from '../../stores/dashboardStore'
 
 interface SyncedUsersModalProps {
   isOpen: boolean
@@ -18,6 +19,7 @@ export default function SyncedUsersModal({
   userId, 
   userName 
 }: SyncedUsersModalProps) {
+  const { setProfilePopupUserId } = useDashboardStore()
   const [users, setUsers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -128,8 +130,14 @@ export default function SyncedUsersModal({
           ) : (
             <div className="p-4 space-y-3">
               {filteredUsers.map((user) => (
-                <div key={user._id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                  <div className="flex items-center gap-3">
+                <div key={user._id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors">
+                  <div 
+                    className="flex items-center gap-3 flex-1 cursor-pointer"
+                    onClick={() => {
+                      setProfilePopupUserId(user._id)
+                      onClose()
+                    }}
+                  >
                     <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center">
                       {user.profilePicture ? (
                         <img
@@ -144,7 +152,7 @@ export default function SyncedUsersModal({
                       )}
                     </div>
                     <div>
-                      <h4 className="font-medium text-gray-900 dark:text-white">
+                      <h4 className="font-medium text-gray-900 dark:text-white hover:text-primary transition-colors">
                         {user.name}
                       </h4>
                       <p className="text-sm text-gray-500 dark:text-gray-400">
@@ -157,11 +165,13 @@ export default function SyncedUsersModal({
                       )}
                     </div>
                   </div>
-                  <SyncButton
-                    targetUserId={user._id}
-                    targetUserName={user.name}
-                    className="text-xs"
-                  />
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <SyncButton
+                      targetUserId={user._id}
+                      targetUserName={user.name}
+                      className="text-xs"
+                    />
+                  </div>
                 </div>
               ))}
             </div>

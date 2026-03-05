@@ -5,12 +5,12 @@ import User from '../../../../../models/User'
 // POST /api/users/[id]/fcm-token - Save FCM token for push notifications
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
     
-    const userId = typeof params.id === 'string' ? params.id : String(params.id)
+    const { id: userId } = await params
     const body = await request.json()
     const { fcmToken } = body
     

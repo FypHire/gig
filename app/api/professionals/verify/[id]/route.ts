@@ -5,10 +5,12 @@ import User from '../../../../../models/User'
 // PUT /api/professionals/verify/[id] - Update professional verification status
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     await connectDB()
+    
+    const { id } = await params
     
     const body = await request.json()
     const { status, reviewedBy } = body

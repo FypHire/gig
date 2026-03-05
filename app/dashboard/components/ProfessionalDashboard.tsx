@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { Plus, Users, Eye, Edit, Trash2, Filter, Search, Calendar, MapPin, DollarSign, Briefcase, Loader2, FileText, CheckCircle } from 'lucide-react'
 import { JobPost } from '../../types/user'
 import { jobApi, userApi, professionalApi, ApiError } from '../../utils/api'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import EditJobModal from './EditJobModal'
 import JobApplicantsPage from './JobApplicantsPage'
 

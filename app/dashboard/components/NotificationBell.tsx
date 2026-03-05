@@ -3,8 +3,8 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { Bell, X, Check, Trash2, ExternalLink } from 'lucide-react'
-import { useNotifications } from '../../hooks/useNotifications'
-import { useUser } from '../../contexts/UserContext'
+import { useNotificationsStore } from '../../stores/notificationsStore'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { useFirebaseMessaging } from '../../hooks/useFirebaseMessaging'
 import { INotification } from '../../../models/Notification'
 
@@ -23,8 +23,17 @@ export default function NotificationBell() {
     markAsRead,
     markAllAsRead,
     deleteNotification,
-    refresh
-  } = useNotifications({ userId, pollInterval: 5000 })
+    startPolling,
+    stopPolling,
+    fetchNotifications,
+  } = useNotificationsStore()
+
+  useEffect(() => {
+    if (userId) {
+      startPolling(userId, 5000)
+    }
+    return () => stopPolling()
+  }, [userId])
 
   // Set up Firebase Cloud Messaging for push notifications
   useFirebaseMessaging({
@@ -32,7 +41,7 @@ export default function NotificationBell() {
     onNotification: (payload) => {
       console.log('Received push notification:', payload)
       // Refresh notifications when a push notification is received
-      refresh()
+      if (userId) fetchNotifications(userId)
       // You can also show a toast notification here
     }
   })
@@ -288,7 +297,7 @@ export default function NotificationBell() {
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
                 <button
-                  onClick={markAllAsRead}
+                  onClick={() => userId && markAllAsRead(userId)}
                   className="text-sm text-primary hover:underline"
                 >
                   Mark all read

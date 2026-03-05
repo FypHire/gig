@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { X, Send, Heart, User, Loader2 } from 'lucide-react'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { postsApi } from '../../utils/api'
 
 interface CommentsModalProps {

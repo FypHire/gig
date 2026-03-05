@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings, Newspaper, Search, Users, BarChart3, LogIn, BookOpen } from 'lucide-react'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { useRedirectFunctions } from '@propelauth/react'
 import OrganizationSwitchDropdown from './OrganizationSwitchDropdown'
 import SettingsModal from './SettingsModal'

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { TrendingUp, Sparkles, Users, BookOpen, Target, Zap } from 'lucide-react'
-import { useUser } from '@/app/contexts/UserContext'
+import { useUserStore as useUser } from '@/app/stores/userStore'
 
 interface GraphRecommendations {
   jobs: any[]

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useModal } from '../../../contexts/ModalContext';
+import { useModalStore as useModal } from '../../../stores/modalStore';
 import { useToast } from '../../../components/Toaster';
 import { OrgMember, PendingInvite, InviteForm } from './types';
 

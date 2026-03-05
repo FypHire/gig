@@ -2,9 +2,9 @@
 
 import React, { useState } from 'react'
 import { Briefcase, FileText, Users, Hash, AlertCircle, CheckCircle, Plus, X, Calendar, MessageSquare } from 'lucide-react'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { JobPost } from '../../types/user'
-import { useModal } from '../../contexts/ModalContext'
+import { useModalStore as useModal } from '../../stores/modalStore'
 import { useToast } from '../../components/Toaster'
 
 export default function JobPosting() {

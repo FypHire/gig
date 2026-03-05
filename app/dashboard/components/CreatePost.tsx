@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import { Image, Smile, Calendar, MapPin, X, Briefcase, Zap, Upload } from 'lucide-react'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import data from '@emoji-mart/data'
 import Picker from '@emoji-mart/react'
 import Cropper from 'react-easy-crop'

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Loader2, Calendar, MapPin, DollarSign, Briefcase } from 'lucide-react'
-import { useUser } from '@/app/contexts/UserContext'
+import { useUserStore as useUser } from '@/app/stores/userStore'
 import { timeAgo } from '@/app/utils/dateUtils'
 import ShareModal from '@/app/dashboard/components/ShareModal'
 

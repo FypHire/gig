@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { X, ChevronRight, ChevronLeft, Check, Upload, Camera, Image as ImageIcon, Plus, Trash2, FileText, Sparkles } from 'lucide-react'
 import ImageUpload from './ImageUpload'
 import CollegeAutocomplete from './CollegeAutocomplete'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { profileApi } from '../../utils/api'
 
 interface OnboardingFlowProps {

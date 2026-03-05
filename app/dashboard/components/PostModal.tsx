@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { X, Image, FileText, Briefcase, Users, MapPin, DollarSign, Calendar } from 'lucide-react'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 
 interface PostModalProps {
   isOpen: boolean

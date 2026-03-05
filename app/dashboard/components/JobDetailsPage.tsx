@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { ArrowLeft, MapPin, Briefcase, DollarSign, Clock, MessageSquare, Heart, Share, Bookmark, User, Send, Loader2 } from 'lucide-react'
 import { JobPost } from '../../types/user'
 import { jobApi, postsApi, ApiError } from '../../utils/api'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import JobApplicationModal from './JobApplicationModal'
 
 interface JobDetailsPageProps {

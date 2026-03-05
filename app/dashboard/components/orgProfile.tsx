@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect } from 'react'
 import { Building, Globe, FileText, Edit3, Save, X, Mail, User, CheckCircle, Loader2, MessageSquare, Package, Users, Plus, Image as ImageIcon, Camera, MapPin, Briefcase, Calendar } from 'lucide-react'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { professionalApi } from '../../utils/api'
-import { useModal } from '../../contexts/ModalContext'
+import { useModalStore as useModal } from '../../stores/modalStore'
 import { useToast } from '../../components/Toaster'
 import TeamTab from './team/TeamTab'
 import ImageUpload from './ImageUpload'

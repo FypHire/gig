@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react'
 import { X, Moon, Sun, Bell, User, Check, Trash2, ExternalLink, Mail, UserCircle } from 'lucide-react'
-import { useNotifications } from '../../hooks/useNotifications'
-import { useUser } from '../../contexts/UserContext'
+import { useNotificationsStore } from '../../stores/notificationsStore'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { useAuthInfo, useRedirectFunctions } from '@propelauth/react'
 import { INotification } from '../../../models/Notification'
 
@@ -33,8 +33,8 @@ export default function SettingsModal({ isOpen, onClose, isDarkMode, setIsDarkMo
     loading: notificationsLoading,
     markAsRead,
     markAllAsRead,
-    deleteNotification
-  } = useNotifications({ userId, pollInterval: 5000, enabled: activeSection === 'notifications' })
+    deleteNotification,
+  } = useNotificationsStore()
 
   if (!isOpen) return null
 
@@ -219,7 +219,7 @@ export default function SettingsModal({ isOpen, onClose, isDarkMode, setIsDarkMo
                   </div>
                   {unreadCount > 0 && (
                     <button
-                      onClick={markAllAsRead}
+                      onClick={() => userId && markAllAsRead(userId)}
                       className="text-sm text-primary hover:underline"
                     >
                       Mark all as read

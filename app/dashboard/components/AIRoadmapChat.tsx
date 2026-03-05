@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import { Send, Bot, User as UserIcon, Loader2, Sparkles, CheckCircle } from 'lucide-react'
-import { useUser } from '@/app/contexts/UserContext'
+import { useUserStore as useUser } from '@/app/stores/userStore'
 
 interface Message {
   role: 'user' | 'assistant'

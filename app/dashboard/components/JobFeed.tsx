@@ -7,48 +7,46 @@ import CreatePost from './CreatePost'
 import SocialPost from './SocialPost'
 import { timeAgo } from '../../utils/dateUtils'
 import { useToast } from '../../components/ToastProvider'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { jobApi, postsApi, userApi, ApiError } from '../../utils/api'
 import SyncButton from './SyncButton'
 import { analyzeSearchQuery, filterJobsBySemanticParams, rankJobsByRelevance, filterSocialPostsBySemanticParams, rankSocialPostsByRelevance, SemanticSearchParams } from '../../utils/semanticSearch'
+import { useDashboardStore } from '../../stores/dashboardStore'
+import { useJobStore } from '../../stores/jobStore'
+import { useSearchStore } from '../../stores/searchStore'
 
-interface JobFeedProps {
-  setActiveTab: (tab: string) => void
-  onJobClick: (job: any) => void
-  onOpenProfilePopup?: (userId: string) => void
-  onPostClick?: (postId: string) => void
-}
-
-export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, onPostClick }: JobFeedProps) {
+export default function JobFeed() {
   const { user, isProfessional, professionalDetails } = useUser()
-  const [filter, setFilter] = useState('all')
-  const [searchQuery, setSearchQuery] = useState('')
-  const [isSearchFocused, setIsSearchFocused] = useState(false)
+  const { setActiveTab, setSelectedJob: onJobClick, setProfilePopupUserId, setSelectedPostId } = useDashboardStore()
+  const onOpenProfilePopup = setProfilePopupUserId
+  const onPostClick = setSelectedPostId
 
+  const {
+    jobs, setJobs,
+    socialPosts, setSocialPosts,
+    users, setUsers,
+    organizations, setOrganizations,
+    loading, setLoading,
+    jobsLoading, setJobsLoading,
+    usersLoading, setUsersLoading,
+    jobsLimit, setJobsLimit,
+    postsLimit, setPostsLimit,
+    showAdvancedFilters, setShowAdvancedFilters,
+  } = useJobStore()
+
+  const {
+    filter, setFilter,
+    searchQuery, setSearchQuery,
+    postTypeFilters, setPostTypeFilters,
+    timeFilter, setTimeFilter,
+    isSemanticSearch, setIsSemanticSearch,
+    semanticSearchParams, setSemanticSearchParams,
+    semanticLoading, setSemanticLoading,
+  } = useSearchStore()
+
+  const [isSearchFocused, setIsSearchFocused] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const toast = useToast()
-  const [jobs, setJobs] = useState<any[]>([])
-  const [socialPosts, setSocialPosts] = useState<any[]>([])
-  const [users, setUsers] = useState<any[]>([])
-  const [organizations, setOrganizations] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [jobsLoading, setJobsLoading] = useState(false)
-  const [usersLoading, setUsersLoading] = useState(false)
-  const [semanticSearchParams, setSemanticSearchParams] = useState<SemanticSearchParams | null>(null)
-  const [isSemanticSearch, setIsSemanticSearch] = useState(false)
-  const [semanticLoading, setSemanticLoading] = useState(false)
-  // Reduced initial load for faster first render - OPTIMIZED
-  const [jobsLimit, setJobsLimit] = useState(15) // Reduced from 20 to 15
-  const [postsLimit, setPostsLimit] = useState(8) // Reduced from 10 to 8
-
-  // Advanced filters
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
-  const [postTypeFilters, setPostTypeFilters] = useState({
-    jobs: true,
-    gigs: true,
-    posts: true
-  })
-  const [timeFilter, setTimeFilter] = useState('all') // 'all', '1h', '24h', '7d', '30d'
 
 
 
@@ -743,10 +741,7 @@ export default function JobFeed({ setActiveTab, onJobClick, onOpenProfilePopup, 
                           <input
                             type="checkbox"
                             checked={postTypeFilters[key as keyof typeof postTypeFilters]}
-                            onChange={(e) => setPostTypeFilters({
-                              ...postTypeFilters,
-                              [key]: e.target.checked
-                            })}
+                            onChange={(e) => setPostTypeFilters({ [key]: e.target.checked })}
                             className="w-4 h-4 rounded border-border-light dark:border-border-dark text-primary focus:ring-2 focus:ring-primary/50 cursor-pointer"
                           />
                           <span className="text-sm text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors">

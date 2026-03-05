@@ -1,14 +1,15 @@
 'use client'
 
 import React, { useState, useEffect, useRef, Suspense } from 'react'
+import { useDashboardStore } from '../stores/dashboardStore'
 import { Star, MessageSquare, User, Building, PlusSquare, LogOut, Loader2, Shield, Settings, LogIn as LoginIcon } from 'lucide-react'
 import { useAuthInfo, useLogoutFunction } from '@propelauth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ToastProvider } from '../components/ToastProvider'
-import { UserProvider, useUser } from '../contexts/UserContext'
+import { useUserStore as useUser } from '../stores/userStore'
 import { professionalApi } from '../utils/api'
 import { AdminStatus } from '../utils/admin'
-import { useModal } from '../contexts/ModalContext'
+import { useModalStore as useModal } from '../stores/modalStore'
 import { useToast } from '../components/Toaster'
 import dynamic from 'next/dynamic'
 import Navigation from './components/Navigation'
@@ -147,18 +148,17 @@ function DashboardContentInner() {
 
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminStatus, setAdminStatus] = useState<AdminStatus>({ isAdmin: false })
-  const [activeTab, setActiveTab] = useState('feed')
   const [isDarkMode, setIsDarkMode] = useState(true)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
-  const [showVerificationPage, setShowVerificationPage] = useState(false)
-  const [selectedJob, setSelectedJob] = useState<any>(null)
-  const [selectedPostId, setSelectedPostId] = useState<string | null>(null)
-  const [viewingUserId, setViewingUserId] = useState<string | undefined>(undefined)
-  const [profilePopupUserId, setProfilePopupUserId] = useState<string | null>(null)
-  const [previousTab, setPreviousTab] = useState<string | null>(null)
-  const [showOnboarding, setShowOnboarding] = useState(false)
   const hasInitialized = useRef(false)
   const hasCheckedOnboarding = useRef(false)
+
+  const {
+    activeTab, selectedJob, selectedPostId, viewingUserId,
+    profilePopupUserId, previousTab, showOnboarding, showVerificationPage,
+    setActiveTab, setSelectedJob, setSelectedPostId, setViewingUserId,
+    setProfilePopupUserId, setPreviousTab, setShowOnboarding, setShowVerificationPage,
+  } = useDashboardStore()
 
   // Check if portfolio is complete (onboarding check)
   const isPortfolioComplete = (user: any) => {
@@ -471,7 +471,7 @@ function DashboardContentInner() {
       case 'feed':
         return (
           <Suspense fallback={<LoadingFallback />}>
-            <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} onOpenProfilePopup={setProfilePopupUserId} onPostClick={setSelectedPostId} />
+            <JobFeed />
           </Suspense>
         )
       case 'courses':
@@ -489,7 +489,7 @@ function DashboardContentInner() {
       case 'chats':
         return (
           <Suspense fallback={<LoadingFallback />}>
-            <Chats onOpenProfilePopup={setProfilePopupUserId} />
+            <Chats />
           </Suspense>
         )
       case 'profile':
@@ -510,7 +510,7 @@ function DashboardContentInner() {
           handleTabChange('feed')
           return (
             <Suspense fallback={<LoadingFallback />}>
-              <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} />
+              <JobFeed />
             </Suspense>
           )
         }
@@ -531,7 +531,7 @@ function DashboardContentInner() {
           handleTabChange('feed')
           return (
             <Suspense fallback={<LoadingFallback />}>
-              <JobFeed setActiveTab={handleTabChange} onJobClick={setSelectedJob} />
+              <JobFeed />
             </Suspense>
           )
         }
@@ -546,7 +546,7 @@ function DashboardContentInner() {
           setActiveTab('feed')
           return (
             <Suspense fallback={<LoadingFallback />}>
-              <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+              <JobFeed />
             </Suspense>
           )
         }
@@ -558,7 +558,7 @@ function DashboardContentInner() {
       default:
         return (
           <Suspense fallback={<LoadingFallback />}>
-            <JobFeed setActiveTab={setActiveTab} onJobClick={setSelectedJob} />
+            <JobFeed />
           </Suspense>
         )
     }
@@ -746,9 +746,5 @@ function DashboardContent() {
 }
 
 export default function Dashboard() {
-  return (
-    <UserProvider>
-      <DashboardContent />
-    </UserProvider>
-  )
+  return <DashboardContent />
 }

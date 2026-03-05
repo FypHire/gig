@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Loader2, Calendar, MapPin, DollarSign, Briefcase, Check } from 'lucide-react'
-import { useUser } from '@/app/contexts/UserContext'
+import { useUserStore as useUser } from '@/app/stores/userStore'
 import { timeAgo } from '@/app/utils/dateUtils'
 import { savedPostsApi } from '@/app/utils/api'
 import ShareModal from './ShareModal'

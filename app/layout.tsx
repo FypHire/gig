@@ -1,7 +1,7 @@
 import './globals.css'
 import { PropelAuthProvider } from './auth-provider'
 import { ToastProvider } from './components/Toaster'
-import { ModalProvider } from './contexts/ModalContext'
+import ModalRenderer from './components/ModalRenderer'
 import SocketProvider from './components/SocketProvider'
 import CookieConsent from './components/CookieConsent'
 
@@ -26,9 +26,8 @@ export default function RootLayout({
         <PropelAuthProvider>
           <SocketProvider>
             <ToastProvider>
-              <ModalProvider>
-                {children}
-              </ModalProvider>
+              {children}
+              <ModalRenderer />
             </ToastProvider>
           </SocketProvider>
         </PropelAuthProvider>

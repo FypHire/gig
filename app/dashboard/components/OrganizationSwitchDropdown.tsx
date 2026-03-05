@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react'
 import { ChevronDown, Building, User, Crown, Shield, Check } from 'lucide-react'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 
 interface OrganizationSwitchDropdownProps {
   isSidebarCollapsed?: boolean

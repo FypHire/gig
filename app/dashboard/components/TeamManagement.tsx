@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect } from 'react'
 import { useAuthInfo, useRedirectFunctions } from '@propelauth/react'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { Users, Crown, Mail, UserPlus, MoreVertical, CheckCircle, Clock, X } from 'lucide-react'
-import { useModal } from '../../contexts/ModalContext'
+import { useModalStore as useModal } from '../../stores/modalStore'
 import { useToast } from '../../components/Toaster'
 
 interface TeamMember {

@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { ArrowLeft, ArrowRight, Building, Globe, User, Mail, FileText, CheckCircle, AlertCircle, Shield, Briefcase, Users, Award, Building2, UserCheck, ShieldCheck } from 'lucide-react'
 import { ProfessionalDetails } from '../../types/user'
-import { useModal } from '../../contexts/ModalContext'
+import { useModalStore as useModal } from '../../stores/modalStore'
 import { useToast } from '../../components/Toaster'
 
 interface ProfessionalVerificationPageProps {

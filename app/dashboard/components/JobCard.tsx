@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { Map, Clock, Heart, MessageCircle, Bookmark, Share2 } from 'lucide-react'
 import { timeAgo } from '../../utils/dateUtils'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import ShareModal from './ShareModal'
 
 interface Job {

@@ -5,7 +5,7 @@ import { ArrowLeft, Bookmark, Loader2, FolderPlus, Folder, FolderOpen, MoreHoriz
 import JobCard from './JobCard'
 import SocialPost from './SocialPost'
 import JobDetailsPage from './JobDetailsPage'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { savedPostsApi } from '../../utils/api'
 
 interface SavedPostsProps {

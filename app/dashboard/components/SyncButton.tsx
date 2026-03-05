@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { UserPlus, UserCheck, Loader2, X, Check } from 'lucide-react'
 import { syncApi } from '../../utils/api'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 
 interface SyncButtonProps {
   targetUserId: string

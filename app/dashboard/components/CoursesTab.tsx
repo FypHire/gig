@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { Search, BookOpen, Star, Clock, TrendingUp, Sparkles, Bookmark, ExternalLink, Filter, Youtube, Globe, Map, Plus, AlertTriangle, RefreshCw, Trash2, X } from 'lucide-react'
 import { courseService, Course, CourseRecommendation } from '@/app/services/courseService'
-import { useUser } from '@/app/contexts/UserContext'
+import { useUserStore as useUser } from '@/app/stores/userStore'
 import AIRoadmapChat from './AIRoadmapChat'
 import RoadmapViewer from './RoadmapViewer'
 

@@ -9,7 +9,7 @@ import PostModal from './PostModal'
 import SavedPosts from './SavedPosts'
 import SyncButton from './SyncButton'
 import SyncedUsersModal from './SyncedUsersModal'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { postsApi, jobApi, applicationApi, syncApi, profileApi } from '../../utils/api'
 
 // Utility function to format time ago

@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect } from 'react'
 import { X, Send, FileText, User, Mail, Phone, Briefcase } from 'lucide-react'
-import { useModal } from '../../contexts/ModalContext'
+import { useModalStore as useModal } from '../../stores/modalStore'
 import { useToast } from '../../components/Toaster'
 import { applicationApi, jobApi } from '../../utils/api'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 
 interface JobApplicationModalProps {
   isOpen: boolean

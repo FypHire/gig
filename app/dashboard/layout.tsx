@@ -1,9 +1,14 @@
-import { UserProvider } from '../contexts/UserContext'
+import UserStoreInitializer from '../components/UserStoreInitializer'
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  return <UserProvider>{children}</UserProvider>
+  return (
+    <>
+      <UserStoreInitializer />
+      {children}
+    </>
+  )
 }

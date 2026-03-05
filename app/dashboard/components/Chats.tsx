@@ -2,85 +2,44 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { Search, Phone, Video, Info, Paperclip, Smile, Send, MessageSquare, Users, Loader2, Plus, X, UserPlus, Download, FileText } from 'lucide-react'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { useSocket } from '../../components/SocketProvider'
 import { generateRoomId } from '@/app/utils/chatUtils'
 import { userApi } from '@/app/utils/api'
+import { useChatStore } from '../../stores/chatStore'
+import type { Message, ChatRoom, SearchedUser, PreviewFile, FileToSend } from '../../stores/chatStore'
+import { useSearchStore } from '../../stores/searchStore'
+import { useDashboardStore } from '../../stores/dashboardStore'
 
-interface Message {
-  _id: string
-  roomId: string
-  senderId: string
-  content?: string // Cloudinary URL for files
-  text: string // Text content or legacy field
-  type?: 'text' | 'image' | 'video' | 'file' | 'document' // Message type
-  fileName?: string // Original filename for file/document messages
-  fileSize?: number // File size in bytes
-  fileType?: string // MIME type of the file
-  createdAt: string | Date
-  read?: boolean
-  readAt?: Date
-}
-
-interface ChatRoom {
-  roomId: string
-  otherUser: {
-    _id: string
-    name: string
-    email: string
-    profilePicture?: string
-    isProfessional: boolean
-    companyName?: string | null
-  } | null
-  lastMessage: {
-    text: string
-    senderId: string
-    createdAt: string | Date
-  }
-  unreadCount: number
-}
-
-interface SearchedUser {
-  _id: string
-  name: string
-  email: string
-  profilePicture?: string
-  isProfessional: boolean
-  professionalDetails?: {
-    companyName?: string
-  }
-}
-
-export default function Chats({ onOpenProfilePopup }: { onOpenProfilePopup?: (userId: string) => void }) {
+export default function Chats() {
   const { user } = useUser()
   const { socket, isConnected } = useSocket()
-  const [chats, setChats] = useState<ChatRoom[]>([])
-  const [selectedChat, setSelectedChat] = useState<ChatRoom | null>(null)
-  const [messages, setMessages] = useState<Message[]>([])
+  const { setProfilePopupUserId: onOpenProfilePopup } = useDashboardStore()
+
+  const {
+    chats, setChats,
+    selectedChat, setSelectedChat,
+    messages, setMessages, addMessage, prependMessages,
+    loading, setLoading,
+    messagesLoading, setMessagesLoading,
+    loadingOlderMessages, setLoadingOlderMessages,
+    hasMoreMessages, nextCursor, setPagination,
+    typingUser, setTypingUser,
+    isTyping, setIsTyping,
+    previewFile, setPreviewFile,
+    fileToSend, setFileToSend,
+  } = useChatStore()
+
+  const {
+    userSearchQuery, setUserSearchQuery,
+    searchedUsers, setSearchedUsers,
+    searchingUsers, setSearchingUsers,
+    showUserSearch, setShowUserSearch,
+  } = useSearchStore()
+
+  // Local UI-only state
   const [newMessage, setNewMessage] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
-  const [userSearchQuery, setUserSearchQuery] = useState('')
-  const [searchedUsers, setSearchedUsers] = useState<SearchedUser[]>([])
-  const [showUserSearch, setShowUserSearch] = useState(false)
-  const [searchingUsers, setSearchingUsers] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [messagesLoading, setMessagesLoading] = useState(false)
-  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false)
-  const [hasMoreMessages, setHasMoreMessages] = useState(true)
-  const [nextCursor, setNextCursor] = useState<string | null>(null)
-  const [typingUser, setTypingUser] = useState<string | null>(null)
-  const [isTyping, setIsTyping] = useState(false)
-  const [previewFile, setPreviewFile] = useState<{
-    url: string
-    fileName?: string
-    fileType?: string
-    type: 'image' | 'video' | 'file' | 'document'
-  } | null>(null)
-  const [fileToSend, setFileToSend] = useState<{
-    file: File
-    preview: string
-    type: 'image' | 'video' | 'file' | 'document'
-  } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const messagesContainerRef = useRef<HTMLDivElement>(null)
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -185,8 +144,7 @@ export default function Chats({ onOpenProfilePopup }: { onOpenProfilePopup?: (us
           })
 
           setMessages(sortedMessages)
-          setNextCursor(data.nextCursor || null)
-          setHasMoreMessages(data.hasMore !== false)
+          setPagination(data.hasMore !== false, data.nextCursor || null)
 
           // Scroll to bottom after initial load - FIXED: Wait for DOM update
           setTimeout(() => {
@@ -212,8 +170,7 @@ export default function Chats({ onOpenProfilePopup }: { onOpenProfilePopup?: (us
 
     // Reset pagination state when switching chats
     setMessages([])
-    setNextCursor(null)
-    setHasMoreMessages(true)
+    setPagination(true, null)
     loadMessages()
   }, [selectedChat?.roomId, user?._id]) // Only reload when roomId changes
 
@@ -236,18 +193,13 @@ export default function Chats({ onOpenProfilePopup }: { onOpenProfilePopup?: (us
 
         if (olderMessages.length > 0) {
           // Prepend older messages to existing messages
-          setMessages(prev => {
-            const combined = [...olderMessages, ...prev]
-            // Sort to ensure proper order
-            return combined.sort((a: Message, b: Message) => {
-              const timeA = new Date(a.createdAt).getTime()
-              const timeB = new Date(b.createdAt).getTime()
-              return timeA - timeB
-            })
+          const currentMessages = useChatStore.getState().messages
+          const combined = [...olderMessages, ...currentMessages].sort((a: Message, b: Message) => {
+            return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
           })
+          setMessages(combined)
 
-          setNextCursor(data.nextCursor || null)
-          setHasMoreMessages(data.hasMore !== false)
+          setPagination(data.hasMore !== false, data.nextCursor || null)
 
           // Restore scroll position after loading
           setTimeout(() => {
@@ -257,7 +209,7 @@ export default function Chats({ onOpenProfilePopup }: { onOpenProfilePopup?: (us
             }
           }, 50)
         } else {
-          setHasMoreMessages(false)
+          setPagination(false, null)
         }
       }
     } catch (error) {
@@ -287,16 +239,14 @@ export default function Chats({ onOpenProfilePopup }: { onOpenProfilePopup?: (us
   const stopTyping = useCallback(() => {
     if (!socket || !selectedChat || !user?._id) return
 
-    setIsTyping((prev) => {
-      if (prev) {
-        socket.emit('typing', {
-          roomId: selectedChat.roomId,
-          userId: user._id,
-          isTyping: false
-        })
-      }
-      return false
-    })
+    if (isTyping) {
+      socket.emit('typing', {
+        roomId: selectedChat.roomId,
+        userId: user._id,
+        isTyping: false
+      })
+    }
+    setIsTyping(false)
 
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current)

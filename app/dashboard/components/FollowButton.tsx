@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { UserPlus, UserCheck, Loader2 } from 'lucide-react'
 import { followApi } from '../../utils/api'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 
 interface FollowButtonProps {
   targetUserId: string

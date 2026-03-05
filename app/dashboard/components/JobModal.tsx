@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { X, Building, Map, Clock, Send } from 'lucide-react'
 import { useToast } from '../../components/ToastProvider'
-import { useUser } from '../../contexts/UserContext'
+import { useUserStore as useUser } from '../../stores/userStore'
 import { jobApi } from '../../utils/api'
 
 interface Job {

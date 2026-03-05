@@ -1,11 +1,5 @@
 import { create } from 'zustand'
-
-interface SemanticSearchParams {
-  query: string
-  skills?: string[]
-  location?: string
-  jobType?: string
-}
+import type { SemanticSearchParams } from '../utils/semanticSearch'
 
 interface PostTypeFilters {
   jobs: boolean

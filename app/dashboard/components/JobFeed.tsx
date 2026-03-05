@@ -123,7 +123,7 @@ export default function JobFeed() {
 
   // Handle post deletion
   const handlePostDelete = (postId: string) => {
-    setSocialPosts(prevPosts => prevPosts.filter(post => post.id !== postId))
+    setSocialPosts(socialPosts.filter(post => post.id !== postId))
   }
 
   // Refresh posts periodically to get real-time updates - OPTIMIZED: Only refresh when tab is visible
@@ -414,11 +414,11 @@ export default function JobFeed() {
 
   if (isSemanticSearch && semanticSearchParams) {
     // Apply semantic search filtering and ranking for both jobs and social posts
-    filteredJobs = filterJobsBySemanticParams(jobs, semanticSearchParams)
-    filteredJobs = rankJobsByRelevance(filteredJobs, semanticSearchParams)
+    filteredJobs = filterJobsBySemanticParams(jobs, semanticSearchParams!)
+    filteredJobs = rankJobsByRelevance(filteredJobs, semanticSearchParams!)
 
-    filteredSocialPosts = filterSocialPostsBySemanticParams(socialPosts, semanticSearchParams)
-    filteredSocialPosts = rankSocialPostsByRelevance(filteredSocialPosts, semanticSearchParams)
+    filteredSocialPosts = filterSocialPostsBySemanticParams(socialPosts, semanticSearchParams!)
+    filteredSocialPosts = rankSocialPostsByRelevance(filteredSocialPosts, semanticSearchParams!)
   } else {
     // Regular filtering
     filteredJobs = jobs.filter(job => {

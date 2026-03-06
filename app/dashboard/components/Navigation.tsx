@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { MessageSquare, User, Building, PlusSquare, UserCircle, LogOut, Briefcase, X, ChevronRight, Shield, ArrowRightLeft, Settings, Newspaper, Search, Users, BarChart3, LogIn, BookOpen } from 'lucide-react'
 import { useUserStore as useUser } from '../../stores/userStore'
 import { useRedirectFunctions } from '@propelauth/react'
@@ -32,10 +33,22 @@ interface NavigationProps {
 export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, onOpenVerification, isAdmin = false, onViewUser }: NavigationProps) {
   const { user, isProfessional, switchToProfessional, switchToUser } = useUser()
   const { redirectToLoginPage } = useRedirectFunctions()
+  const router = useRouter()
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
 
   // Check if user is logged in
   const isLoggedIn = !!user
+
+  // Handle tab navigation
+  const handleTabClick = (tabId: string) => {
+    if (tabId === 'profile' && user) {
+      // Navigate to profile page instead of setting tab
+      const username = user.username || user.email?.split('@')[0] || 'unknown'
+      router.push(`/profile/${username}`)
+    } else {
+      setActiveTab(tabId)
+    }
+  }
 
 // Icon mapping utility
 const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
@@ -159,7 +172,7 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
             </div>
             
             {/* Notification Bell in collapsed view */}
-            <div className="w-full flex justify-center">
+            <div className="whandleTabClickustify-center">
               <NotificationBell />
             </div>
           </div>

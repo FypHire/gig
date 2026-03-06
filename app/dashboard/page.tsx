@@ -148,7 +148,14 @@ function DashboardContentInner() {
 
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminStatus, setAdminStatus] = useState<AdminStatus>({ isAdmin: false })
-  const [isDarkMode, setIsDarkMode] = useState(true)
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    // Initialize from localStorage on mount
+    if (typeof window !== 'undefined') {
+      const savedTheme = localStorage.getItem('theme')
+      return savedTheme === 'dark' || savedTheme === null // Default to dark if not set
+    }
+    return true
+  })
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const hasInitialized = useRef(false)
   const hasCheckedOnboarding = useRef(false)
@@ -227,12 +234,28 @@ function DashboardContentInner() {
     if (userLoading || !user || showOnboarding || hasInitialized.current) return
 
     const tabFromUrl = searchParams.get('tab')
+    
+    // If trying to access profile tab, redirect to profile page instead
+    if (tabFromUrl === 'profile') {
+      const username = (user as any).username || user.email?.split('@')[0] || 'unknown'
+      router.push(`/profile/${username}`)
+      return
+    }
+    
     if (tabFromUrl) {
       setActiveTab(tabFromUrl)
       hasInitialized.current = true
     } else {
       // Check localStorage for last visited tab
       const lastTab = localStorage.getItem('lastActiveTab')
+      
+      // If last tab was profile, redirect to profile page
+      if (lastTab === 'profile') {
+        const username = (user as any).username || user.email?.split('@')[0] || 'unknown'
+        router.push(`/profile/${username}`)
+        return
+      }
+      
       if (lastTab) {
         setActiveTab(lastTab)
         hasInitialized.current = true
@@ -244,7 +267,7 @@ function DashboardContentInner() {
         hasInitialized.current = true
       }
     }
-  }, [searchParams, userLoading, user, showOnboarding])
+  }, [searchParams, userLoading, user, showOnboarding, router])
 
   // Update URL when active tab changes
   const handleTabChange = (tab: string) => {
@@ -252,6 +275,14 @@ function DashboardContentInner() {
     if (showOnboarding) {
       return
     }
+    
+    // If profile tab is selected, navigate to profile page instead
+    if (tab === 'profile' && user) {
+      const username = (user as any).username || user.email?.split('@')[0] || 'unknown'
+      router.push(`/profile/${username}`)
+      return
+    }
+    
     setActiveTab(tab)
     // Clear any open job details when switching tabs
     setSelectedJob(null)
@@ -268,12 +299,14 @@ function DashboardContentInner() {
     window.history.replaceState({}, '', url.toString())
   }
 
-  // Toggle dark mode class on body
+  // Toggle dark mode class on body and save to localStorage
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark')
+      localStorage.setItem('theme', 'dark')
     } else {
       document.documentElement.classList.remove('dark')
+      localStorage.setItem('theme', 'light')
     }
   }, [isDarkMode])
 
@@ -493,15 +526,17 @@ function DashboardContentInner() {
           </Suspense>
         )
       case 'profile':
+        // Profile tab now uses dedicated /profile/[username] route
+        // Redirect if somehow this case is reached
+        if (user) {
+          const username = (user as any).username || user.email?.split('@')[0] || 'unknown'
+          router.push(`/profile/${username}`)
+        }
         return (
           <Suspense fallback={<LoadingFallback />}>
-            <UserProfile viewingUserId={undefined} onBackToMyProfile={() => {
-              // This is "My Profile" tab - always show current user's profile
-              // No back needed since this is the user's own profile
-            }} onViewUser={(userId) => {
-              // When viewing another user from profile, open as overlay
-              setViewingUserId(userId)
-            }} onOpenProfilePopup={setProfilePopupUserId} />
+            <div className="flex items-center justify-center p-12">
+              <Loader2 size={32} className="animate-spin text-primary" />
+            </div>
           </Suspense>
         )
       case 'company':

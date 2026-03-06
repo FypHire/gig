@@ -48,9 +48,10 @@ interface UserProfileProps {
   onBackToMyProfile?: () => void // Callback to go back to current user's profile
   onViewUser?: (userId: string) => void // Callback to view another user's profile
   onOpenProfilePopup?: (userId: string) => void // Callback to open profile popup
+  isPublicView?: boolean // Whether this is a public view (no login required)
 }
 
-export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUser, onOpenProfilePopup }: UserProfileProps) {
+export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUser, onOpenProfilePopup, isPublicView = false }: UserProfileProps) {
   const { user: currentUser, refreshUser, currentOrganization } = useUser()
   const { loadSavedPosts, loadLikeStatuses } = usePostsStore()
   const [viewingUser, setViewingUser] = useState<any>(null)
@@ -76,13 +77,15 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
   // Load user data on component mount
   useEffect(() => {
     const loadUserData = async () => {
-      if (!currentUser) return
+      // In public view mode, allow loading even without currentUser if viewingUserId is provided
+      if (!currentUser && !isPublicView) return
+      if (isPublicView && !viewingUserId) return
 
       try {
         setLoading(true)
 
-        if (viewingUserId && viewingUserId !== currentUser._id) {
-          // Loading another user's profile
+        if (viewingUserId && (isPublicView || viewingUserId !== currentUser?._id)) {
+          // Loading another user's profile (or public view)
           setIsViewingOtherUser(true)
 
           // Load the other user's data
@@ -222,7 +225,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
   const user = displayUser // Keep the existing variable name for compatibility
 
   // Show loading state while user data is being fetched
-  if (loading || !currentUser) {
+  if (loading) {
     return (
       <div className="w-full max-w-6xl mx-auto">
         <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8 text-center">
@@ -230,22 +233,36 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
           </div>
           <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-4">
-            {!currentUser ? 'Please Login' : 'Loading Profile...'}
+            Loading Profile...
           </h2>
           <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6">
-            {!currentUser
-              ? 'You need to be logged in to view your profile and access your personal information.'
-              : 'Please wait while we load the profile information.'
-            }
+            Please wait while we load the profile information.
           </p>
-          {!currentUser && (
-            <button
-              onClick={() => window.location.href = '/'}
-              className="px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
-            >
-              Go to Login Page
-            </button>
-          )}
+        </div>
+      </div>
+    )
+  }
+
+  // In non-public view, require login
+  if (!isPublicView && !currentUser) {
+    return (
+      <div className="w-full max-w-6xl mx-auto">
+        <div className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 p-8 text-center">
+          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+          </div>
+          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark mb-4">
+            Please Login
+          </h2>
+          <p className="text-text_secondary-light dark:text-text_secondary-dark mb-6">
+            You need to be logged in to view your profile and access your personal information.
+          </p>
+          <button
+            onClick={() => window.location.href = '/'}
+            className="px-6 py-3 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium"
+          >
+            Go to Login Page
+          </button>
         </div>
       </div>
     )
@@ -701,7 +718,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
           </div>
         )
       case 'portfolio':
-        const isOwnProfile = !isViewingOtherUser
+        const isOwnProfile = !isViewingOtherUser && !isPublicView
         const portfolioComplete = (profile.skills && profile.skills.length > 0) ||
           (profile.education && profile.education.length > 0) ||
           (profile.experience && profile.experience.length > 0) ||
@@ -1213,7 +1230,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
 
         {/* Back Button (when viewing other user) or Edit Button (when viewing own profile) */}
         <div className="absolute top-4 left-4">
-          {isViewingOtherUser ? (
+          {(isViewingOtherUser || isPublicView) ? (
             <button
               onClick={() => {
                 // Reset to current user's profile or go back
@@ -1249,7 +1266,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             <div className="flex-1">
               {/* Inline editable bio, name, location, website */}
               <div className="flex items-center gap-3 mb-2">
-                {isInlineEditing ? (
+                {(isInlineEditing && !isPublicView) ? (
                   <input
                     value={inlineEditData.name}
                     onChange={(e) => setInlineEditData({ ...inlineEditData, name: e.target.value })}
@@ -1269,7 +1286,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                 @{profile.username}
               </p>
 
-              {isInlineEditing ? (
+              {(isInlineEditing && !isPublicView) ? (
                 <textarea
                   value={inlineEditData.bio}
                   onChange={(e) => setInlineEditData({ ...inlineEditData, bio: e.target.value })}
@@ -1284,7 +1301,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
               )}
 
               <div className="flex flex-wrap items-center gap-6 mt-4 text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                {isInlineEditing ? (
+                {(isInlineEditing && !isPublicView) ? (
                   <>
                     <div className="flex items-center gap-2">
                       <MapPin size={16} />
@@ -1354,7 +1371,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                         setSyncCount(syncCount)
                       }}
                     />
-                  ) : isInlineEditing ? (
+                  ) : (isInlineEditing && !isPublicView) ? (
                     // Inline edit save/cancel/edit-details buttons
                     <>
                       <button
@@ -1380,22 +1397,26 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                       </button>
                     </>
                   ) : (
-                    // Show saved posts and create post buttons for current user
+                    // Show saved posts and create post buttons for current user (not in public view)
                     <>
-                      <button
-                        onClick={() => setShowSavedPosts(true)}
-                        className="px-4 py-2 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-xl hover:bg-blue-200 dark:hover:bg-blue-900/30 transition-all duration-200 font-medium flex items-center gap-2 border border-blue-200 dark:border-blue-800"
-                      >
-                        <Bookmark size={18} />
-                        Saved
-                      </button>
-                      <button
-                        onClick={() => setIsPostModalOpen(true)}
-                        className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
-                      >
-                        <Plus size={18} />
-                        Post
-                      </button>
+                      {!isPublicView && !isViewingOtherUser && (
+                        <>
+                          <button
+                            onClick={() => setShowSavedPosts(true)}
+                            className="px-4 py-2 bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 rounded-xl hover:bg-blue-200 dark:hover:bg-blue-900/30 transition-all duration-200 font-medium flex items-center gap-2 border border-blue-200 dark:border-blue-800"
+                          >
+                            <Bookmark size={18} />
+                            Saved
+                          </button>
+                          <button
+                            onClick={() => setIsPostModalOpen(true)}
+                            className="px-6 py-3 bg-gradient-to-r from-primary to-primary/90 text-black rounded-xl hover:from-primary/90 hover:to-primary transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:scale-105 flex items-center gap-2"
+                          >
+                            <Plus size={18} />
+                            Post
+                          </button>
+                        </>
+                      )}
                     </>
                   )}
                 </div>
@@ -1409,8 +1430,8 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
         <div className="flex border-b border-border-light/50 dark:border-border-dark/50 bg-background-light/50 dark:bg-background-dark/50">
           {[
             { id: 'posts', label: 'Posts', count: profile.stats.posts },
-            // Only show applications tab for current user (not for organizations or other users)
-            ...((isViewingOtherUser || profile.isOrganization) ? [] : [{ id: 'applications', label: 'Applications', count: userApplications.length }]),
+            // Only show applications tab for current user (not for organizations, other users, or public view)
+            ...((isViewingOtherUser || profile.isOrganization || isPublicView) ? [] : [{ id: 'applications', label: 'Applications', count: userApplications.length }]),
             // Show portfolio tab for everyone except organizations
             ...(profile.isOrganization ? [] : [{ id: 'portfolio', label: 'Portfolio', count: null }]),
           ].map((tab) => (

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useMemo } from 'react'
+import { useRouter } from 'next/navigation'
 import { X, MapPin, Calendar, Link2, ExternalLink, Users, UserCheck, Building, MessageSquare } from 'lucide-react'
 import SocialPost from './SocialPost'
 import SyncButton from './SyncButton'
@@ -20,6 +21,7 @@ interface User {
   _id: string
   name: string
   email: string
+  username?: string
   bio: string
   location: string
   website: string
@@ -59,6 +61,7 @@ interface Post {
 }
 
 export default function ProfilePopup({ isOpen, onClose, userId, onViewFullProfile }: ProfilePopupProps) {
+  const router = useRouter()
   const { user: currentUser } = useUser()
   const { loadSavedPosts, loadLikeStatuses } = usePostsStore()
   const [user, setUser] = useState<User | null>(null)
@@ -136,6 +139,19 @@ export default function ProfilePopup({ isOpen, onClose, userId, onViewFullProfil
     })
   }
 
+  const handleViewFullProfile = () => {
+    if (!user) return
+    
+    // Get username from user object or fallback to email prefix
+    const username = user.username || user.email.split('@')[0]
+    
+    // Close the modal
+    onClose()
+    
+    // Navigate to the profile page
+    router.push(`/profile/${username}`)
+  }
+
   if (!isOpen) return null
 
   return (
@@ -151,18 +167,13 @@ export default function ProfilePopup({ isOpen, onClose, userId, onViewFullProfil
             <X size={18} />
             Close
           </button>
-          {onViewFullProfile && (
-            <button
-              onClick={() => {
-                onViewFullProfile(userId)
-                onClose()
-              }}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-all duration-200 font-semibold text-sm shadow-lg shadow-primary/20 hover:shadow-primary/30"
-            >
-              <ExternalLink size={14} />
-              View Full Profile
-            </button>
-          )}
+          <button
+            onClick={handleViewFullProfile}
+            className="flex items-center gap-2 px-4 py-2 bg-primary text-black rounded-lg hover:bg-primary/90 transition-all duration-200 font-semibold text-sm shadow-lg shadow-primary/20 hover:shadow-primary/30"
+          >
+            <ExternalLink size={14} />
+            View Profile
+          </button>
         </div>
 
         {/* Content */}

@@ -210,6 +210,25 @@
       box-shadow: 0 0 30px rgba(238, 155, 0, 0.6), 0 0 40px rgba(202, 103, 2, 0.3);
     }
   }
+
+  /* Glassmorphic Shine Animation */
+  .animate-shine {
+    animation: shine 4s ease-in-out infinite;
+  }
+
+  @keyframes shine {
+    0% {
+      transform: translateX(-100%) skewX(-15deg);
+      opacity: 0;
+    }
+    50% {
+      opacity: 0.6;
+    }
+    100% {
+      transform: translateX(200%) skewX(-15deg);
+      opacity: 0;
+    }
+  }
 }
 
 .line-clamp-2 {

@@ -663,7 +663,7 @@ function DashboardContentInner() {
             </header>
           )}
 
-          {/* Compact Welcome Section - Only visible in feed tab */}
+          {/* Compact Welcome Section - Only visible in feed tab
           {!showVerificationPage && !selectedJob && activeTab === 'feed' && (
             <header className="hidden lg:block flex-shrink-0 pt-4">
               <div className="max-w-6xl mx-auto px-4 lg:px-8">
@@ -684,7 +684,7 @@ function DashboardContentInner() {
                 </div>
               </div>
             </header>
-          )}
+          )} */}
 
           {/* Main Content Area */}
           <main className={`flex-1 pb-4 overflow-y-auto scrollbar-hide ${showVerificationPage ? 'pt-0' : 'pt-[100px] lg:pt-0'}`}>

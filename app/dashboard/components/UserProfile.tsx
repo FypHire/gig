@@ -52,7 +52,7 @@ interface UserProfileProps {
 }
 
 export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUser, onOpenProfilePopup, isPublicView = false }: UserProfileProps) {
-  const { user: currentUser, refreshUser, currentOrganization } = useUser()
+  const { user: currentUser, refreshUser, currentOrganization, loading: userStoreLoading } = useUser()
   const { loadSavedPosts, loadLikeStatuses } = usePostsStore()
   const [viewingUser, setViewingUser] = useState<any>(null)
   const [isViewingOtherUser, setIsViewingOtherUser] = useState(false)
@@ -77,9 +77,18 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
   // Load user data on component mount
   useEffect(() => {
     const loadUserData = async () => {
+      // Wait for user store to finish loading
+      if (userStoreLoading) return
+
       // In public view mode, allow loading even without currentUser if viewingUserId is provided
-      if (!currentUser && !isPublicView) return
-      if (isPublicView && !viewingUserId) return
+      if (!currentUser && !isPublicView) {
+        setLoading(false)
+        return
+      }
+      if (isPublicView && !viewingUserId) {
+        setLoading(false)
+        return
+      }
 
       try {
         setLoading(true)
@@ -119,7 +128,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             const transformedPosts = data.posts.map((post: any) => ({
               id: post.id,
               author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
-              username: post.postedBy?.email?.split('@')[0] || 'unknown',
+              username: post.postedBy?.username || post.postedBy?.email?.split('@')[0] || 'unknown',
               authorId: post.postedBy?._id || post.postedBy,
               profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture || '',
               postedByOrganization: post.postedByOrganization,
@@ -154,7 +163,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
           const transformedPosts = postsResponse.posts.map((post: any) => ({
             id: post._id,
             author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
-            username: post.postedBy?.email?.split('@')[0] || 'unknown',
+            username: post.postedBy?.username || post.postedBy?.email?.split('@')[0] || 'unknown',
             authorId: post.postedBy?._id || post.postedBy,
             profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture || currentUser.profilePicture || '',
             postedByOrganization: post.postedByOrganization,
@@ -196,7 +205,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
     }
 
     loadUserData()
-  }, [currentUser, viewingUserId, refreshTrigger])
+  }, [currentUser, viewingUserId, refreshTrigger, userStoreLoading])
 
   // Preload postsStore cache when component mounts (not after posts load)
   useEffect(() => {
@@ -1502,7 +1511,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             const transformedNewPost = {
               id: response.post._id,
               author: response.post.postedByOrganization?.name || response.post.postedBy?.name || 'Unknown User',
-              username: response.post.postedBy?.email?.split('@')[0] || 'unknown',
+              username: response.post.postedBy?.username || response.post.postedBy?.email?.split('@')[0] || 'unknown',
               authorId: response.post.postedBy?._id || response.post.postedBy,
               profilePicture: response.post.postedByOrganization?.profilePicture || response.post.postedBy?.profilePicture || '',
               postedByOrganization: response.post.postedByOrganization,

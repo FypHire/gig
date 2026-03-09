@@ -75,6 +75,7 @@ interface SocialPostProps {
 }
 
 export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup, onDelete, onPostClick }: SocialPostProps) {
+  const router = useRouter()
   const { user } = useUser()
   const { isSaved: isPostSaved, getLikeStatus, toggleSavedPost, toggleLike, isLoadingLikes, cacheInitialized } = usePostsStore()
   const [isLiked, setIsLiked] = useState(false)
@@ -178,7 +179,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
   const handleLike = async (e: React.MouseEvent) => {
     e.stopPropagation()
     if (!user) {
-      window.location.href = '/'
+      router.push('/')
       return
     }
 
@@ -552,7 +553,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                       onUserClick(profileId)
                     } else {
                       // Default behavior: navigate to profile page
-                      window.location.href = `/profile/${profileId}`
+                      router.push(`/profile/${profileId}`)
                     }
                   }}
                   className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline hover:text-primary transition-colors cursor-pointer"
@@ -568,7 +569,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                       onUserClick(profileId)
                     } else {
                       // Default behavior: navigate to profile page
-                      window.location.href = `/profile/${profileId}`
+                      router.push(`/profile/${profileId}`)
                     }
                   }}
                   className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors cursor-pointer"

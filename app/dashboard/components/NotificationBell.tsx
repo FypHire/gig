@@ -463,6 +463,10 @@ export default function NotificationBell() {
           ref={buttonRef}
           onClick={(e) => {
             e.stopPropagation()
+            if (!isOpen && userId) {
+              // Fetch fresh notifications when opening
+              fetchNotifications(userId)
+            }
             setIsOpen(!isOpen)
           }}
           className="relative p-2 rounded-lg hover:bg-background-light dark:hover:bg-surface-dark transition-colors"

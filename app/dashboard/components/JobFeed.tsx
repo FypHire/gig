@@ -56,7 +56,7 @@ export default function JobFeed() {
   const transformPost = (post: any) => ({
     id: post._id,
     author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
-    username: post.postedBy?.email?.split('@')[0] || 'unknown',
+    username: post.postedBy?.username || post.postedBy?.email?.split('@')[0] || 'unknown',
     authorId: post.postedBy?._id || post.postedBy,
     content: post.content,
     postType: post.postType,
@@ -235,7 +235,7 @@ export default function JobFeed() {
       const transformedNewPost = {
         id: newPost.post._id,
         author: newPost.post.postedBy?.name || 'Unknown User',
-        username: newPost.post.postedBy?.email?.split('@')[0] || 'unknown',
+        username: newPost.post.postedBy?.username || newPost.post.postedBy?.email?.split('@')[0] || 'unknown',
         content: newPost.post.content,
         postType: newPost.post.postType,
         commentsEnabled: newPost.post.commentsEnabled,
@@ -1150,7 +1150,7 @@ export default function JobFeed() {
                         id: post._id,
                         // Use organization name if post is from organization, otherwise use user name
                         author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
-                        username: post.postedBy?.email?.split('@')[0] || 'unknown',
+                        username: post.postedBy?.username || post.postedBy?.email?.split('@')[0] || 'unknown',
                         authorId: post.postedBy?._id || post.postedBy,
                         content: post.content,
                         postType: post.postType,

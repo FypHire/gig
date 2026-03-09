@@ -7,6 +7,7 @@ interface NotificationsState {
   loading: boolean
   error: string | null
   _pollingIntervalId: ReturnType<typeof setInterval> | null
+  _pollingRefCount: number
 
   fetchNotifications: (userId: string) => Promise<void>
   fetchUnreadCount: (userId: string) => Promise<void>
@@ -23,6 +24,7 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
   loading: true,
   error: null,
   _pollingIntervalId: null,
+  _pollingRefCount: 0,
 
   fetchNotifications: async (userId) => {
     if (!userId) return
@@ -93,14 +95,21 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
   },
 
   startPolling: (userId, intervalMs = 5000) => {
-    const { _pollingIntervalId, fetchNotifications, fetchUnreadCount } = get()
-    if (_pollingIntervalId) return // already polling
+    const { _pollingIntervalId, _pollingRefCount, fetchNotifications, fetchUnreadCount } = get()
+    
+    // Increment reference count
+    set({ _pollingRefCount: _pollingRefCount + 1 })
+    
+    // Only start polling if not already running
+    if (_pollingIntervalId) return
 
+    // Initial fetch - get full notifications on startup
     fetchNotifications(userId)
     fetchUnreadCount(userId)
 
+    // Start interval - only fetch unread count for efficiency
+    // Full notifications will be fetched when user opens the notification bell
     const id = setInterval(() => {
-      fetchNotifications(userId)
       fetchUnreadCount(userId)
     }, intervalMs)
 
@@ -108,8 +117,14 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
   },
 
   stopPolling: () => {
-    const { _pollingIntervalId } = get()
-    if (_pollingIntervalId) {
+    const { _pollingIntervalId, _pollingRefCount } = get()
+    
+    // Decrement reference count
+    const newRefCount = Math.max(0, _pollingRefCount - 1)
+    set({ _pollingRefCount: newRefCount })
+    
+    // Only stop polling if no components are using it
+    if (newRefCount === 0 && _pollingIntervalId) {
       clearInterval(_pollingIntervalId)
       set({ _pollingIntervalId: null })
     }

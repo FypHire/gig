@@ -108,10 +108,26 @@ export async function POST(request: NextRequest) {
         console.warn('Failed to add user to organization, but organization was created:', addUserError);
       }
       
+      // Generate slug from organization name
+      let baseSlug = organizationName
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '')
+
+      let slug = baseSlug
+      let counter = 1
+      while (await Organization.findOne({ slug })) {
+        slug = `${baseSlug}-${counter}`
+        counter++
+      }
+
       // Create Organization document in database
       const organization = await Organization.create({
         organizationId: orgId,
         name: organizationName,
+        slug,
         website: user.professionalDetails?.companyWebsite,
         email: user.professionalDetails?.companyEmail,
         status: 'active',

@@ -60,7 +60,24 @@ export async function PUT(
     } = body
     
     const updateData: any = {}
-    if (name) updateData.name = name
+    if (name) {
+      updateData.name = name
+      // Regenerate slug when name changes
+      let baseSlug = name
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '')
+      let slug = baseSlug
+      let counter = 1
+      const currentOrg = await Organization.findOne({ organizationId: orgId })
+      while (await Organization.findOne({ slug, _id: { $ne: currentOrg?._id } })) {
+        slug = `${baseSlug}-${counter}`
+        counter++
+      }
+      updateData.slug = slug
+    }
     if (website !== undefined) updateData.website = website
     if (email !== undefined) updateData.email = email
     if (about !== undefined) updateData.about = about

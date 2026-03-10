@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Building, Globe, FileText, Edit3, Save, X, Mail, User, CheckCircle, Loader2, MessageSquare, Package, Users, Plus, Image as ImageIcon, Camera, MapPin, Briefcase, Calendar } from 'lucide-react'
+import { Building, Globe, FileText, Edit3, Save, X, Mail, User, CheckCircle, Loader2, MessageSquare, Package, Users, Plus, Image as ImageIcon, Camera, MapPin, Briefcase, Calendar, Share2, Link, Check } from 'lucide-react'
 import { useUserStore as useUser } from '../../stores/userStore'
 import { professionalApi } from '../../utils/api'
 import { useModalStore as useModal } from '../../stores/modalStore'
@@ -50,6 +50,7 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
   const [loadingProducts, setLoadingProducts] = useState(false)
   const [showImageViewer, setShowImageViewer] = useState(false)
   const [viewerImage, setViewerImage] = useState<{ url: string; type: 'profile' | 'banner' } | null>(null)
+  const [linkCopied, setLinkCopied] = useState(false)
   const { showSuccess, showError } = useModal()
   const { addToast } = useToast()
 
@@ -392,6 +393,23 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
   const orgProfilePic = organization?.profilePicture || company.logoUrl
   const orgBanner = organization?.bannerImage
 
+  const handleShareLink = async () => {
+    const slug = organization?.slug
+    if (!slug) {
+      addToast('Share link not available yet. Please save your profile first.', 'error')
+      return
+    }
+    const url = `${window.location.origin}/org/${slug}`
+    try {
+      await navigator.clipboard.writeText(url)
+      setLinkCopied(true)
+      addToast('Organization link copied to clipboard!', 'success')
+      setTimeout(() => setLinkCopied(false), 2000)
+    } catch {
+      addToast('Failed to copy link', 'error')
+    }
+  }
+
   return (
     <div className="w-full max-w-6xl mx-auto">
       {/* Profile Banner */}
@@ -461,15 +479,22 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
           </div>
         </div>
 
-        {/* Edit Button */}
+        {/* Edit & Share Buttons */}
         {!isEditing && (
-          <div className="absolute top-4 left-4">
+          <div className="absolute top-4 left-4 flex items-center gap-2">
             <button
               onClick={() => setIsEditing(true)}
               className="px-4 py-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-full text-sm font-medium hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 flex items-center gap-2 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
             >
               <Edit3 size={16} />
               Edit Profile
+            </button>
+            <button
+              onClick={handleShareLink}
+              className="px-4 py-2 bg-white/10 dark:bg-black/20 backdrop-blur-md text-white rounded-full text-sm font-medium hover:bg-white/20 dark:hover:bg-black/30 transition-all duration-300 flex items-center gap-2 border border-white/20 hover:border-white/30 shadow-lg hover:shadow-xl"
+            >
+              {linkCopied ? <Check size={16} className="text-green-400" /> : <Share2 size={16} />}
+              {linkCopied ? 'Copied!' : 'Share'}
             </button>
           </div>
         )}

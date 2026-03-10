@@ -4,6 +4,7 @@ export interface IOrganization extends Document {
   _id: string
   organizationId: string // PropelAuth organization ID
   name: string
+  slug: string // URL-friendly identifier for shareable links
   website?: string
   email?: string
   status: 'active' | 'inactive' | 'suspended'
@@ -34,6 +35,13 @@ const OrganizationSchema = new Schema<IOrganization>({
     type: String,
     required: true,
     trim: true
+  },
+  slug: {
+    type: String,
+    unique: true,
+    sparse: true,
+    trim: true,
+    lowercase: true
   },
   website: {
     type: String,
@@ -103,6 +111,32 @@ const OrganizationSchema = new Schema<IOrganization>({
 // Note: organizationId already has an index from unique: true, so we don't need to create it again
 OrganizationSchema.index({ ownerId: 1 })
 OrganizationSchema.index({ status: 1 })
+OrganizationSchema.index({ slug: 1 })
+
+// Auto-generate slug from name before saving
+OrganizationSchema.pre('save', async function (next) {
+  if (this.isNew || this.isModified('name')) {
+    if (!this.slug || this.isModified('name')) {
+      let baseSlug = this.name
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '')
+
+      // Ensure uniqueness
+      let slug = baseSlug
+      let counter = 1
+      const Model = mongoose.model<IOrganization>('Organization')
+      while (await Model.findOne({ slug, _id: { $ne: this._id } })) {
+        slug = `${baseSlug}-${counter}`
+        counter++
+      }
+      this.slug = slug
+    }
+  }
+  next()
+})
 
 // DELETE the old model from cache if it exists
 if (mongoose.models.Organization) {

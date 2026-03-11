@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit
     
     const organizations = await Organization.find(query)
-      .select('name profilePicture about location industry organizationId')
+      .select('name profilePicture about location industry organizationId slug')
       .limit(limit)
       .skip(skip)
       .sort({ createdAt: -1 })

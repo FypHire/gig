@@ -101,6 +101,15 @@ export interface Organization {
   createdAt: string
   isOwner: boolean
   isAdmin: boolean
+  // MongoDB fields
+  slug?: string
+  profilePicture?: string
+  bannerImage?: string
+  about?: string
+  location?: string
+  industry?: string
+  companySize?: string
+  foundedYear?: number
 }
 
 export interface JobPost {

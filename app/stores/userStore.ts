@@ -217,10 +217,17 @@ export const useUserStore = create<UserState>((set, get) => ({
         set((state) => {
           const savedOrgId = localStorage.getItem(`currentOrg_${user.email}`)
           const savedOrg = savedOrgId ? orgs.find((o) => o.orgId === savedOrgId) : null
-          const currentOrg =
-            state.currentOrganization ??
-            savedOrg ??
-            (orgs.length ? orgs.find((o) => o.isOwner) ?? orgs[0] : null)
+          
+          // If we already have a currentOrganization, find the updated version with slug from the new data
+          let currentOrg: Organization | null = null
+          if (state.currentOrganization) {
+            // Find the same org in the fresh data (which includes slug from MongoDB)
+            const updatedOrg = orgs.find((o) => o.orgId === state.currentOrganization?.orgId)
+            currentOrg = updatedOrg ?? state.currentOrganization
+          } else {
+            currentOrg = savedOrg ?? (orgs.length ? orgs.find((o) => o.isOwner) ?? orgs[0] : null)
+          }
+          
           return { organizations: orgs, currentOrganization: currentOrg, _hasLoadedOrgs: true }
         })
       }

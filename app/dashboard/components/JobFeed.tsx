@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState, useEffect, useRef, useMemo } from 'react'
-import { Search, X, Loader2, Home, Star, Globe, Briefcase, RefreshCw, Filter, User, Users, MessageCircle, Sparkles, Calendar, Building2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Search, X, Loader2,Home, Star, Globe, Briefcase, RefreshCw, Filter, User, Users, MessageCircle, Sparkles, Calendar, Building2 } from 'lucide-react'
 import JobCard from './JobCard'
 import CreatePost from './CreatePost'
 import SocialPost from './SocialPost'
@@ -17,6 +18,7 @@ import { useJobStore } from '../../stores/jobStore'
 import { useSearchStore } from '../../stores/searchStore'
 
 export default function JobFeed() {
+  const router = useRouter()
   const { user, isProfessional, professionalDetails } = useUser()
   const { loadSavedPosts, loadLikeStatuses, loadJobLikeStatuses } = usePostsStore()
   const { setActiveTab, setSelectedJob: onJobClick, setProfilePopupUserId, setSelectedPostId } = useDashboardStore()
@@ -49,6 +51,10 @@ export default function JobFeed() {
   const [isSearchFocused, setIsSearchFocused] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const toast = useToast()
+
+  // Trending skills state
+  const [trendingSkills, setTrendingSkills] = useState<Array<{ name: string; jobs: number; formattedJobs: string }>>([])
+  const [trendingSkillsLoading, setTrendingSkillsLoading] = useState(true)
 
 
 
@@ -119,6 +125,28 @@ export default function JobFeed() {
     return () => {
       isCancelled = true
     }
+  }, [])
+
+  // Load trending skills on mount
+  useEffect(() => {
+    const fetchTrendingSkills = async () => {
+      try {
+        setTrendingSkillsLoading(true)
+        const response = await fetch('/api/jobs/trending-skills')
+        const data = await response.json()
+        
+        if (data.success && data.skills) {
+          setTrendingSkills(data.skills)
+        }
+      } catch (error) {
+        console.error('Error fetching trending skills:', error)
+        // Keep empty array on error, component will show nothing or fallback
+      } finally {
+        setTrendingSkillsLoading(false)
+      }
+    }
+
+    fetchTrendingSkills()
   }, [])
 
   // Handle post deletion
@@ -972,7 +1000,11 @@ export default function JobFeed() {
                             <button
                               onClick={() => {
                                 // Navigate to organization profile
-                                setActiveTab('organization')
+                                if (org.slug) {
+                                  router.push(`/org/${org.slug}`)
+                                } else {
+                                  console.warn('Organization missing slug:', org)
+                                }
                               }}
                               className="px-3 py-1 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium text-xs"
                             >
@@ -1222,33 +1254,57 @@ export default function JobFeed() {
                     <Sparkles size={14} className="text-primary" />
                     Trending Skills
                   </h3>
-                  <div className="space-y-2">
-                    {[
-                      { name: 'JS', jobs: '2.4M JOBS', color: 'bg-yellow-500' },
-                      { name: 'ReactJS', jobs: '1.9M JOBS', color: 'bg-blue-500' },
-                      { name: 'TailwindCSS', jobs: '1.8M JOBS', color: 'bg-cyan-500' },
-                      { name: 'Node.js', jobs: '2.1M JOBS', color: 'bg-green-600' },
-                      { name: 'TypeScript', jobs: '1.6M JOBS', color: 'bg-blue-600' }
-                    ].map((skill) => (
-                      <button
-                        key={skill.name}
-                        onClick={() => setSearchQuery(skill.name)}
-                        className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-all duration-200 group"
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className={`w-6 h-6 ${skill.color} rounded flex items-center justify-center text-white text-[10px] font-bold shadow-sm`}>
-                            {skill.name.substring(0, 2).toUpperCase()}
-                          </div>
-                          <span className="text-xs font-medium text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors">
-                            {skill.name}
-                          </span>
-                        </div>
-                        <span className="text-[9px] text-text_secondary-light dark:text-text_secondary-dark font-medium">
-                          {skill.jobs}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                  
+                  {trendingSkillsLoading ? (
+                    <div className="flex items-center justify-center py-6">
+                      <Loader2 size={16} className="animate-spin text-primary" />
+                    </div>
+                  ) : trendingSkills.length === 0 ? (
+                    <div className="text-center py-4">
+                      <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
+                        No trending skills yet
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {trendingSkills.slice(0, 5).map((skill, index) => {
+                        // Generate color based on index
+                        const colors = [
+                          'bg-yellow-500',
+                          'bg-blue-500',
+                          'bg-cyan-500',
+                          'bg-green-600',
+                          'bg-blue-600',
+                          'bg-purple-500',
+                          'bg-pink-500',
+                          'bg-red-500',
+                          'bg-orange-500',
+                          'bg-teal-500'
+                        ]
+                        const color = colors[index % colors.length]
+                        
+                        return (
+                          <button
+                            key={skill.name}
+                            onClick={() => setSearchQuery(skill.name)}
+                            className="w-full flex items-center justify-between p-2 rounded-lg hover:bg-background-light/50 dark:hover:bg-background-dark/50 transition-all duration-200 group"
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className={`w-6 h-6 ${color} rounded flex items-center justify-center text-white text-[10px] font-bold shadow-sm`}>
+                                {skill.name.substring(0, 2).toUpperCase()}
+                              </div>
+                              <span className="text-xs font-medium text-text_primary-light dark:text-text_primary-dark group-hover:text-primary transition-colors">
+                                {skill.name}
+                              </span>
+                            </div>
+                            <span className="text-[9px] text-text_secondary-light dark:text-text_secondary-dark font-medium">
+                              {skill.formattedJobs}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 

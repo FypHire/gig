@@ -14,6 +14,16 @@ import { useToast } from '../components/Toaster'
 import dynamic from 'next/dynamic'
 import Navigation from './components/Navigation'
 
+// Helper to generate URL-friendly slug from name
+const generateSlugFromName = (name: string): string => {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '') || 'organization'
+}
+
 // Lazy load all heavy components for better performance
 const JobFeed = dynamic(() => import('./components/JobFeed'), {
   loading: () => (
@@ -142,7 +152,7 @@ function DashboardContentInner() {
   const logout = useLogoutFunction()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { user, isProfessional, updateUser, refreshUser, loading: userLoading } = useUser()
+  const { user, isProfessional, updateUser, refreshUser, loading: userLoading, currentOrganization } = useUser()
   const { showSuccess, showError } = useModal()
   const { addToast } = useToast()
 
@@ -157,6 +167,7 @@ function DashboardContentInner() {
     return true
   })
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const [isMounted, setIsMounted] = useState(false)
   const hasInitialized = useRef(false)
   const hasCheckedOnboarding = useRef(false)
 
@@ -166,6 +177,12 @@ function DashboardContentInner() {
     setActiveTab, setSelectedJob, setSelectedPostId, setViewingUserId,
     setProfilePopupUserId, setPreviousTab, setShowOnboarding, setShowVerificationPage,
   } = useDashboardStore()
+  
+  // Track mounted state
+  useEffect(() => {
+    setIsMounted(true)
+    return () => setIsMounted(false)
+  }, [])
 
   // Check if portfolio is complete (onboarding check)
   const isPortfolioComplete = (user: any) => {
@@ -230,15 +247,30 @@ function DashboardContentInner() {
 
   // Initialize active tab from URL parameters or localStorage
   useEffect(() => {
-    // Wait for user loading to complete before setting tab
-    if (userLoading || !user || showOnboarding || hasInitialized.current) return
+    // Wait until component is mounted and user loading is complete
+    if (!isMounted || userLoading || !user || showOnboarding || hasInitialized.current) return
 
     const tabFromUrl = searchParams.get('tab')
+    const editMode = searchParams.get('edit')
+    
+    // Defer redirects to ensure components are mounted
+    const performRedirect = (url: string) => {
+      requestAnimationFrame(() => {
+        router.push(url)
+      })
+    }
     
     // If trying to access profile tab, redirect to profile page instead
     if (tabFromUrl === 'profile') {
       const username = (user as any).username || user.email?.split('@')[0] || 'unknown'
-      router.push(`/profile/${username}`)
+      performRedirect(`/profile/${username}`)
+      return
+    }
+    
+    // If trying to access company tab WITHOUT edit mode, redirect to organization page instead
+    if (tabFromUrl === 'company' && !editMode && currentOrganization) {
+      const slug = currentOrganization.slug || generateSlugFromName(currentOrganization.name)
+      performRedirect(`/org/${slug}`)
       return
     }
     
@@ -252,7 +284,14 @@ function DashboardContentInner() {
       // If last tab was profile, redirect to profile page
       if (lastTab === 'profile') {
         const username = (user as any).username || user.email?.split('@')[0] || 'unknown'
-        router.push(`/profile/${username}`)
+        performRedirect(`/profile/${username}`)
+        return
+      }
+      
+      // If last tab was company, redirect to organization page (not edit mode from localStorage)
+      if (lastTab === 'company' && currentOrganization) {
+        const slug = currentOrganization.slug || generateSlugFromName(currentOrganization.name)
+        performRedirect(`/org/${slug}`)
         return
       }
       
@@ -267,7 +306,7 @@ function DashboardContentInner() {
         hasInitialized.current = true
       }
     }
-  }, [searchParams, userLoading, user, showOnboarding, router])
+  }, [isMounted, searchParams, userLoading, user, showOnboarding, router, currentOrganization])
 
   // Update URL when active tab changes
   const handleTabChange = (tab: string) => {
@@ -280,6 +319,13 @@ function DashboardContentInner() {
     if (tab === 'profile' && user) {
       const username = (user as any).username || user.email?.split('@')[0] || 'unknown'
       router.push(`/profile/${username}`)
+      return
+    }
+    
+    // If company tab is selected, navigate to organization page instead
+    if (tab === 'company' && currentOrganization) {
+      const slug = currentOrganization.slug || generateSlugFromName(currentOrganization.name)
+      router.push(`/org/${slug}`)
       return
     }
     
@@ -411,7 +457,7 @@ function DashboardContentInner() {
         isProfessional: false, // Still false until approved
         professionalDetails: details
       })
-      // Pull fresh user object from backend to ensure consistency
+      // Pull fresh user object from backend to ensure consistency  
       await refreshUser()
 
       showSuccess('Verification submitted successfully! You will be notified once approved.')
@@ -421,8 +467,13 @@ function DashboardContentInner() {
         message: 'Your professional verification has been submitted successfully.'
       })
       setShowVerificationPage(false)
-      // Take the user to Organization page to view saved details
-      handleTabChange('company')
+      
+      // Take user to edit their organization profile after verification
+      setActiveTab('company')
+      const url = new URL(window.location.href)
+      url.searchParams.set('tab', 'company')
+      url.searchParams.set('edit', 'true')
+      window.history.replaceState({}, '', url.toString())
     } catch (error) {
       console.error('Error submitting verification:', error)
       showError('Failed to submit verification. Please try again.')

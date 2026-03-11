@@ -31,7 +31,7 @@ interface NavigationProps {
 }
 
 export default function Navigation({ activeTab, setActiveTab, userEmail, onLogout, isDarkMode, setIsDarkMode, isSidebarCollapsed, setIsSidebarCollapsed, onOpenVerification, isAdmin = false, onViewUser }: NavigationProps) {
-  const { user, isProfessional, switchToProfessional, switchToUser } = useUser()
+  const { user, isProfessional, switchToProfessional, switchToUser, currentOrganization } = useUser()
   const { redirectToLoginPage } = useRedirectFunctions()
   const router = useRouter()
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
@@ -39,12 +39,26 @@ export default function Navigation({ activeTab, setActiveTab, userEmail, onLogou
   // Check if user is logged in
   const isLoggedIn = !!user
 
+  // Generate slug from organization name (fallback when slug is not stored)
+  const generateSlugFromName = (name: string): string => {
+    return name
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '') || 'organization'
+  }
+
   // Handle tab navigation
   const handleTabClick = (tabId: string) => {
     if (tabId === 'profile' && user) {
       // Navigate to profile page instead of setting tab
       const username = user.username || user.email?.split('@')[0] || 'unknown'
       router.push(`/profile/${username}`)
+    } else if (tabId === 'company' && currentOrganization) {
+      // Navigate to organization page - use stored slug or generate from name
+      const slug = currentOrganization.slug || generateSlugFromName(currentOrganization.name)
+      router.push(`/org/${slug}`)
     } else {
       setActiveTab(tabId)
     }
@@ -184,7 +198,7 @@ const TabIcon = ({ tab, active }: { tab: string; active: boolean }) => {
         {tabs.map((tab) => (
           <li key={tab.id}>
             <button
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabClick(tab.id)}
               className={`group flex items-center w-full rounded-xl transition-all duration-300 font-medium whitespace-nowrap overflow-hidden ${isSidebarCollapsed ? 'p-2 justify-center' : 'p-3'
                 } ${activeTab === tab.id
                   ? 'bg-primary text-black shadow-lg shadow-primary/20 transform'

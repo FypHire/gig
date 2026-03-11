@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { initBaseAuth } from '@propelauth/node';
 import connectDB from '../../../../lib/mongodb';
 import User from '../../../../models/User';
+import Organization from '../../../../models/Organization';
 
 export const dynamic = 'force-dynamic'
 
@@ -211,8 +212,19 @@ export async function GET(request: NextRequest) {
     const formattedOrgs = await Promise.all(
       uniqueOrganizations.map(async (org: any) => {
         try {
-          // Get organization details
+          // Get organization details from PropelAuth
           const orgDetails = await client.fetchOrg(org.orgId);
+          
+          // Enrich with MongoDB organization data (including slug)
+          let mongoOrgData = null
+          try {
+            mongoOrgData = await Organization.findOne({ organizationId: org.orgId })
+              .select('slug profilePicture bannerImage about location industry companySize foundedYear')
+              .lean()
+          } catch (mongoError) {
+            console.log(`Could not fetch MongoDB data for org ${org.orgId}:`, mongoError)
+          }
+          
           return {
             orgId: org.orgId,
             name: orgDetails?.name || org.orgId,
@@ -220,7 +232,16 @@ export async function GET(request: NextRequest) {
             status: (orgDetails as any)?.status || 'active',
             createdAt: (orgDetails as any)?.createdAt || new Date().toISOString(),
             isOwner: org.roleInOrg === 'Owner',
-            isAdmin: org.roleInOrg === 'Admin' || org.roleInOrg === 'Owner'
+            isAdmin: org.roleInOrg === 'Admin' || org.roleInOrg === 'Owner',
+            // MongoDB fields
+            slug: mongoOrgData?.slug,
+            profilePicture: mongoOrgData?.profilePicture,
+            bannerImage: mongoOrgData?.bannerImage,
+            about: mongoOrgData?.about,
+            location: mongoOrgData?.location,
+            industry: mongoOrgData?.industry,
+            companySize: mongoOrgData?.companySize,
+            foundedYear: mongoOrgData?.foundedYear
           };
         } catch (error) {
           console.error(`Error fetching details for org ${org.orgId}:`, error);
@@ -241,6 +262,17 @@ export async function GET(request: NextRequest) {
     if (userOwnedOrg && !formattedOrgs.some((org: any) => org.orgId === userOwnedOrg)) {
       try {
         const orgDetails = await client.fetchOrg(userOwnedOrg);
+        
+        // Get MongoDB data for user's owned org
+        let mongoOrgData = null
+        try {
+          mongoOrgData = await Organization.findOne({ organizationId: userOwnedOrg })
+            .select('slug profilePicture bannerImage about location industry companySize foundedYear')
+            .lean()
+        } catch (mongoError) {
+          console.log(`Could not fetch MongoDB data for user's org ${userOwnedOrg}:`, mongoError)
+        }
+        
         formattedOrgs.unshift({
           orgId: userOwnedOrg,
           name: user.professionalDetails?.organizationName || orgDetails?.name || userOwnedOrg,
@@ -248,10 +280,30 @@ export async function GET(request: NextRequest) {
           status: 'active',
           createdAt: (orgDetails as any)?.createdAt || new Date().toISOString(),
           isOwner: true,
-          isAdmin: true
+          isAdmin: true,
+          // MongoDB fields
+          slug: mongoOrgData?.slug,
+          profilePicture: mongoOrgData?.profilePicture,
+          bannerImage: mongoOrgData?.bannerImage,
+          about: mongoOrgData?.about,
+          location: mongoOrgData?.location,
+          industry: mongoOrgData?.industry,
+          companySize: mongoOrgData?.companySize,
+          foundedYear: mongoOrgData?.foundedYear
         });
       } catch (error) {
         console.error(`Error fetching user's owned org ${userOwnedOrg}:`, error);
+        
+        // Try to get MongoDB data even if PropelAuth fails
+        let mongoOrgData = null
+        try {
+          mongoOrgData = await Organization.findOne({ organizationId: userOwnedOrg })
+            .select('slug profilePicture bannerImage about location industry companySize foundedYear')
+            .lean()
+        } catch (mongoError) {
+          console.log(`Could not fetch MongoDB data for user's org ${userOwnedOrg}:`, mongoError)
+        }
+        
         // Add it anyway with basic info
         formattedOrgs.unshift({
           orgId: userOwnedOrg,
@@ -260,7 +312,16 @@ export async function GET(request: NextRequest) {
           status: 'active',
           createdAt: new Date().toISOString(),
           isOwner: true,
-          isAdmin: true
+          isAdmin: true,
+          // MongoDB fields
+          slug: mongoOrgData?.slug,
+          profilePicture: mongoOrgData?.profilePicture,
+          bannerImage: mongoOrgData?.bannerImage,
+          about: mongoOrgData?.about,
+          location: mongoOrgData?.location,
+          industry: mongoOrgData?.industry,
+          companySize: mongoOrgData?.companySize,
+          foundedYear: mongoOrgData?.foundedYear
         });
       }
     }

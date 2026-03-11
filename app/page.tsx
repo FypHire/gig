@@ -12,7 +12,14 @@ export default function Home() {
 
   useEffect(() => {
     if (isLoggedIn) {
-      router.push('/dashboard')
+      // Check if there's a return URL from public profile view
+      const returnUrl = sessionStorage.getItem('authReturnUrl')
+      if (returnUrl) {
+        sessionStorage.removeItem('authReturnUrl')
+        router.push(returnUrl)
+      } else {
+        router.push('/dashboard')
+      }
     }
   }, [isLoggedIn, router])
 

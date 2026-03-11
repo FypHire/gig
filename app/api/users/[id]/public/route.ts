@@ -59,11 +59,13 @@ export async function GET(
 
     const totalPosts = await SocialPost.countDocuments({ postedBy: userId })
 
-    // Transform posts for frontend
+    // Transform posts for frontend - use profile user's data for consistency
     const transformedPosts = posts.map((post: any) => ({
       id: post._id,
-      author: post.postedBy?.name || 'Unknown User',
-      username: post.postedBy?.username || post.postedBy?.email?.split('@')[0] || 'unknown',
+      author: user.name || 'Unknown User',
+      username: user.username || user.email?.split('@')[0] || 'unknown',
+      authorId: userId,
+      profilePicture: user.profilePicture || '',
       content: post.content,
       postType: post.postType,
       commentsEnabled: post.commentsEnabled,
@@ -80,6 +82,13 @@ export async function GET(
       type: post.type,
       description: post.description
     }))
+
+    // Debug log
+    console.log('=== PUBLIC API RESPONSE DEBUG ===')
+    console.log('User name:', user.name)
+    console.log('User username:', user.username)
+    console.log('First transformed post:', transformedPosts[0])
+    console.log('=================================')
 
     const response = NextResponse.json({
       success: true,
@@ -117,8 +126,10 @@ export async function GET(
       }
     })
 
-    // Add caching headers (2 minutes for user profiles)
-    response.headers.set('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300')
+    // Disable caching for public profiles to ensure fresh data
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+    response.headers.set('Pragma', 'no-cache')
+    response.headers.set('Expires', '0')
 
     return response
   } catch (error) {

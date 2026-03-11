@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { ArrowLeft, Loader2, AlertCircle, LogIn } from 'lucide-react'
 import UserProfile from '../../dashboard/components/UserProfile'
 import Navigation from '../../dashboard/components/Navigation'
+import PublicViewSignupModal from '../../components/PublicViewSignupModal'
 import { useUserStore } from '../../stores/userStore'
 import { useAuthInfo, useLogoutFunction } from '@propelauth/react'
 import { AdminStatus } from '../../utils/admin'
@@ -24,6 +25,8 @@ export default function ProfilePage() {
   const [error, setError] = useState<string | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
   const [adminStatus, setAdminStatus] = useState<AdminStatus>({ isAdmin: false })
+  const [showSignupModal, setShowSignupModal] = useState(false)
+  const [scrollThreshold, setScrollThreshold] = useState(600) // Show modal after scrolling 600px
   const [isDarkMode, setIsDarkMode] = useState(() => {
     // Initialize from localStorage on mount
     if (typeof window !== 'undefined') {
@@ -33,6 +36,7 @@ export default function ProfilePage() {
     return true
   })
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const [authTimeout, setAuthTimeout] = useState(false)
 
   // Toggle dark mode class on body and save to localStorage
   useEffect(() => {
@@ -44,6 +48,18 @@ export default function ProfilePage() {
       localStorage.setItem('theme', 'light')
     }
   }, [isDarkMode])
+
+  // Timeout for auth loading - if auth takes more than 3 seconds, assume user is not logged in
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (authInfo.loading) {
+        console.log('Auth loading timeout - treating as not logged in')
+        setAuthTimeout(true)
+      }
+    }, 3000) // 3 second timeout
+
+    return () => clearTimeout(timer)
+  }, [authInfo.loading])
 
   // Check admin status
   useEffect(() => {
@@ -133,6 +149,23 @@ export default function ProfilePage() {
     fetchUserByUsername()
   }, [username, currentUser])
 
+  // Scroll detection for public view - show signup modal after scrolling
+  useEffect(() => {
+    // Only apply scroll detection if not logged in
+    const isLoggedIn = !authTimeout && authInfo && 'isLoggedIn' in authInfo && authInfo.isLoggedIn
+    if (isLoggedIn) return
+
+    const handleScroll = () => {
+      const scrollY = window.scrollY
+      if (scrollY > scrollThreshold && !showSignupModal) {
+        setShowSignupModal(true)
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [authTimeout, authInfo, scrollThreshold, showSignupModal])
+
   const handleBackClick = () => {
     // Navigate back to feed
     router.push('/dashboard')
@@ -191,7 +224,8 @@ export default function ProfilePage() {
   }
 
   // Wait for auth to finish loading before deciding which view to show
-  if (authInfo.loading) {
+  // But if auth takes too long (authTimeout), treat as not logged in
+  if (authInfo.loading && !authTimeout) {
     return (
       <div className="min-h-screen bg-background-light dark:bg-background-dark flex items-center justify-center">
         <div className="text-center">
@@ -230,12 +264,21 @@ export default function ProfilePage() {
   }
 
   // Check if user is logged in
-  const isLoggedIn = authInfo && 'isLoggedIn' in authInfo && authInfo.isLoggedIn
+  // If auth timed out, treat as not logged in
+  const isLoggedIn = !authTimeout && authInfo && 'isLoggedIn' in authInfo && authInfo.isLoggedIn
 
-  // If NOT logged in, show public profile view with sign-in CTAs
-  if (!isLoggedIn && profileUserData) {
+  // If NOT logged in (or auth timed out), show public profile view with sign-in CTAs
+  if ((!isLoggedIn || authTimeout) && profileUserData) {
     return (
       <div className="min-h-screen bg-background-light dark:bg-background-dark">
+        {/* Signup Modal */}
+        <PublicViewSignupModal
+          isOpen={showSignupModal}
+          onClose={() => setShowSignupModal(false)}
+          profileName={profileUserData.name || username}
+          returnUrl={`/profile/${username}`}
+        />
+
         {/* Header with Sign In CTA */}
         <header className="fixed top-0 left-0 right-0 z-50 bg-surface-light/80 dark:bg-surface-dark/80 backdrop-blur-lg border-b border-border-light dark:border-border-dark">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">

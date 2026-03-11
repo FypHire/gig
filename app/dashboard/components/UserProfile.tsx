@@ -77,14 +77,19 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
   // Load user data on component mount
   useEffect(() => {
     const loadUserData = async () => {
-      // Wait for user store to finish loading
-      if (userStoreLoading) return
+      // In public view mode, skip userStore loading check since no user is logged in
+      if (!isPublicView) {
+        // Wait for user store to finish loading
+        if (userStoreLoading) return
 
-      // In public view mode, allow loading even without currentUser if viewingUserId is provided
-      if (!currentUser && !isPublicView) {
-        setLoading(false)
-        return
+        // In authenticated view, require currentUser
+        if (!currentUser) {
+          setLoading(false)
+          return
+        }
       }
+
+      // In public view mode, viewingUserId is required
       if (isPublicView && !viewingUserId) {
         setLoading(false)
         return
@@ -97,8 +102,9 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
           // Loading another user's profile (or public view)
           setIsViewingOtherUser(true)
 
-          // Load the other user's data
-          const response = await fetch(`/api/users/${viewingUserId}/public?limit=10&page=1`)
+          // Load the other user's data - add timestamp to bust cache
+          const timestamp = Date.now()
+          const response = await fetch(`/api/users/${viewingUserId}/public?limit=10&page=1&_t=${timestamp}`)
           const data = await response.json()
 
           if (response.ok) {
@@ -125,20 +131,23 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             console.log('Stats:', data.user.stats)
 
             // Transform posts to match expected format
+            // API now sends author/username directly, use them as-is
+            console.log('Raw post data from API:', data.posts[0]) // Debug first post
             const transformedPosts = data.posts.map((post: any) => ({
               id: post.id,
-              author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
-              username: post.postedBy?.username || post.postedBy?.email?.split('@')[0] || 'unknown',
-              authorId: post.postedBy?._id || post.postedBy,
-              profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture || '',
+              author: post.author || data.user.name || 'Unknown User',
+              username: post.username || data.user.username || data.user.email?.split('@')[0] || 'unknown',
+              authorId: post.authorId || data.user._id,
+              profilePicture: post.profilePicture || data.user.profilePicture || '',
               postedByOrganization: post.postedByOrganization,
               content: post.content,
               postType: post.postType,
               commentsEnabled: post.commentsEnabled,
               createdAt: new Date(post.createdAt),
-              likes: post.likeCount || 0,
-              comments: post.commentCount || 0,
-              image: post.images?.[0],
+              likes: post.likes || 0,
+              comments: post.comments || 0,
+              image: post.image,
+              hashtags: post.hashtags || [],
               // Job-specific fields
               title: post.title,
               company: post.company,
@@ -205,7 +214,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
     }
 
     loadUserData()
-  }, [currentUser, viewingUserId, refreshTrigger, userStoreLoading])
+  }, [currentUser, viewingUserId, refreshTrigger, userStoreLoading, isPublicView])
 
   // Preload postsStore cache when component mounts (not after posts load)
   useEffect(() => {
@@ -471,9 +480,12 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
   const renderTabContent = () => {
     switch (activeTab) {
       case 'posts':
+        // In public view, limit visible posts to 2
+        const visiblePosts = isPublicView ? userPosts.slice(0, 2) : userPosts
+        
         return (
           <div className="space-y-6">
-            {userPosts.map((post, index) => (
+            {visiblePosts.map((post, index) => (
               <div
                 key={post.id}
                 className="transform transition-all duration-300 hover:scale-[1.02] hover:shadow-lg"
@@ -487,6 +499,39 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
                 />
               </div>
             ))}
+            
+            {/* Teaser for more posts in public view */}
+            {isPublicView && userPosts.length > 2 && (
+              <div className="relative">
+                {/* Blur overlay teaser */}
+                <div className="relative overflow-hidden rounded-xl border border-border-light/50 dark:border-border-dark/50">
+                  {/* Blurred post preview */}
+                  <div className="blur-sm pointer-events-none opacity-50">
+                    <SocialPost
+                      post={userPosts[2]}
+                      onViewUser={onViewUser}
+                      onOpenProfilePopup={onOpenProfilePopup}
+                    />
+                  </div>
+                  
+                  {/* Overlay message */}
+                  <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-transparent via-background-light/80 dark:via-background-dark/80 to-background-light dark:to-background-dark">
+                    <div className="text-center px-6 py-8">
+                      <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg shadow-primary/30">
+                        <MessageSquare size={28} className="text-black" />
+                      </div>
+                      <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">
+                        {userPosts.length - 2} More Posts
+                      </h3>
+                      <p className="text-text_secondary-light dark:text-text_secondary-dark mb-4">
+                        Sign up to view all posts and connect
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            
             {userPosts.length === 0 && (
               <div className="text-center py-12">
                 <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">

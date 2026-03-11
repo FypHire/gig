@@ -71,11 +71,13 @@ export async function GET(
 
     const totalPosts = await SocialPost.countDocuments({ postedBy: user._id })
 
-    // Transform posts for frontend
+    // Transform posts for frontend - use profile user's data for consistency
     const transformedPosts = posts.map((post: any) => ({
       id: post._id,
-      author: post.postedBy?.name || 'Unknown User',
-      username: post.postedBy?.username || post.postedBy?.email?.split('@')[0] || 'unknown',
+      author: user.name || 'Unknown User',
+      username: user.username || user.email?.split('@')[0] || 'unknown',
+      authorId: user._id,
+      profilePicture: user.profilePicture || '',
       content: post.content,
       postType: post.postType,
       commentsEnabled: post.commentsEnabled,
@@ -92,6 +94,14 @@ export async function GET(
       type: post.type,
       description: post.description
     }))
+
+    // Debug log
+    console.log('=== PUBLIC USERNAME API RESPONSE DEBUG ===')
+    console.log('Username param:', username)
+    console.log('User name:', user.name)
+    console.log('User username:', user.username)
+    console.log('First transformed post:', transformedPosts[0])
+    console.log('==========================================')
 
     const response = NextResponse.json({
       success: true,

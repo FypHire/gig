@@ -13,7 +13,9 @@ async function handleResponse<T>(response: Response): Promise<T> {
     throw new ApiError(response.status, errorData.error || 'Request failed')
   }
 
-  return response.json()
+  return response.json().catch(() => {
+    throw new ApiError(response.status, 'Server returned an invalid response. Please try again.')
+  })
 }
 
 // User API functions

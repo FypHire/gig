@@ -8,6 +8,7 @@ import { timeAgo } from '../../utils/dateUtils'
 import { useUserStore as useUser } from '../../stores/userStore'
 import { usePostsStore } from '../../stores/postsStore'
 import { postsApi, savedPostsApi } from '../../utils/api'
+import { useToast } from '../../components/ToastProvider'
 import { getSocket, disconnectSocket, PostLikeEvent, PostCommentEvent, CommentLikeEvent } from '../../utils/socket'
 import ShareModal from './ShareModal'
 import DeletePostModal from './DeletePostModal'
@@ -77,6 +78,7 @@ interface SocialPostProps {
 export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup, onDelete, onPostClick }: SocialPostProps) {
   const router = useRouter()
   const { user } = useUser()
+  const toast = useToast()
   const { isSaved: isPostSaved, getLikeStatus, toggleSavedPost, toggleLike, isLoadingLikes, cacheInitialized } = usePostsStore()
   const [isLiked, setIsLiked] = useState(false)
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
@@ -362,6 +364,7 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
       setReplyingTo(null)
     } catch (error) {
       console.error('Failed to post reply:', error)
+      toast?.('Failed to post reply. Please try again.', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -1030,8 +1033,9 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                                     rows={2}
                                   />
                                   <div className="flex justify-end gap-2 mt-1">
-                                    <button onClick={() => setReplyingTo(null)} className="text-xs text-text_secondary-light dark:text-text_secondary-dark">Cancel</button>
+                                    <button type="button" onClick={() => setReplyingTo(null)} className="text-xs text-text_secondary-light dark:text-text_secondary-dark">Cancel</button>
                                     <button
+                                      type="button"
                                       onClick={() => handleSubmitReply(comment._id)}
                                       disabled={!replyText.trim() || submitting}
                                       className="px-2 py-1 bg-primary text-black text-xs rounded-lg hover:bg-primary/90 disabled:opacity-50 font-medium"

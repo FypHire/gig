@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { X, Link2, Mail, MessageCircle, Copy, Check, Facebook, Twitter, Linkedin } from 'lucide-react'
 
 interface ShareModalProps {
@@ -79,8 +80,8 @@ export default function ShareModal({ isOpen, onClose, postId, postType, title }:
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="bg-surface-light dark:bg-surface-dark rounded-2xl shadow-2xl max-w-md w-full border border-border-light dark:border-border-dark">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-border-light dark:border-border-dark">
@@ -198,6 +199,7 @@ export default function ShareModal({ isOpen, onClose, postId, postType, title }:
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

@@ -162,16 +162,24 @@ export default function SyncButton({
     )
   }
 
-  // If there's a pending outgoing request, show pending state
+  // If there's a pending outgoing request, show "Request Sent" with cancel option
   if (hasPendingRequest && !isIncomingRequest) {
     return (
       <div className={`flex items-center gap-3 ${className}`}>
         <button
-          disabled
-          className="flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-medium text-sm opacity-75 cursor-not-allowed"
+          onClick={() => handleSyncAction('unsync')}
+          disabled={actionLoading}
+          className="flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-medium text-sm hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-500 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+          title="Click to cancel request"
         >
-          <Loader2 size={16} className="animate-spin" />
-          Pending
+          {actionLoading ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : (
+            <>
+              <UserPlus size={16} />
+              Request Sent
+            </>
+          )}
         </button>
         {showCounts && (
           <div className="text-sm text-text_secondary-light dark:text-text_secondary-dark">

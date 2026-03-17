@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import connectDB from '../../../lib/mongodb'
 import JobPost from '../../../models/JobPost'
+import Organization from '../../../models/Organization'
 import errorLogger from '../../utils/errorLogger'
 
 export const dynamic = 'force-dynamic'
@@ -50,17 +51,36 @@ export async function GET(request: NextRequest) {
     
     // Optimized query with selective field projection
     const jobs = await JobPost.find(query)
-      .populate('postedBy', 'name email isProfessional profilePicture')
+      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails.designation professionalDetails.organizationId professionalDetails.organizationName')
       .select('postedBy title shortDescription detailedDescription jobType tags salary location skillsRequired company hashtags matchPercentage commentsEnabled applicationCount likeCount commentCount interviewRounds roundDetails customQuestions isActive createdAt')
       .limit(limit)
       .skip(skip)
       .sort({ createdAt: -1 })
       .lean()
-    
+
+    // Fetch org info for professional posters
+    const orgIds = new Set<string>()
+    jobs.forEach((job: any) => {
+      if (job.postedBy?.isProfessional && job.postedBy?.professionalDetails?.organizationId) {
+        orgIds.add(job.postedBy.professionalDetails.organizationId)
+      }
+    })
+    let orgsMap = new Map()
+    if (orgIds.size > 0) {
+      const orgs = await Organization.find({ organizationId: { $in: Array.from(orgIds) } })
+        .select('organizationId slug name profilePicture').lean()
+      orgs.forEach((org: any) => orgsMap.set(org.organizationId, org))
+    }
+
     // Ensure likeCount and commentCount are always numbers (default to 0 if missing)
     jobs.forEach((job: any) => {
       job.likeCount = typeof job.likeCount === 'number' ? job.likeCount : 0
       job.commentCount = typeof job.commentCount === 'number' ? job.commentCount : 0
+      // Attach org info
+      if (job.postedBy?.isProfessional && job.postedBy?.professionalDetails?.organizationId) {
+        const org = orgsMap.get(job.postedBy.professionalDetails.organizationId)
+        if (org) job.postedByOrganization = org
+      }
     })
     
     // Use estimatedDocumentCount for better performance when no filters
@@ -196,7 +216,7 @@ export async function POST(request: NextRequest) {
     
     // Fetch again with populate for response
     const populatedJob = await JobPost.findById(jobPost._id)
-      .populate('postedBy', 'name email isProfessional profilePicture')
+      .populate('postedBy', 'name email isProfessional profilePicture professionalDetails.designation professionalDetails.organizationId professionalDetails.organizationName')
       .select('postedBy title shortDescription detailedDescription jobType tags salary location skillsRequired company hashtags matchPercentage commentsEnabled applicationCount likeCount commentCount interviewRounds roundDetails customQuestions isActive createdAt')
       .lean() as any
     

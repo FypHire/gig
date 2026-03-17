@@ -136,7 +136,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             const transformedPosts = data.posts.map((post: any) => ({
               id: post.id,
               author: post.author || data.user.name || 'Unknown User',
-              username: post.username || data.user.username || data.user.email?.split('@')[0] || 'unknown',
+              username: post.username || data.user.username || data.user.email?.split('@')[0] || 'user',
               authorId: post.authorId || data.user._id,
               profilePicture: post.profilePicture || data.user.profilePicture || '',
               postedByOrganization: post.postedByOrganization,
@@ -172,7 +172,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
           const transformedPosts = postsResponse.posts.map((post: any) => ({
             id: post._id,
             author: post.postedByOrganization?.name || post.postedBy?.name || 'Unknown User',
-            username: post.postedBy?.username || post.postedBy?.email?.split('@')[0] || 'unknown',
+            username: post.postedBy?.username || post.postedBy?.email?.split('@')[0] || 'user',
             authorId: post.postedBy?._id || post.postedBy,
             profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture || currentUser.profilePicture || '',
             postedByOrganization: post.postedByOrganization,
@@ -349,7 +349,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
   const profile = activeProfileSource ? {
     _id: activeProfileSource._id,
     name: activeProfileSource.name || 'Unknown Profile',
-    username: activeProfileSource.username || 'unknown',
+    username: activeProfileSource.username || activeProfileSource.email?.split('@')[0] || activeProfileSource.name?.toLowerCase().replace(/\s+/g, '.') || 'user',
     email: activeProfileSource.email || '',
     bio: activeProfileSource.bio || 'No bio available',
     location: activeProfileSource.location || 'Location not specified',
@@ -1556,7 +1556,7 @@ export default function UserProfile({ viewingUserId, onBackToMyProfile, onViewUs
             const transformedNewPost = {
               id: response.post._id,
               author: response.post.postedByOrganization?.name || response.post.postedBy?.name || 'Unknown User',
-              username: response.post.postedBy?.username || response.post.postedBy?.email?.split('@')[0] || 'unknown',
+              username: response.post.postedBy?.username || response.post.postedBy?.email?.split('@')[0] || 'user',
               authorId: response.post.postedBy?._id || response.post.postedBy,
               profilePicture: response.post.postedByOrganization?.profilePicture || response.post.postedBy?.profilePicture || '',
               postedByOrganization: response.post.postedByOrganization,

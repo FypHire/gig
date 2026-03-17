@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit
     
     const users = await User.find(query)
-      .select('-__v')
+      .select('name email username profilePicture isProfessional professionalDetails.designation professionalDetails.organizationId professionalDetails.organizationName location bio createdAt')
       .limit(limit)
       .skip(skip)
       .sort({ createdAt: -1 })

@@ -129,6 +129,11 @@ const ProfilePopup = dynamic(() => import('./components/ProfilePopup'), {
   ssr: false
 })
 
+const OrgProfilePopup = dynamic(() => import('./components/OrgProfilePopup'), {
+  loading: () => null,
+  ssr: false
+})
+
 const CoursesTab = dynamic(() => import('./components/CoursesTab'), {
   loading: () => (
     <div className="flex items-center justify-center p-12">
@@ -173,9 +178,9 @@ function DashboardContentInner() {
 
   const {
     activeTab, selectedJob, selectedPostId, viewingUserId,
-    profilePopupUserId, previousTab, showOnboarding, showVerificationPage,
+    profilePopupUserId, profilePopupOrgId, previousTab, showOnboarding, showVerificationPage,
     setActiveTab, setSelectedJob, setSelectedPostId, setViewingUserId,
-    setProfilePopupUserId, setPreviousTab, setShowOnboarding, setShowVerificationPage,
+    setProfilePopupUserId, setProfilePopupOrgId, setPreviousTab, setShowOnboarding, setShowVerificationPage,
   } = useDashboardStore()
   
   // Track mounted state
@@ -782,7 +787,7 @@ function DashboardContentInner() {
           </main>
         </div>
 
-        {/* Profile Popup - Lazy loaded */}
+        {/* User Profile Popup - Lazy loaded */}
         {profilePopupUserId && (
           <Suspense fallback={null}>
             <ProfilePopup
@@ -790,9 +795,20 @@ function DashboardContentInner() {
               onClose={() => setProfilePopupUserId(null)}
               userId={profilePopupUserId || ''}
               onViewFullProfile={(userId) => {
-                setProfilePopupUserId(null) // Close the popup first
-                setViewingUserId(userId) // Open full profile overlay (don't change tab)
+                setProfilePopupUserId(null)
+                setViewingUserId(userId)
               }}
+            />
+          </Suspense>
+        )}
+
+        {/* Org Profile Popup - Lazy loaded */}
+        {profilePopupOrgId && (
+          <Suspense fallback={null}>
+            <OrgProfilePopup
+              isOpen={!!profilePopupOrgId}
+              onClose={() => setProfilePopupOrgId(null)}
+              orgId={profilePopupOrgId}
             />
           </Suspense>
         )}

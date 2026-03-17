@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Building, Globe, FileText, Edit3, Save, X, Mail, User, CheckCircle, Loader2, MessageSquare, Package, Users, Plus, Image as ImageIcon, Camera, MapPin, Briefcase, Calendar, Share2, Link, Check } from 'lucide-react'
+import { Building, Globe, FileText, Edit3, Save, X, Mail, User, CheckCircle, Loader2, MessageSquare, Package, Users, Plus, Image as ImageIcon, Camera, MapPin, Briefcase, Calendar, Share2, Link, Check, Trash2 } from 'lucide-react'
 import { useUserStore as useUser } from '../../stores/userStore'
 import { professionalApi } from '../../utils/api'
 import { useModalStore as useModal } from '../../stores/modalStore'
@@ -26,6 +26,8 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
   const [organizationProducts, setOrganizationProducts] = useState<any[]>([])
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
   const [isProductModalOpen, setIsProductModalOpen] = useState(false)
+  const [editingProduct, setEditingProduct] = useState<any>(null)
+  const [deletingProductId, setDeletingProductId] = useState<string | null>(null)
   
   const [company, setCompany] = useState({
     companyName: '',
@@ -348,6 +350,49 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
     } catch (error) {
       console.error('Error creating product:', error)
       showError('Failed to add product')
+    }
+  }
+
+  const handleEditProduct = async (productId: string, productData: any) => {
+    if (!organizationId) return
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/products/${productId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(productData)
+      })
+      if (response.ok) {
+        const data = await response.json()
+        if (data.success) {
+          setOrganizationProducts(organizationProducts.map(p => p._id === productId ? data.product : p))
+          setEditingProduct(null)
+          showSuccess('Product updated successfully!')
+        }
+      }
+    } catch (error) {
+      console.error('Error updating product:', error)
+      showError('Failed to update product')
+    }
+  }
+
+  const handleDeleteProduct = async (productId: string) => {
+    if (!organizationId) return
+    setDeletingProductId(productId)
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/products/${productId}`, {
+        method: 'DELETE'
+      })
+      if (response.ok) {
+        setOrganizationProducts(organizationProducts.filter(p => p._id !== productId))
+        showSuccess('Product deleted successfully!')
+      } else {
+        showError('Failed to delete product')
+      }
+    } catch (error) {
+      console.error('Error deleting product:', error)
+      showError('Failed to delete product')
+    } finally {
+      setDeletingProductId(null)
     }
   }
 
@@ -1020,9 +1065,9 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
                       className="bg-surface-light dark:bg-surface-dark rounded-xl shadow-lg border border-border-light/50 dark:border-border-dark/50 overflow-hidden hover:shadow-xl transition-shadow"
                     >
                       {product.images && product.images.length > 0 ? (
-                        <img 
-                          src={product.images[0]} 
-                          alt={product.name} 
+                        <img
+                          src={product.images[0]}
+                          alt={product.name}
                           className="w-full h-48 object-cover"
                         />
                       ) : (
@@ -1031,7 +1076,30 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
                         </div>
                       )}
                       <div className="p-6">
-                        <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark mb-2">{product.name}</h3>
+                        <div className="flex items-start justify-between gap-2 mb-2">
+                          <h3 className="text-xl font-bold text-text_primary-light dark:text-text_primary-dark">{product.name}</h3>
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            <button
+                              onClick={() => setEditingProduct(product)}
+                              className="p-1.5 text-text_secondary-light dark:text-text_secondary-dark hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                              title="Edit product"
+                            >
+                              <Edit3 size={15} />
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (confirm('Delete this product?')) handleDeleteProduct(product._id)
+                              }}
+                              disabled={deletingProductId === product._id}
+                              className="p-1.5 text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50"
+                              title="Delete product"
+                            >
+                              {deletingProductId === product._id
+                                ? <Loader2 size={15} className="animate-spin" />
+                                : <Trash2 size={15} />}
+                            </button>
+                          </div>
+                        </div>
                         <p className="text-text_secondary-light dark:text-text_secondary-dark text-sm mb-4 line-clamp-2">
                           {product.description}
                         </p>
@@ -1147,7 +1215,7 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
         onPost={handleCreatePost}
       />
 
-      {/* Product Modal */}
+      {/* Product Modal — create */}
       {isProductModalOpen && (
         <ProductModal
           isOpen={isProductModalOpen}
@@ -1155,21 +1223,32 @@ export default function CompanyProfile({ onPostNewJob }: CompanyProfileProps) {
           onSave={handleCreateProduct}
         />
       )}
+
+      {/* Product Modal — edit */}
+      {editingProduct && (
+        <ProductModal
+          isOpen={!!editingProduct}
+          onClose={() => setEditingProduct(null)}
+          onSave={(data) => handleEditProduct(editingProduct._id, data)}
+          initialData={editingProduct}
+        />
+      )}
     </div>
   )
 }
 
 // Product Modal Component
-function ProductModal({ isOpen, onClose, onSave }: { isOpen: boolean; onClose: () => void; onSave: (data: any) => void }) {
+function ProductModal({ isOpen, onClose, onSave, initialData }: { isOpen: boolean; onClose: () => void; onSave: (data: any) => void; initialData?: any }) {
+  const isEditing = !!initialData
   const [productData, setProductData] = useState({
-    name: '',
-    description: '',
-    price: '',
-    currency: 'USD',
-    images: [] as string[],
-    category: '',
-    tags: [] as string[],
-    website: ''
+    name: initialData?.name || '',
+    description: initialData?.description || '',
+    price: initialData?.price?.toString() || '',
+    currency: initialData?.currency || 'USD',
+    images: initialData?.images || [] as string[],
+    category: initialData?.category || '',
+    tags: initialData?.tags || [] as string[],
+    website: initialData?.website || ''
   })
   const [newTag, setNewTag] = useState('')
   const [saving, setSaving] = useState(false)
@@ -1187,16 +1266,9 @@ function ProductModal({ isOpen, onClose, onSave }: { isOpen: boolean; onClose: (
         ...productData,
         price: productData.price ? parseFloat(productData.price) : undefined
       })
-      setProductData({
-        name: '',
-        description: '',
-        price: '',
-        currency: 'USD',
-        images: [],
-        category: '',
-        tags: [],
-        website: ''
-      })
+      if (!isEditing) {
+        setProductData({ name: '', description: '', price: '', currency: 'USD', images: [], category: '', tags: [], website: '' })
+      }
     } finally {
       setSaving(false)
     }
@@ -1215,7 +1287,7 @@ function ProductModal({ isOpen, onClose, onSave }: { isOpen: boolean; onClose: (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4">
       <div className="bg-surface-light dark:bg-surface-dark rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto scrollbar-hide">
         <div className="flex items-center justify-between p-6 border-b border-border-light/50 dark:border-border-dark/50">
-          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">Add Product</h2>
+          <h2 className="text-2xl font-bold text-text_primary-light dark:text-text_primary-dark">{isEditing ? 'Edit Product' : 'Add Product'}</h2>
           <button onClick={onClose} className="p-2 hover:bg-background-light dark:hover:bg-background-dark rounded-lg">
             <X size={20} />
           </button>
@@ -1345,7 +1417,7 @@ function ProductModal({ isOpen, onClose, onSave }: { isOpen: boolean; onClose: (
               Cancel
             </button>
             <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? <Loader2 size={16} className="animate-spin" /> : 'Add Product'}
+              {saving ? <Loader2 size={16} className="animate-spin" /> : isEditing ? 'Save Changes' : 'Add Product'}
             </button>
           </div>
         </form>

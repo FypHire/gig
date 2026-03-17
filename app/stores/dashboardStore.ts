@@ -6,6 +6,7 @@ interface DashboardState {
   selectedPostId: string | null
   viewingUserId: string | undefined
   profilePopupUserId: string | null
+  profilePopupOrgId: string | null
   previousTab: string | null
   showOnboarding: boolean
   showVerificationPage: boolean
@@ -15,6 +16,7 @@ interface DashboardState {
   setSelectedPostId: (id: string | null) => void
   setViewingUserId: (id: string | undefined) => void
   setProfilePopupUserId: (id: string | null) => void
+  setProfilePopupOrgId: (id: string | null) => void
   setPreviousTab: (tab: string | null) => void
   setShowOnboarding: (show: boolean) => void
   setShowVerificationPage: (show: boolean) => void
@@ -26,6 +28,7 @@ export const useDashboardStore = create<DashboardState>((set) => ({
   selectedPostId: null,
   viewingUserId: undefined,
   profilePopupUserId: null,
+  profilePopupOrgId: null,
   previousTab: null,
   showOnboarding: false,
   showVerificationPage: false,
@@ -35,6 +38,7 @@ export const useDashboardStore = create<DashboardState>((set) => ({
   setSelectedPostId: (id) => set({ selectedPostId: id }),
   setViewingUserId: (id) => set({ viewingUserId: id }),
   setProfilePopupUserId: (id) => set({ profilePopupUserId: id }),
+  setProfilePopupOrgId: (id) => set({ profilePopupOrgId: id }),
   setPreviousTab: (tab) => set({ previousTab: tab }),
   setShowOnboarding: (show) => set({ showOnboarding: show }),
   setShowVerificationPage: (show) => set({ showVerificationPage: show }),

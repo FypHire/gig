@@ -21,8 +21,9 @@ export default function JobFeed() {
   const router = useRouter()
   const { user, isProfessional, professionalDetails } = useUser()
   const { loadSavedPosts, loadLikeStatuses, loadJobLikeStatuses } = usePostsStore()
-  const { setActiveTab, setSelectedJob: onJobClick, setProfilePopupUserId, setSelectedPostId } = useDashboardStore()
+  const { setActiveTab, setSelectedJob: onJobClick, setProfilePopupUserId, setProfilePopupOrgId, setSelectedPostId } = useDashboardStore()
   const onOpenProfilePopup = setProfilePopupUserId
+  const onOpenOrgProfile = setProfilePopupOrgId
   const onPostClick = setSelectedPostId
 
   const {
@@ -71,8 +72,8 @@ export default function JobFeed() {
     likes: post.likeCount || 0, // Use likeCount from new structure
     comments: post.commentCount || 0, // Use commentCount from new structure
     image: post.images?.[0],
-    // Use organization profile picture if post is from organization, otherwise use user profile picture
-    profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
+    // Only use user profile picture for user posts — org posts use org's own picture (handled in SocialPost)
+    profilePicture: post.postedByOrganization ? undefined : post.postedBy?.profilePicture,
     postedByOrganization: post.postedByOrganization,
     hashtags: post.hashtags || [],
     // Job-specific fields
@@ -547,36 +548,9 @@ export default function JobFeed() {
 
   return (
     <div className="w-full mx-auto px-4 h-[calc(100vh)] flex flex-col overflow-hidden">
-      {/* Header Section */}
-      <div className="mb-4 md:mb-6 max-w-7xl mx-auto flex-shrink-0 w-full">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 md:p-3 bg-primary/10 rounded-xl">
-              <Briefcase size={24} className="md:hidden text-primary" />
-              <Briefcase size={28} className="hidden md:block text-primary" />
-            </div>
-            <div>
-              <div className="flex items-center gap-3 mb-1">
-                <h1 className="text-2xl md:text-3xl font-bold text-text_primary-light dark:text-text_primary-dark">Job Feed</h1>
-                {isProfessional && professionalDetails && (
-                  <div className="flex items-center gap-1 px-2 py-1 bg-accent/10 text-accent text-xs font-medium rounded-full">
-                    <Briefcase size={12} />
-                    <span>Pro</span>
-                  </div>
-                )}
-              </div>
-              <p className="text-sm md:text-base text-text_secondary-light dark:text-text_secondary-dark">
-                {isProfessional
-                  ? "Discover opportunities and connect with talent"
-                  : "Discover your next career opportunity"
-                }
-              </p>
-            </div>
-          </div>
+      {/* Refresh button only — header removed */}
+      <div className="mb-2 max-w-7xl mx-auto flex-shrink-0 w-full flex justify-end">
           <div className="flex items-center gap-2 md:gap-4">
-            <div className="text-xs md:text-sm text-text_secondary-light dark:text-text_secondary-dark bg-surface-light dark:bg-surface-dark px-2 md:px-3 py-1 md:py-2 rounded-lg border border-border-light/50 dark:border-border-dark/50">
-              {filteredJobs.length} opportunities
-            </div>
             <button
               onClick={handleRefresh}
               disabled={jobsLoading}
@@ -594,7 +568,6 @@ export default function JobFeed() {
               )}
             </button>
           </div>
-        </div>
       </div>
 
       {/* Grid Layout with Main Feed and Sidebar */}
@@ -912,9 +885,11 @@ export default function JobFeed() {
                                 <h4 className="font-semibold text-gray-900 dark:text-white">
                                   {searchUser.name}
                                 </h4>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">
-                                  {searchUser.email}
-                                </p>
+                                {searchUser.isProfessional && searchUser.professionalDetails?.organizationName ? (
+                                  <p className="text-xs text-primary font-medium">{searchUser.professionalDetails.organizationName}</p>
+                                ) : (
+                                  <p className="text-sm text-gray-500 dark:text-gray-400">{searchUser.email}</p>
+                                )}
                                 {searchUser.isProfessional && (
                                   <span className="inline-block px-2 py-1 text-xs bg-primary/10 text-primary rounded-full mt-1">
                                     Professional
@@ -930,9 +905,7 @@ export default function JobFeed() {
                               />
                               <button
                                 onClick={() => {
-                                  if (onOpenProfilePopup) {
-                                    onOpenProfilePopup(searchUser._id)
-                                  }
+                                  if (onOpenProfilePopup) onOpenProfilePopup(searchUser._id)
                                 }}
                                 className="px-3 py-1 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium text-xs"
                               >
@@ -965,7 +938,11 @@ export default function JobFeed() {
                         {organizations.slice(0, 3).map((org) => (
                           <div
                             key={org._id || org.organizationId}
-                            className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:shadow-md transition-all duration-200"
+                            onClick={() => {
+                              const dest = org.slug || org.organizationId
+                              if (dest) { router.push(`/org/${dest}`); setIsSearchFocused(false) }
+                            }}
+                            className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:shadow-md transition-all duration-200 cursor-pointer"
                           >
                             <div className="flex items-center gap-3">
                               <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/40 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -998,13 +975,10 @@ export default function JobFeed() {
                               </div>
                             </div>
                             <button
-                              onClick={() => {
-                                // Navigate to organization profile
-                                if (org.slug) {
-                                  router.push(`/org/${org.slug}`)
-                                } else {
-                                  console.warn('Organization missing slug:', org)
-                                }
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                const dest = org.slug || org.organizationId
+                                if (dest) { router.push(`/org/${dest}`); setIsSearchFocused(false) }
                               }}
                               className="px-3 py-1 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium text-xs"
                             >
@@ -1067,7 +1041,7 @@ export default function JobFeed() {
                       </div>
                       <div>
                         {filteredSocialPosts.slice(0, 3).map((post) => (
-                          <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
+                          <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onOpenOrgProfile={onOpenOrgProfile} onDelete={handlePostDelete} onPostClick={onPostClick} />
                         ))}
                         {filteredSocialPosts.length > 3 && (
                           <div className="p-4 text-center border-t border-border-light/50 dark:border-border-dark/50">
@@ -1135,20 +1109,20 @@ export default function JobFeed() {
                           />
                           {/* Insert social post every 3 job posts */}
                           {(index + 1) % 3 === 0 && filteredSocialPosts[Math.floor(index / 3)] && (
-                            <SocialPost post={filteredSocialPosts[Math.floor(index / 3)]} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
+                            <SocialPost post={filteredSocialPosts[Math.floor(index / 3)]} onOpenProfilePopup={onOpenProfilePopup} onOpenOrgProfile={onOpenOrgProfile} onDelete={handlePostDelete} onPostClick={onPostClick} />
                           )}
                         </React.Fragment>
                       ))}
                       {/* Remaining social posts */}
                       {filteredSocialPosts.slice(Math.ceil(filteredJobs.length / 3)).map((post) => (
-                        <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
+                        <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onOpenOrgProfile={onOpenOrgProfile} onDelete={handlePostDelete} onPostClick={onPostClick} />
                       ))}
                     </>
                   ) : (
                     <>
                       {/* Show social posts even when no jobs match */}
                       {filteredSocialPosts.map((post) => (
-                        <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onDelete={handlePostDelete} onPostClick={onPostClick} />
+                        <SocialPost key={post._id || post.id} post={post} onOpenProfilePopup={onOpenProfilePopup} onOpenOrgProfile={onOpenOrgProfile} onDelete={handlePostDelete} onPostClick={onPostClick} />
                       ))}
                     </>
                   )}
@@ -1191,8 +1165,8 @@ export default function JobFeed() {
                         likes: post.likeCount || 0,
                         comments: 0, // Don't show dummy counts, actual count loaded in detail view
                         image: post.images?.[0],
-                        // Use organization profile picture if post is from organization, otherwise use user profile picture
-                        profilePicture: post.postedByOrganization?.profilePicture || post.postedBy?.profilePicture,
+                        // Only use user profile picture for user posts — org posts use org's own picture (handled in SocialPost)
+                        profilePicture: post.postedByOrganization ? undefined : post.postedBy?.profilePicture,
                         postedByOrganization: post.postedByOrganization,
                         hashtags: post.hashtags || [],
                         title: post.title,

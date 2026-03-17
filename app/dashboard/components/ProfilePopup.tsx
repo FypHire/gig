@@ -258,7 +258,7 @@ export default function ProfilePopup({ isOpen, onClose, userId, onViewFullProfil
 
                 {/* Username */}
                 <p className="text-text_secondary-light dark:text-text_secondary-dark text-sm mb-3">
-                  @{(user as any).username || user.email.split('@')[0]}
+                  @{(user as any).username || user.email?.split('@')[0] || user.name?.toLowerCase().replace(/\s+/g, '.') || 'user'}
                 </p>
 
                 {/* Bio */}

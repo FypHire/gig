@@ -24,7 +24,7 @@ interface Job {
 }
 
 interface JobCardProps {
-  job: Job & { postedBy?: string }
+  job: Job & { postedBy?: any; postedByOrganization?: any }
   onClick: () => void
   onViewUser?: (userId: string) => void
   isFirst?: boolean
@@ -38,11 +38,15 @@ export default function JobCard({ job, onClick, onViewUser, isFirst }: JobCardPr
   const [likeCount, setLikeCount] = useState(job.likeCount || 0) // Initialize from job prop
   const [commentCount, setCommentCount] = useState(job.commentCount || 0) // Initialize from job prop
   const [showComments, setShowComments] = useState(false)
+  const [showAllComments, setShowAllComments] = useState(false)
   const [showShare, setShowShare] = useState(false)
   const [comments, setComments] = useState<any[]>([])
   const [newComment, setNewComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [loadingComments, setLoadingComments] = useState(false)
+  const [replyingTo, setReplyingTo] = useState<string | null>(null)
+  const [replyText, setReplyText] = useState('')
+  const [commentLikes, setCommentLikes] = useState<Record<string, boolean>>({})
 
   // Load like status from store cache only (no fallback API calls!)
   useEffect(() => {
@@ -180,21 +184,13 @@ export default function JobCard({ job, onClick, onViewUser, isFirst }: JobCardPr
       const response = await fetch(`/api/jobs/${jobId}/comments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: user._id,
-          content: newComment.trim()
-        })
+        body: JSON.stringify({ userId: user._id, content: newComment.trim() })
       })
-
       const data = await response.json()
-
       if (data.success && data.data) {
-        // Add the new comment to the list
-        setComments([data.data, ...comments])
+        setComments([{ ...data.data, replies: [] }, ...comments])
         setCommentCount(prev => prev + 1)
         setNewComment('')
-      } else {
-        console.error('Failed to post comment:', data.error)
       }
     } catch (error) {
       console.error('Failed to post comment:', error)
@@ -203,63 +199,64 @@ export default function JobCard({ job, onClick, onViewUser, isFirst }: JobCardPr
     }
   }
 
-  // Handle comment like
-  const handleCommentLike = async (e: React.MouseEvent, commentId: string, currentLiked: boolean, currentLikeCount: number) => {
-    e.stopPropagation()
-    if (!user) {
-      window.location.href = '/'
-      return
-    }
-
-    // Optimistic update
-    const newLikedState = !currentLiked
-    const commentIdStr = commentId.toString()
-    setComments(comments.map(comment => {
-      const cId = comment.id || comment._id?.toString() || comment._id
-      return cId === commentIdStr
-        ? { ...comment, isLiked: newLikedState, likeCount: newLikedState ? currentLikeCount + 1 : currentLikeCount - 1 }
-        : comment
-    }))
-
+  // Submit reply
+  const handleSubmitReply = async (commentId: string) => {
+    if (!replyText.trim() || !user) return
+    setSubmitting(true)
     try {
       const jobId = job.id || (job as any)._id
+      const response = await fetch(`/api/jobs/${jobId}/comments/${commentId}/replies`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user._id, content: replyText.trim() })
+      })
+      const data = await response.json()
+      if (data.success && data.data) {
+        setComments(comments.map(c => {
+          const cId = c.id || c._id?.toString()
+          if (cId === commentId) {
+            return { ...c, replies: [...(c.replies || []), data.data] }
+          }
+          return c
+        }))
+        setReplyText('')
+        setReplyingTo(null)
+      }
+    } catch (error) {
+      console.error('Failed to post reply:', error)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  // Handle comment like
+  const handleCommentLike = async (commentId: string) => {
+    if (!user) return
+    const jobId = job.id || (job as any)._id
+    const isLiked = commentLikes[commentId] || false
+    setCommentLikes(prev => ({ ...prev, [commentId]: !isLiked }))
+    setComments(comments.map(c => {
+      const cId = c.id || c._id?.toString()
+      if (cId === commentId) return { ...c, likeCount: isLiked ? (c.likeCount || 1) - 1 : (c.likeCount || 0) + 1 }
+      return c
+    }))
+    try {
       const response = await fetch(`/api/jobs/${jobId}/comments/${commentId}/like`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: user._id })
       })
-
       const data = await response.json()
-
       if (data.success) {
-        // Update with actual data from server
-        const commentIdStr = commentId.toString()
-        setComments(comments.map(comment => {
-          const cId = comment.id || comment._id?.toString() || comment._id
-          return cId === commentIdStr
-            ? { ...comment, isLiked: data.isLiked, likeCount: data.likeCount }
-            : comment
-        }))
-      } else {
-        // Revert on error
-        const commentIdStr = commentId.toString()
-        setComments(comments.map(comment => {
-          const cId = comment.id || comment._id?.toString() || comment._id
-          return cId === commentIdStr
-            ? { ...comment, isLiked: currentLiked, likeCount: currentLikeCount }
-            : comment
+        setCommentLikes(prev => ({ ...prev, [commentId]: data.isLiked }))
+        setComments(prev => prev.map(c => {
+          const cId = c.id || c._id?.toString()
+          return cId === commentId ? { ...c, likeCount: data.likeCount } : c
         }))
       }
     } catch (error) {
-      console.error('Failed to like comment:', error)
-      // Revert on error
-      const commentIdStr = commentId.toString()
-      setComments(comments.map(comment => {
-        const cId = comment.id || comment._id?.toString() || comment._id
-        return cId === commentIdStr
-          ? { ...comment, isLiked: currentLiked, likeCount: currentLikeCount }
-          : comment
-      }))
+      // revert
+      setCommentLikes(prev => ({ ...prev, [commentId]: isLiked }))
     }
   }
 
@@ -286,52 +283,64 @@ export default function JobCard({ job, onClick, onViewUser, isFirst }: JobCardPr
         {/* Main Job Content */}
         <div onClick={onClick} className="cursor-pointer">
           <div className="flex gap-3">
-            {/* Avatar */}
+            {/* Avatar — org logo or letter */}
             <button
               onClick={(e) => {
                 e.stopPropagation()
-                if (onViewUser && (job as any).postedBy) {
-                  onViewUser((job as any).postedBy)
+                const org = (job as any).postedByOrganization
+                if (org?.slug) {
+                  window.location.href = `/org/${org.slug}`
+                } else if (onViewUser && (job as any).postedBy?._id) {
+                  onViewUser((job as any).postedBy._id)
                 }
               }}
-              className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0 hover:scale-105 transition-transform duration-200 cursor-pointer"
+              className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center flex-shrink-0 hover:scale-105 transition-transform duration-200 cursor-pointer overflow-hidden"
             >
-              <span className="text-base font-bold text-white">
-                {job.company ? job.company[0].toUpperCase() : 'J'}
-              </span>
+              {(job as any).postedByOrganization?.profilePicture ? (
+                <img src={(job as any).postedByOrganization.profilePicture} alt={(job as any).postedByOrganization.name} className="w-full h-full object-cover" />
+              ) : (job as any).postedBy?.profilePicture ? (
+                <img src={(job as any).postedBy.profilePicture} alt={(job as any).postedBy.name} className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-base font-bold text-white">
+                  {((job as any).postedByOrganization?.name || job.company || 'J')[0].toUpperCase()}
+                </span>
+              )}
             </button>
 
             {/* Content */}
             <div className="flex-1 min-w-0">
               {/* Header */}
-              <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+              <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
                 <button
                   onClick={(e) => {
                     e.stopPropagation()
-                    if (onViewUser && (job as any).postedBy) {
-                      onViewUser((job as any).postedBy)
+                    const org = (job as any).postedByOrganization
+                    if (org?.slug) {
+                      window.location.href = `/org/${org.slug}`
+                    } else if (onViewUser && (job as any).postedBy?._id) {
+                      onViewUser((job as any).postedBy._id)
                     }
                   }}
                   className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline hover:text-primary transition-colors cursor-pointer"
                 >
-                  {job.company || 'Company Name'}
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    if (onViewUser && (job as any).postedBy) {
-                      onViewUser((job as any).postedBy)
-                    }
-                  }}
-                  className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors cursor-pointer"
-                >
-                  @{job.company ? job.company.toLowerCase().replace(/\s+/g, '') : 'company'}
+                  {(job as any).postedByOrganization?.name || job.company || 'Company'}
                 </button>
                 <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">·</span>
                 <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
                   {timeAgo(job.createdAt)}
                 </span>
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-accent-dark/20 text-blue-700 dark:text-accent-dark">
+                  💼 Job
+                </span>
               </div>
+              {/* Poster's role */}
+              {((job as any).postedBy?.name || (job as any).postedBy?.professionalDetails?.designation) && (
+                <p className="text-xs text-text_secondary-light dark:text-text_secondary-dark mb-1">
+                  {(job as any).postedBy?.professionalDetails?.designation
+                    ? `${(job as any).postedBy.professionalDetails.designation} · ${(job as any).postedBy.name}`
+                    : (job as any).postedBy?.name}
+                </p>
+              )}
 
               {/* Job Post */}
               <div className="mb-2">
@@ -421,124 +430,172 @@ export default function JobCard({ job, onClick, onViewUser, isFirst }: JobCardPr
             </div>
           </div>
 
-          {/* Inline Comments Section */}
+          {/* Inline Comments Section — thread style (same as SocialPost) */}
           {showComments && (
             <div className="mt-4 border-t border-border-light dark:border-border-dark pt-4">
               {/* Comment Input */}
-              {!user ? (
-                <div className="mb-4 p-4 bg-gradient-to-r from-primary/10 to-primary/5 rounded-lg border border-primary/20">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 dark:from-primary/20 dark:to-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
-                      <span className="text-white dark:text-primary font-medium text-xs">U</span>
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-text_primary-light dark:text-text_primary-dark font-medium text-sm mb-1">
-                        Want to ask about this job?
-                      </p>
-                      <p className="text-text_secondary-light dark:text-text_secondary-dark text-xs mb-3">
-                        Login to comment and engage with the community.
-                      </p>
+              <form onSubmit={handleSubmitComment} className="mb-4">
+                <div className="flex gap-3">
+                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 dark:from-primary/20 dark:to-primary/10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                    {user?.profilePicture ? (
+                      <img src={user.profilePicture} alt={user.name || 'User'} className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-white dark:text-primary font-medium text-xs">
+                        {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <textarea
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                      placeholder="Write a comment..."
+                      className="w-full px-3 py-2 rounded-lg border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-sm"
+                      rows={2}
+                    />
+                    <div className="flex justify-end mt-2">
                       <button
-                        onClick={() => window.location.href = '/'}
-                        className="px-3 py-1.5 bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors font-medium text-sm"
+                        type="submit"
+                        disabled={!newComment.trim() || submitting}
+                        className="px-3 py-1.5 bg-primary text-black rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm flex items-center gap-2"
                       >
-                        Login to Comment
+                        {submitting ? <div className="w-3 h-3 border border-black/20 border-t-black rounded-full animate-spin" /> : 'Post'}
                       </button>
                     </div>
                   </div>
                 </div>
-              ) : (
-                <form onSubmit={handleSubmitComment} className="mb-4">
-                  <div className="flex gap-3">
-                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 dark:from-primary/20 dark:to-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
-                      <span className="text-white dark:text-primary font-medium text-xs">
-                        {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                      </span>
-                    </div>
-                    <div className="flex-1">
-                      <textarea
-                        value={newComment}
-                        onChange={(e) => setNewComment(e.target.value)}
-                        placeholder="Ask about this job..."
-                        className="w-full px-3 py-2 rounded-lg border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none text-sm"
-                        rows={2}
-                      />
-                      <div className="flex justify-end mt-2">
-                        <button
-                          type="submit"
-                          disabled={!newComment.trim() || submitting}
-                          className="px-3 py-1.5 bg-primary text-black rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium text-sm"
-                        >
-                          {submitting ? 'Posting...' : 'Post'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </form>
-              )}
+              </form>
 
-              {/* Comments List */}
-              <div className="space-y-3">
+              {/* Comments List — thread style */}
+              <div className="space-y-0">
                 {loadingComments ? (
-                  <div className="text-center py-4">
-                    <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                      Loading comments...
-                    </p>
+                  <div className="flex items-center justify-center py-6">
+                    <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                   </div>
-                ) : (
-                  comments.map((comment) => {
-                    const commentId = comment.id || comment._id?.toString() || comment._id
-                    const isLiked = comment.isLiked || false
-                    const likeCount = comment.likeCount || 0
-
-                    return (
-                      <div key={commentId || `comment-${Math.random()}`} className="flex gap-3">
-                        <div className="w-8 h-8 bg-blue-100 dark:bg-accent-dark/10 rounded-full flex items-center justify-center flex-shrink-0">
-                          <span className="text-blue-700 dark:text-accent-dark font-medium text-xs">
-                            {(comment.author || comment.postedBy?.name || 'U').charAt(0).toUpperCase()}
-                          </span>
-                        </div>
-                        <div className="flex-1">
-                          <div className="bg-background-light dark:bg-background-dark rounded-lg px-3 py-2">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark">
-                                {comment.author || comment.postedBy?.name || 'Unknown'}
-                              </span>
-                              <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">
-                                {getTimeAgo(comment.createdAt)}
-                              </span>
+                ) : (() => {
+                  const displayed = showAllComments ? comments : comments.slice(0, 1)
+                  return (
+                    <>
+                      {displayed.map((comment) => {
+                        const commentId = comment.id || comment._id?.toString()
+                        const isLiked = commentLikes[commentId] || false
+                        return (
+                          <div key={commentId} className="py-2">
+                            <div className="flex gap-2.5">
+                              <div className="flex flex-col items-center flex-shrink-0">
+                                <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-primary/10 flex items-center justify-center">
+                                  {comment.postedBy?.profilePicture ? (
+                                    <img src={comment.postedBy.profilePicture} alt={comment.author || 'User'} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <span className="text-primary font-semibold text-xs">{(comment.author || '?').charAt(0).toUpperCase()}</span>
+                                  )}
+                                </div>
+                                {comment.replies && comment.replies.length > 0 && (
+                                  <div className="w-0.5 flex-1 mt-1 bg-border-light/50 dark:bg-border-dark/50 min-h-[16px]" />
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0 pb-1">
+                                <div className="flex items-center gap-2 mb-0.5">
+                                  <span className="font-semibold text-sm text-text_primary-light dark:text-text_primary-dark">
+                                    {comment.postedBy?.name || comment.author || 'Unknown'}
+                                  </span>
+                                  <span className="text-xs text-text_secondary-light dark:text-text_secondary-dark">{getTimeAgo(comment.createdAt)}</span>
+                                </div>
+                                <p className="text-sm text-text_primary-light dark:text-text_primary-dark leading-relaxed">{comment.content}</p>
+                                <div className="flex items-center gap-3 mt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCommentLike(commentId)}
+                                    className={`flex items-center gap-1 text-xs font-medium transition-colors ${isLiked ? 'text-red-500' : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500'}`}
+                                  >
+                                    <Heart size={12} className={isLiked ? 'fill-current' : ''} />
+                                    {(comment.likeCount || 0) > 0 && <span>{comment.likeCount}</span>}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setReplyingTo(replyingTo === commentId ? null : commentId)}
+                                    className="text-xs font-medium text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors"
+                                  >
+                                    Reply
+                                  </button>
+                                </div>
+                                {/* Reply Input */}
+                                {replyingTo === commentId && (
+                                  <div className="mt-2 flex gap-2">
+                                    <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0 bg-primary/10 flex items-center justify-center">
+                                      {user?.profilePicture ? (
+                                        <img src={user.profilePicture} alt={user.name || 'User'} className="w-full h-full object-cover" />
+                                      ) : (
+                                        <span className="text-primary font-semibold text-[10px]">{user?.name?.charAt(0)?.toUpperCase() || 'U'}</span>
+                                      )}
+                                    </div>
+                                    <div className="flex-1">
+                                      <textarea
+                                        value={replyText}
+                                        onChange={(e) => setReplyText(e.target.value)}
+                                        placeholder={`Reply to ${comment.author || comment.postedBy?.name}...`}
+                                        className="w-full px-2 py-1.5 rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark text-text_primary-light dark:text-text_primary-dark placeholder-text_secondary-light dark:placeholder-text_secondary-dark focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none text-xs"
+                                        rows={2}
+                                      />
+                                      <div className="flex justify-end gap-2 mt-1">
+                                        <button type="button" onClick={() => setReplyingTo(null)} className="text-xs text-text_secondary-light dark:text-text_secondary-dark">Cancel</button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleSubmitReply(commentId)}
+                                          disabled={!replyText.trim() || submitting}
+                                          className="px-2 py-1 bg-primary text-black text-xs rounded-lg hover:bg-primary/90 disabled:opacity-50 font-medium"
+                                        >Reply</button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                                {/* Replies */}
+                                {comment.replies && comment.replies.length > 0 && (
+                                  <div className="mt-2 space-y-2">
+                                    {comment.replies.map((reply: any) => (
+                                      <div key={reply._id || reply.id} className="flex gap-2">
+                                        <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0 bg-primary/10 flex items-center justify-center">
+                                          {reply.postedBy?.profilePicture ? (
+                                            <img src={reply.postedBy.profilePicture} alt={reply.postedBy?.name || 'User'} className="w-full h-full object-cover" />
+                                          ) : (
+                                            <span className="text-primary font-semibold text-[10px]">{(reply.postedBy?.name || reply.author || '?').charAt(0).toUpperCase()}</span>
+                                          )}
+                                        </div>
+                                        <div className="flex-1">
+                                          <div className="flex items-center gap-2 mb-0.5">
+                                            <span className="font-semibold text-xs text-text_primary-light dark:text-text_primary-dark">
+                                              {reply.postedBy?.name || reply.author || 'Unknown'}
+                                            </span>
+                                            <span className="text-[10px] text-text_secondary-light dark:text-text_secondary-dark">{getTimeAgo(reply.createdAt)}</span>
+                                          </div>
+                                          <p className="text-xs text-text_primary-light dark:text-text_primary-dark leading-relaxed">{reply.content}</p>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                            <p className="text-sm text-text_primary-light dark:text-text_primary-dark mb-2">
-                              {comment.content}
-                            </p>
-                            {/* Comment Like Button */}
-                            <button
-                              onClick={(e) => handleCommentLike(e, commentId, isLiked, likeCount)}
-                              className={`flex items-center gap-1 transition-colors group text-xs ${isLiked
-                                ? 'text-red-500 hover:bg-red-500/10'
-                                : 'text-text_secondary-light dark:text-text_secondary-dark hover:text-red-500 hover:bg-red-500/10'
-                                } px-2 py-1 rounded-full`}
-                            >
-                              <Heart
-                                size={12}
-                                className={`group-hover:scale-110 transition-transform ${isLiked ? 'fill-current' : ''}`}
-                              />
-                              <span>{likeCount > 0 ? likeCount : ''}</span>
-                            </button>
                           </div>
-                        </div>
-                      </div>
-                    )
-                  })
-                )}
-
-                {!loadingComments && comments.length === 0 && (
-                  <div className="text-center py-4">
-                    <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark">
-                      No comments yet. Ask questions about this job!
-                    </p>
-                  </div>
-                )}
+                        )
+                      })}
+                      {comments.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllComments(!showAllComments)}
+                          className="text-xs font-medium text-primary hover:text-primary/80 transition-colors mt-1 ml-10"
+                        >
+                          {showAllComments ? 'Show less' : `View ${comments.length - 1} more comment${comments.length - 1 > 1 ? 's' : ''}`}
+                        </button>
+                      )}
+                      {comments.length === 0 && (
+                        <p className="text-sm text-text_secondary-light dark:text-text_secondary-dark text-center py-4">
+                          No comments yet. Be the first to comment!
+                        </p>
+                      )}
+                    </>
+                  )
+                })()}
               </div>
             </div>
           )}

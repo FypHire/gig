@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
     // Optimized query with selective field projection (using counters instead of arrays)
     const posts = await SocialPost.find(query)
       .populate('postedBy', 'name email isProfessional profilePicture username professionalDetails.organizationId professionalDetails.organizationName')
-      .populate('postedByOrganization', 'name profilePicture')
+      .populate('postedByOrganization', 'name profilePicture organizationId slug')
       .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .limit(limit)
       .skip(skip)
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     if (organizationIds.size > 0) {
       const organizations = await Organization.find({
         organizationId: { $in: Array.from(organizationIds) }
-      }).select('organizationId name profilePicture').lean()
+      }).select('organizationId slug name profilePicture').lean()
 
       organizations.forEach((org: any) => {
         organizationsMap.set(org.organizationId, org)
@@ -82,6 +82,8 @@ export async function GET(request: NextRequest) {
         if (org) {
           post.postedByOrganization = {
             _id: org._id,
+            organizationId: org.organizationId,
+            slug: org.slug,
             name: org.name,
             profilePicture: org.profilePicture
           }
@@ -157,7 +159,7 @@ export async function POST(request: NextRequest) {
 
     const populatedPost = await SocialPost.findById(post._id)
       .populate('postedBy', 'name email isProfessional profilePicture username professionalDetails.organizationId professionalDetails.organizationName')
-      .populate('postedByOrganization', 'name profilePicture')
+      .populate('postedByOrganization', 'name profilePicture organizationId slug')
       .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .lean() as any
 
@@ -178,6 +180,8 @@ export async function POST(request: NextRequest) {
       if (org) {
         populatedPost.postedByOrganization = {
           _id: org._id,
+          organizationId: org.organizationId,
+          slug: org.slug,
           name: org.name,
           profilePicture: org.profilePicture
         }
@@ -320,7 +324,7 @@ export async function PUT(request: NextRequest) {
     // Populate and return updated post
     const updatedPost = await SocialPost.findById(postId)
       .populate('postedBy', 'name email isProfessional profilePicture username professionalDetails.organizationId professionalDetails.organizationName')
-      .populate('postedByOrganization', 'name profilePicture')
+      .populate('postedByOrganization', 'name profilePicture organizationId slug')
       .select('postedBy postedByOrganization content images hashtags likeCount commentCount reposts type postType commentsEnabled location createdAt')
       .lean()
 

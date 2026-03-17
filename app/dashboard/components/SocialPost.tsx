@@ -71,11 +71,12 @@ interface SocialPostProps {
   onUserClick?: (userId: string) => void
   onViewUser?: (userId: string) => void
   onOpenProfilePopup?: (userId: string) => void
+  onOpenOrgProfile?: (orgId: string) => void
   onDelete?: (postId: string) => void
   onPostClick?: (postId: string) => void
 }
 
-export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup, onDelete, onPostClick }: SocialPostProps) {
+export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfilePopup, onOpenOrgProfile, onDelete, onPostClick }: SocialPostProps) {
   const router = useRouter()
   const { user } = useUser()
   const toast = useToast()
@@ -518,26 +519,39 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
           {/* Avatar */}
           <button
             onClick={() => {
-              const profileId = post.postedByOrganization?._id || post.postedByOrganization?.orgId || post.username || ''
-              if (onOpenProfilePopup) {
-                onOpenProfilePopup(profileId)
-              } else if (onViewUser) {
-                onViewUser(profileId)
-              } else if (onUserClick) {
-                onUserClick(profileId)
+              if (post.postedByOrganization) {
+                const slug = post.postedByOrganization.slug || post.postedByOrganization.organizationId
+                if (slug) router.push(`/org/${slug}`)
+              } else {
+                const userId = post.authorId || ''
+                if (onOpenProfilePopup) onOpenProfilePopup(userId)
+                else if (onViewUser) onViewUser(userId)
+                else if (onUserClick) onUserClick(userId)
               }
             }}
             className="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-primary flex items-center justify-center flex-shrink-0 hover:scale-105 transition-transform duration-200 cursor-pointer overflow-hidden"
           >
-            {(post.postedByOrganization?.profilePicture || post.profilePicture) ? (
+            {post.postedByOrganization ? (
+              post.postedByOrganization.profilePicture ? (
+                <img
+                  src={post.postedByOrganization.profilePicture}
+                  alt={post.postedByOrganization.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span className="text-base font-bold text-white">
+                  {post.postedByOrganization.name ? post.postedByOrganization.name[0].toUpperCase() : '?'}
+                </span>
+              )
+            ) : post.profilePicture ? (
               <img
-                src={post.postedByOrganization?.profilePicture || post.profilePicture}
-                alt={post.postedByOrganization?.name || post.author}
+                src={post.profilePicture}
+                alt={post.author}
                 className="w-full h-full object-cover"
               />
             ) : (
               <span className="text-base font-bold text-white">
-                {(post.postedByOrganization?.name || post.author) ? (post.postedByOrganization?.name || post.author)[0].toUpperCase() : '?'}
+                {post.author ? post.author[0].toUpperCase() : '?'}
               </span>
             )}
           </button>
@@ -549,14 +563,15 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   onClick={() => {
-                    const profileId = post.postedByOrganization?._id || post.postedByOrganization?.orgId || post.username || ''
-                    if (onViewUser) {
-                      onViewUser(profileId)
-                    } else if (onUserClick) {
-                      onUserClick(profileId)
+                    if (post.postedByOrganization) {
+                      const slug = post.postedByOrganization.slug || post.postedByOrganization.organizationId
+                      if (slug) router.push(`/org/${slug}`)
                     } else {
-                      // Default behavior: navigate to profile page
-                      router.push(`/profile/${profileId}`)
+                      const userId = post.authorId || ''
+                      if (onViewUser) onViewUser(userId)
+                      else if (onUserClick) onUserClick(userId)
+                      else if (onOpenProfilePopup) onOpenProfilePopup(userId)
+                      else router.push(`/profile/${post.username || userId}`)
                     }
                   }}
                   className="font-bold text-sm text-text_primary-light dark:text-text_primary-dark hover:underline hover:text-primary transition-colors cursor-pointer"
@@ -565,14 +580,15 @@ export default function SocialPost({ post, onUserClick, onViewUser, onOpenProfil
                 </button>
                 <button
                   onClick={() => {
-                    const profileId = post.postedByOrganization?._id || post.postedByOrganization?.orgId || post.username || ''
-                    if (onViewUser) {
-                      onViewUser(profileId)
-                    } else if (onUserClick) {
-                      onUserClick(profileId)
+                    if (post.postedByOrganization) {
+                      const slug = post.postedByOrganization.slug || post.postedByOrganization.organizationId
+                      if (slug) router.push(`/org/${slug}`)
                     } else {
-                      // Default behavior: navigate to profile page
-                      router.push(`/profile/${profileId}`)
+                      const userId = post.authorId || ''
+                      if (onViewUser) onViewUser(userId)
+                      else if (onUserClick) onUserClick(userId)
+                      else if (onOpenProfilePopup) onOpenProfilePopup(userId)
+                      else router.push(`/profile/${post.username || userId}`)
                     }
                   }}
                   className="text-xs text-text_secondary-light dark:text-text_secondary-dark hover:text-primary transition-colors cursor-pointer"
